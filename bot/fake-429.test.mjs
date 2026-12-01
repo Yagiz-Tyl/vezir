@@ -33,6 +33,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200).end('{}');
   });
 });
+try { rmSync(path.join(here, '.test-429-davetler.json')); } catch {}
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const child = spawn(process.execPath, [path.join(here, 'lichess-bot.mjs'), '--auto'], {
   env: { ...process.env, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${server.address().port}`,
@@ -57,5 +58,5 @@ check(logLines === 3, `her duraklama günlüğe bir kez yazıldı (${logLines} s
 check(challenges >= 1, 'sınır kalkınca normal davete dönüldü');
 check(!out.includes(TOKEN), 'jeton çıktıda görünmüyor');
 console.log(`${ok}/${n} kontrol geçti`);
-for (const f of ['.test-429.txt', '.test-429.jsonl', '.test-429.pgn']) try { rmSync(path.join(here, f)); } catch {}
+for (const f of ['.test-429.txt', '.test-429.jsonl', '.test-429.pgn', '.test-429-davetler.json']) try { rmSync(path.join(here, f)); } catch {}
 process.exit(ok === n ? 0 : 1);

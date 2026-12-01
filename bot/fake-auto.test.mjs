@@ -1,5 +1,6 @@
 // Otomatik eşleşme testi (ağ gerekmez): puanı yakın botu seçer, reddedeni tekrar davet etmez.
 import http from 'node:http';
+import { rmSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
@@ -38,7 +39,7 @@ const srv = http.createServer((req, res) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const bot = spawn(process.execPath, [path.join(here, 'lichess-bot.mjs'), '--auto'], {
-  env: { ...process.env, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${srv.address().port}`, BOT_AUTO_GAP_MS: '1000', BOT_START_RATING: '1600' }, stdio: 'ignore',
+  env: { ...process.env, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${srv.address().port}`, BOT_AUTO_GAP_MS: '1000', BOT_START_RATING: '1600', BOT_INVITES_FILE: path.join(here, '.test-auto-davetler.json') }, stdio: 'ignore',
 });
 await new Promise((r) => setTimeout(r, 33_000)); // iki eşleşme turu (15 sn aralıklı)
 bot.kill(); srv.close(); ev?.end();
@@ -54,3 +55,5 @@ for (const [n, p] of checks) { console.log(`${p ? '✔' : '✘'} ${n}`); if (p) 
 console.log(JSON.stringify(challenges));
 console.log(`${ok}/${checks.length} kontrol geçti`);
 process.exit(ok === checks.length ? 0 : 1);
+
+try { rmSync(path.join(here, '.test-auto-davetler.json')); } catch {}

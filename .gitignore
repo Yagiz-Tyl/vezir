@@ -19,3 +19,4 @@ cengine/*.o
 *.bin
 sonuclar/
 veri/
+bot/bot-davetler.json

@@ -64,6 +64,11 @@ if (($Mod -eq 'gece' -or $Mod -eq 'veri') -and -not ($args -contains '--is')) { 
 if ($Mod -eq 'gece') {
   & $node gece-test.mjs @ekle @args
   Bekle "Gece testi bitti. Pencereyi kapatmak için Enter'a bas"
+} elseif ($Mod -eq 'analiz') {
+  if (-not ($args -contains '--is')) { $ekle = @('--is', '2') }
+  & $node kayip-analiz.mjs bot-oyunlar.pgn @ekle @args
+  Write-Host "Rapor: kayip-analiz.md (Not Defteri ile açılabilir)"
+  Bekle "Analiz bitti. Pencereyi kapatmak için Enter'a bas"
 } elseif ($Mod -eq 'veri') {
   & $node veri-uret.mjs @ekle @args
   Bekle "Veri üretimi bitti. Pencereyi kapatmak için Enter'a bas"

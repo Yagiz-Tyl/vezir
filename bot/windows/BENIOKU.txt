@@ -23,15 +23,25 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
    • Bu veriyle Claude motorun sinir ağını eğitir. Ne kadar çok veri, o kadar güçlü ağ.
    • Varsayılan 5 iş parçacığı. Sabah durması için: Veri-Uret-Baslat.bat --bitis 08:30
 
+4) Kayip-Analiz-Baslat.bat  — kaybedilen oyunların analizi
+   • bot-oyunlar.pgn'deki kayıp oyunları motorla inceler; oyunu kaybettiren hamleyi,
+     daha iyi hamleyi ve Lichess bağlantısını kayip-analiz.md dosyasına yazar.
+
+YENİ (2 Aralık 2026) — bot:
+   • Oyun sonunda (7 ve daha az taş) Lichess'in oyun sonu tablolarını kullanır: kesin en iyi hamle.
+   • Açılışta usta oyunları istatistiğinden (Lichess açılış kaşifi) hamle seçer.
+   • Davet sınırı: saatte en çok 12, günde en çok 120 davet; Lichess kotasına takılırsa
+     en çok 1 saat bekleyip yeniden dener. Gelen davetler her zaman kabul edilir.
+
 Üçü aynı anda çalışabilir (bot 2 + test 5 + veri 5 = 12 iş parçacığı).
 Pencereler açıkken bilgisayar uyku moduna geçmez (ekran kapanabilir).
 
 Dosyalar
-  lichess-bot.mjs, gece-test.mjs, veri-uret.mjs   programlar
+  lichess-bot.mjs, gece-test.mjs, veri-uret.mjs, kayip-analiz.mjs   programlar
   motorlar\                     test edilen motor sürümleri
   veri\                         NNUE eğitim verisi (büyüyebilir, birkaç GB)
   kaynak-kod.zip                motorun tüm kaynak kodu (GPL)
-  bot-gunluk.txt, bot-oyunlar.* botun kayıtları
+  bot-gunluk.txt, bot-oyunlar.*, bot-davetler.json   botun kayıtları
   .lichess-token                Lichess bağlantı anahtarı — kimseyle paylaşma
   .node\                        indirilen Node.js
 

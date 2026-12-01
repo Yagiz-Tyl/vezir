@@ -33,6 +33,7 @@ const server = http.createServer((req, res) => {
     res.writeHead(200).end('{}');
   });
 });
+try { rmSync(path.join(here, '.test-q-davetler.json')); } catch {}
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const child = spawn(process.execPath, [path.join(here, 'lichess-bot.mjs'), '--auto'], {
   env: { ...process.env, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${server.address().port}`,
@@ -55,4 +56,4 @@ check(/Lichess'in istediği bekleme: 2 sn/.test(out), 'günlükte Lichess\'in is
 check(!/tüm istekler/.test(out), 'davet sınırı oyun isteklerini durdurmadı (genel duraklama yok)');
 check(!out.includes(TOKEN), 'jeton çıktıda görünmüyor');
 console.log(`${ok}/${n} kontrol geçti`);
-for (const f of ['.test-q.txt', '.test-q.jsonl', '.test-q.pgn']) try { rmSync(path.join(here, f)); } catch {}
+for (const f of ['.test-q.txt', '.test-q.jsonl', '.test-q.pgn', '.test-q-davetler.json']) try { rmSync(path.join(here, f)); } catch {}

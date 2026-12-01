@@ -17,6 +17,7 @@ import { createInterface } from 'node:readline/promises';
 import { fileURLToPath } from 'node:url';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { getBook } from '../src/book/book.ts';
+import { explorerMove, tablebaseMove, tbEligible } from './online-data.ts';
 import { moveToUci, parseUciMove } from '../src/chess/notation.ts';
 import { Position } from '../src/chess/position.ts';
 import { START_FEN } from '../src/chess/types.ts';
@@ -60,12 +61,14 @@ export function next429Pause(streak: number, baseMs = PAUSE_429_MS): number {
   return Math.min(15 * baseMs, baseMs * 2 ** Math.min(4, Math.max(0, streak - 1)));
 }
 // Davet kotası (eşleşme isteklerinde 429): Lichess cevabında ne kadar bekleneceğini söyler (Retry-After başlığı veya
-// {"ratelimit":{"seconds":N}}). Söylüyorsa o kadar beklenir; söylemiyorsa 30 dk → 1 sa → 2 sa → en çok 4 sa.
+// {"ratelimit":{"seconds":N}}). Söylüyorsa o kadar beklenir; söylemiyorsa 30 dk → en çok 1 sa.
 let autoStreak429 = 0;
 const AUTO_429_PAD_MS = Number(process.env.BOT_AUTO_429_PAD_MS ?? 30_000);
+// Kota açıldığında boşa beklememek için en uzun bekleme 1 saat (saatte bir deneme Lichess'i rahatsız etmez).
+const AUTO_429_MAX_MS = Number(process.env.BOT_AUTO_429_MAX_MS ?? 60 * 60_000);
 export function nextAutoPause(streak: number, serverMs: number | null, baseMs = AUTO_429_PAUSE_MS): number {
   if (serverMs != null && serverMs > 0) return serverMs + AUTO_429_PAD_MS; // sunucu süresi + küçük pay
-  return Math.min(8 * baseMs, baseMs * 2 ** Math.min(3, Math.max(0, streak - 1)));
+  return Math.min(AUTO_429_MAX_MS, baseMs * 2 ** Math.min(6, Math.max(0, streak - 1)));
 }
 export async function serverWaitMs(res: Response): Promise<number | null> {
   const h = res.headers.get('retry-after');
@@ -264,6 +267,12 @@ let ponderHits = 0, ponderTries = 0;
 
 // ------------------------------------------------------------------ Oyun
 const book = getBook();
+/** Tohumdan [0,1) sayı (oyun içinde tekrarlanabilir açılış seçimi). */
+function seededRandom(n: number): number {
+  let t = (n >>> 0) + 0x6d2b79f5;
+  t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 const active = new Set<string>();
 let botId = '';
 
@@ -349,8 +358,22 @@ async function playGame(gameId: string): Promise<void> {
       }
     }
     let searched: SearchRes | null = null;
-    const bp = fromPonder ? null : startFen === START_FEN ? book.pick(pos, seed) : null;
-    if (fromPonder) {
+    const legalNow = pos.legalMoves().map((m) => moveToUci(m));
+    // 1) Oyun sonu tablosu (≤7 taş): kesin sonuç bilinen konumda en iyi hamle
+    const fenNow = pos.toFen();
+    const tb = remaining > 4000 && tbEligible(fenNow) ? await tablebaseMove(fenNow, Math.min(1500, remaining / 20), fromPonder?.bestmove) : null;
+    // 2) Açılış: usta oyunları istatistiği, yoksa yerel kitap
+    const ex = !tb && !fromPonder && startFen === START_FEN && remaining > 10_000
+      ? await explorerMove(moves, myColor === 0, seededRandom(seed + moves.length * 7919), TOKEN, Math.min(1500, remaining / 30), log)
+      : null;
+    const bp = fromPonder || tb || ex ? null : startFen === START_FEN ? book.pick(pos, seed) : null;
+    if (tb && legalNow.includes(tb.uci)) {
+      uci = tb.uci;
+      info = `oyun sonu tablosu: ${tb.outcome}${tb.detail ? ', ' + tb.detail : ''}`;
+    } else if (ex && legalNow.includes(ex)) {
+      uci = ex;
+      info = 'usta oyunları';
+    } else if (fromPonder) {
       searched = fromPonder;
       uci = fromPonder.bestmove;
       info = `ponder isabeti, d${fromPonder.depth} ${fromPonder.cp}, ek ${Date.now() - turnStart}ms`;
@@ -458,6 +481,28 @@ let lastChallengeAt = 0;
 const declinedAt = new Map<string, number>();
 // Reddeden/cevap vermeyen bot bu süre boyunca tekrar davet edilmez (davet kotası boşa harcanmasın).
 const DECLINE_MEMORY_MS = Number(process.env.BOT_DECLINE_MEMORY_MS ?? 6 * 3_600_000);
+// Davet kotası: Lichess yeni hesaplara günde birkaç yüz davet izin veriyor gibi (1 Aralık'ta ≈200 davetten sonra
+// takıldık). Kotaya hiç dayanmamak için son 24 saatte ve son 1 saatte gönderilen davetler sayılır; sayaç dosyada
+// tutulur, bot yeniden başlatılınca sıfırlanmaz.
+const AUTO_DAILY_MAX = Number(process.env.BOT_AUTO_DAILY_MAX ?? 120);
+const AUTO_HOURLY_MAX = Number(process.env.BOT_AUTO_HOURLY_MAX ?? 12);
+const INVITES_FILE = process.env.BOT_INVITES_FILE ?? LOG_FILE.replace(/(oyunlar)?\.jsonl$/, (m) => (m.startsWith('oyunlar') ? 'davetler.json' : '-davetler.json'));
+let sentInvites: number[] = (() => {
+  try { const a = JSON.parse(readFileSync(INVITES_FILE, 'utf8')); return Array.isArray(a) ? a.filter((x) => typeof x === 'number') : []; } catch { return []; }
+})();
+let capLoggedAt = 0;
+/** Son 24 saat / 1 saatteki davet sayısına göre şimdi davet gönderilebilir mi? (dışa açık: testler için) */
+export function inviteBudget(times: number[], now: number, daily = AUTO_DAILY_MAX, hourly = AUTO_HOURLY_MAX): { ok: boolean; waitMs: number; day: number; hour: number } {
+  const day = times.filter((t) => now - t < 86_400_000);
+  const hour = day.filter((t) => now - t < 3_600_000);
+  if (day.length >= daily) return { ok: false, waitMs: Math.min(...day) + 86_400_000 - now, day: day.length, hour: hour.length };
+  if (hour.length >= hourly) return { ok: false, waitMs: Math.min(...hour) + 3_600_000 - now, day: day.length, hour: hour.length };
+  return { ok: true, waitMs: 0, day: day.length, hour: hour.length };
+}
+function recordInvite(now: number): void {
+  sentInvites = [...sentInvites.filter((t) => now - t < 86_400_000), now];
+  try { writeFileSync(INVITES_FILE, JSON.stringify(sentInvites)); } catch { /* yazılamazsa bellekte kalır */ }
+}
 
 let autoBusy = false;
 let onlineCache: { at: number; bots: { id: string; username: string; rating: number }[] } | null = null;
@@ -476,6 +521,14 @@ async function autoTickInner(): Promise<void> {
   if (pending && now - pending.at < 30_000) return;
   if (pending) { declinedAt.set(pending.target, now); pending = null; } // cevapsız kaldı
   if (now - lastChallengeAt < AUTO_GAP_MS) return;
+  const budget = inviteBudget(sentInvites, now);
+  if (!budget.ok) {
+    if (now - capLoggedAt > 30 * 60_000) {
+      capLoggedAt = now;
+      log(`davet sınırı: son 24 saatte ${budget.day}/${AUTO_DAILY_MAX}, son 1 saatte ${budget.hour}/${AUTO_HOURLY_MAX} davet; yeni davet ${fmtDur(budget.waitMs)} sonra. Gelen davetler kabul ediliyor.`);
+    }
+    return;
+  }
   lastChallengeAt = now;
   // Çevrimiçi bot listesi 10 dakikada bir alınır (her davette değil)
   if (!onlineCache || now - onlineCache.at > ONLINE_CACHE_MS) {
@@ -501,6 +554,7 @@ async function autoTickInner(): Promise<void> {
   autoStreak429 = 0;
   const j = (await r.json().catch(() => ({}))) as { id?: string; challenge?: { id?: string } };
   pending = { id: j.id ?? j.challenge?.id ?? '', target: t.id, at: now };
+  recordInvite(now);
   log(`${t.username} (${t.rating}) puanlı ${AUTO_MIN}+${AUTO_INC} oyuna davet edildi`);
 }
 
