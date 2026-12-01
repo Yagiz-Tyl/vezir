@@ -22,7 +22,7 @@ import { moveToUci, parseUciMove } from '../src/chess/notation.ts';
 import { Position } from '../src/chess/position.ts';
 import { START_FEN } from '../src/chess/types.ts';
 import { Searcher } from '../src/engine/search.ts';
-import { Searcher as WasmSearcher, hasNet } from '../cengine/dist/cv-engine.mjs';
+import { Searcher as WasmSearcher, hasNet, smpAvailable } from '../cengine/dist/cv-engine-smp.mjs';
 
 const VERSION = 'Vezir 1.0 (açık kaynak, GPL-3.0)';
 const BASE = (process.env.LICHESS_URL ?? 'https://lichess.org').replace(/\/$/, '');
@@ -170,7 +170,9 @@ export function makeSearcher(now?: () => number): Eng {
   }
   return { s: new Searcher(now) as unknown as AnySearcher, wasm: false };
 }
-export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : hasNet() ? 'C/WASM + NNUE' : 'C/WASM');
+/** Oyun başına arama iş parçacığı (Lazy SMP). Bilgisayar başka işlerle (gece testi, veri üretimi) doluyken 1 kalmalı. */
+export const THREADS = Math.max(1, Math.min(4, Number(process.env.BOT_THREADS ?? 1)));
+export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : (hasNet() ? 'C/WASM + NNUE' : 'C/WASM') + (THREADS > 1 && smpAvailable() ? `, oyun başına ${THREADS} iş parçacığı` : ''));
 
 function runSearch(eng: Eng, q: SearchReq): SearchRes {
   let root: unknown;
@@ -199,7 +201,11 @@ if (!isMainThread && (workerData as { role?: string } | null)?.role === 'search'
   const ctl = new Float64Array((workerData as { ctl: SharedArrayBuffer }).ctl);
   let current = -1;
   const searcher = makeSearcher(() => (ctl[0] === current && Date.now() >= ctl[1] ? Infinity : performance.now()));
-  parentPort!.on('message', (q: SearchReq) => {
+  const threadsReady: Promise<unknown> = searcher.wasm && THREADS > 1
+    ? (searcher.s as unknown as { startThreads(n: number): Promise<boolean> }).startThreads(THREADS).catch(() => false)
+    : Promise.resolve(false);
+  parentPort!.on('message', async (q: SearchReq) => {
+    await threadsReady;
     current = q.id;
     try { parentPort!.postMessage(runSearch(searcher, q)); }
     catch (e) { parentPort!.postMessage({ id: q.id, bestmove: null, depth: 0, cp: 0, pv: [], error: (e as Error).message }); }

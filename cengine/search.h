@@ -33,6 +33,56 @@ typedef struct { uint32_t key; int32_t move; i16 score, eval; int8_t depth; uint
 static TTE tt[TT_SIZE];
 static uint16_t tt_gen = 0; // arama kuşağı: eski aramaların kayıtları öncelikle değiştirilir
 
+#if SMP
+// Büyük arama tabloları iş parçacığı başına bir yapıda (TLS görüntüsü küçük kalsın diye TLS'te yalnız işaretçi var).
+#define SMP_TD_MAX 4
+typedef struct {
+  int32_t history_t[2 * 64 * 64];
+  int32_t killers[MAX_PLY * 2];
+  int32_t counter_t[16 * 64];
+  i16 cont_t[16 * 64 * 16 * 64];
+  i16 caphist[16 * 64 * 8];
+  U64 ec_key[1 << 16];
+  i16 ec_val[1 << 16];
+  int pv_table[MAX_PLY * MAX_PLY];
+  int pv_len[MAX_PLY + 4];
+  int mbuf[MAX_PLY + 8][256];
+  int sbuf[MAX_PLY + 8][256];
+  i16 eval_stack[MAX_PLY + 8];
+  int tried_q[MAX_PLY + 8][64];
+  int tried_c[MAX_PLY + 8][64];
+  int tried_cap[MAX_PLY + 8][32];
+  uint8_t mv_pc[MAX_PLY + 8];
+  uint8_t mv_to[MAX_PLY + 8];
+  Pos stk[MAX_PLY + 8];
+  int skip_move[MAX_PLY + 8];
+  int16_t corr_t[2][16384];
+  U64 keys[2048 + MAX_PLY + 8];
+} ThreadData;
+static ThreadData td_all[SMP_TD_MAX];
+static TLS ThreadData *td = &td_all[0];
+#define history_t (td->history_t)
+#define killers (td->killers)
+#define counter_t (td->counter_t)
+#define cont_t (td->cont_t)
+#define caphist (td->caphist)
+#define ec_key (td->ec_key)
+#define ec_val (td->ec_val)
+#define pv_table (td->pv_table)
+#define pv_len (td->pv_len)
+#define mbuf (td->mbuf)
+#define sbuf (td->sbuf)
+#define eval_stack (td->eval_stack)
+#define tried_q (td->tried_q)
+#define tried_c (td->tried_c)
+#define tried_cap (td->tried_cap)
+#define mv_pc (td->mv_pc)
+#define mv_to (td->mv_to)
+#define stk (td->stk)
+#define skip_move (td->skip_move)
+#define corr_t (td->corr_t)
+#define keys (td->keys)
+#else
 static int32_t history_t[2 * 64 * 64];
 static int32_t killers[MAX_PLY * 2];
 static int32_t counter_t[16 * 64];
@@ -49,13 +99,22 @@ static Pos stk[MAX_PLY + 8];
 static int skip_move[MAX_PLY + 8];
 static int16_t corr_t[2][16384];
 static U64 keys[2048 + MAX_PLY + 8];
-static int sp = 0; // keys[0..sp-1]: önceki konumların anahtarları (oyun geçmişi + arama yolu)
+#endif
+static TLS int sp = 0; // keys[0..sp-1]: önceki konumların anahtarları (oyun geçmişi + arama yolu)
 
-static double s_nodes, s_node_limit, s_deadline, s_start;
-static int s_stopped, s_completed;
-static int root_excl[256], n_root_excl;
-static int multi_excl[256], n_multi_excl;
-static char pv_text[4096];
+static TLS double s_nodes, s_node_limit, s_deadline, s_start;
+static TLS int s_stopped, s_completed;
+static TLS int root_excl[256], n_root_excl;
+static TLS int multi_excl[256], n_multi_excl;
+static TLS char pv_text[4096];
+
+// ---- Lazy SMP: yardımcı iş parçacıkları aynı kökü kendi geçmiş tablolarıyla arar, yalnız TT ortaktır.
+// Ana iş parçacığı (s_tid 0) süreyi yönetir ve sonucu verir; bitince smp_abort ile yardımcıları durdurur.
+static TLS int s_tid = 0;
+static int smp_threads = 1;
+static int smp_abort = 0;
+static U64 smp_keys[2048 + MAX_PLY + 8];
+static int smp_sp = 0, smp_maxdepth = 64, smp_excl[256], smp_n_excl = 0;
 
 static void tt_clear(void) { for (unsigned i = 0; i < TT_SIZE; i++) { tt[i].depth = -1; tt[i].key = 0; } }
 static void search_clear(void) {
@@ -78,6 +137,9 @@ static inline int eval_cached(Pos *p) {
 }
 
 static inline void check_time(void) {
+#if SMP
+  if (__atomic_load_n(&smp_abort, __ATOMIC_RELAXED)) { s_stopped = 1; return; }
+#endif
   if (s_completed >= 1 && (s_nodes >= s_node_limit || host_now() >= s_deadline)) s_stopped = 1;
 }
 
@@ -457,10 +519,10 @@ static int negamax(int depth, int alpha, int beta, int ply, int allowNull, int k
 }
 
 // Kök arama. Dönüş: en iyi hamle (0 = yasal hamle yok). Bilgi satırları host_info ile bildirilir.
-static int s_last_depth, s_best_score;
+static TLS int s_last_depth, s_best_score;
 static int search_root(const Pos *root, double movetime, int maxDepth, double maxNodes, int multipv) {
   stk[0] = *root;
-  tt_gen++;
+  if (s_tid == 0) tt_gen++;
   s_nodes = 0; s_stopped = 0; s_completed = 0;
   s_start = host_now();
   s_deadline = s_start + movetime;
@@ -477,7 +539,7 @@ static int search_root(const Pos *root, double movetime, int maxDepth, double ma
   if (nl == 0) return 0;
   int lines = multipv < 1 ? 1 : multipv > nl ? nl : multipv;
   int bestmove = legalM[0], prevScore = 0;
-  for (int depth = 1; depth <= maxDepth && depth < MAX_PLY - 8; depth++) {
+  for (int depth = 1 + (s_tid & 1); depth <= maxDepth && depth < MAX_PLY - 8; depth++) {
     n_multi_excl = 0;
     for (int k = 0; k < lines; k++) {
       int alpha = -INF, beta = INF, delta = 20;
@@ -507,7 +569,7 @@ static int search_root(const Pos *root, double movetime, int maxDepth, double ma
       int isMate = 0, val = score;
       if (score > MATE - MAX_PLY) { isMate = 1; val = (MATE - score + 1) / 2; }
       else if (score < -MATE + MAX_PLY) { isMate = 1; val = -((MATE + score + 1) / 2); }
-      host_info(depth, k + 1, isMate, val, s_nodes, el, pos_);
+      if (s_tid == 0) host_info(depth, k + 1, isMate, val, s_nodes, el, pos_);
       if (k == 0 && lines == 1 && score > MATE - MAX_PLY && depth >= 2 * (MATE - score) + 4) {
         s_completed = depth; s_last_depth = depth;
         return in_list(legalM, nl, bestmove) ? bestmove : legalM[0];
@@ -542,7 +604,7 @@ API int cv_init(void) {
   initialized = 1;
   return 1;
 }
-API void cv_clear(void) { search_clear(); MEMSET(ph_table, 0, sizeof ph_table); }
+API void cv_clear(void) { search_clear(); MEMSET(ph_table, 0, sizeof(PawnEntry) << PH_BITS); }
 
 // io_buf: "FEN|hamle1 hamle2 ..." → kök konum + oyun geçmişi (tekrar tespiti için)
 API int cv_set_position(void) {
@@ -571,6 +633,75 @@ API int cv_set_position(void) {
   return 1;
 }
 
+#if SMP
+// Yardımcı iş parçacığının bir araması: ana iş parçacığının kök geçmişini kopyalar, durdurulana dek arar.
+static void smp_helper_search(int tid) {
+  s_tid = tid;
+  td = &td_all[tid];
+  ph_table = ph_all[tid];
+  for (int i = 0; i < smp_sp; i++) keys[i] = smp_keys[i];
+  sp = smp_sp;
+  n_root_excl = smp_n_excl;
+  for (int i = 0; i < smp_n_excl; i++) root_excl[i] = smp_excl[i];
+  search_root(&root_pos, 1e18, smp_maxdepth, 0, 1);
+}
+static void smp_snapshot(int maxDepth) {
+  for (int i = 0; i < sp; i++) smp_keys[i] = keys[i];
+  smp_sp = sp; smp_maxdepth = maxDepth;
+  smp_n_excl = n_root_excl;
+  for (int i = 0; i < n_root_excl; i++) smp_excl[i] = root_excl[i];
+  __atomic_store_n(&smp_abort, 0, __ATOMIC_SEQ_CST);
+}
+#ifdef __wasm__
+// WebAssembly: yardımcılar ayrı Worker'larda aynı (paylaşımlı) belleği kullanan örneklerdir. smp_gen artınca
+// uyanır (Atomics.wait), cv_helper() ile arar; bitince smp_running azalır.
+static int smp_gen = 0, smp_running = 0;
+static void smp_start(int maxDepth) {
+  smp_snapshot(maxDepth);
+  __atomic_store_n(&smp_running, smp_threads - 1, __ATOMIC_SEQ_CST);
+  __atomic_fetch_add(&smp_gen, 1, __ATOMIC_SEQ_CST);
+  __builtin_wasm_memory_atomic_notify(&smp_gen, (unsigned)(smp_threads - 1));
+}
+static void smp_finish(void) {
+  __atomic_store_n(&smp_abort, 1, __ATOMIC_SEQ_CST);
+  // Yardımcılar normalde milisaniyeler içinde durur; biri takılırsa ana iş parçacığı sonsuza dek beklemesin
+  for (long spin = 0; __atomic_load_n(&smp_running, __ATOMIC_SEQ_CST) > 0 && spin < 400000000L; spin++) { }
+  __atomic_store_n(&smp_running, 0, __ATOMIC_SEQ_CST);
+  __atomic_store_n(&smp_abort, 0, __ATOMIC_SEQ_CST);
+}
+API int *cv_smp_gen(void) { return &smp_gen; }
+API void cv_helper(int tid) { smp_helper_search(tid); __atomic_fetch_sub(&smp_running, 1, __ATOMIC_SEQ_CST); }
+// Her örnek (iş parçacığı) için kendi TLS bloğu ve yığını: tid 0 = ana. Bloklar sabit alanda (malloc yok).
+#define SMP_MAX 4
+#define SMP_TLS (64 << 10)
+#define SMP_STACK (1 << 20)
+extern void __wasm_init_tls(void *);
+static uint8_t smp_tls_area[SMP_MAX][SMP_TLS] __attribute__((aligned(64)));
+static uint8_t smp_stacks[SMP_MAX][SMP_STACK] __attribute__((aligned(16)));
+API int cv_tls_ok(void) { return __builtin_wasm_tls_size() <= SMP_TLS; }
+API int cv_smp_max(void) { return SMP_MAX; }
+API uint8_t *cv_stack_top(int tid) { return smp_stacks[tid] + SMP_STACK; }
+API void cv_thread_tls(int tid) { __wasm_init_tls(smp_tls_area[tid]); }
+#else
+#include <pthread.h>
+static pthread_t smp_th[16];
+static int smp_ids[16];
+static void *smp_thread_main(void *a) { smp_helper_search(*(int *)a); return 0; }
+static void smp_start(int maxDepth) {
+  smp_snapshot(maxDepth);
+  for (int i = 1; i < smp_threads; i++) { smp_ids[i] = i; pthread_create(&smp_th[i], 0, smp_thread_main, &smp_ids[i]); }
+}
+static void smp_finish(void) {
+  __atomic_store_n(&smp_abort, 1, __ATOMIC_SEQ_CST);
+  for (int i = 1; i < smp_threads; i++) pthread_join(smp_th[i], 0);
+  __atomic_store_n(&smp_abort, 0, __ATOMIC_SEQ_CST);
+}
+#endif
+API void cv_set_threads(int n) { smp_threads = n < 1 ? 1 : n > 8 ? 8 : n; }
+#else
+API void cv_set_threads(int n) { (void)n; }
+#endif
+
 // io_buf: kökte aranmayacak hamleler (UCI, boşlukla). Dönüş: derinlik; en iyi hamle io_buf'a yazılır.
 API int cv_search(double movetime, int maxDepth, double maxNodes, int multipv) {
   n_root_excl = 0;
@@ -583,7 +714,13 @@ API int cv_search(double movetime, int maxDepth, double maxNodes, int multipv) {
     while (*c && *c != ' ') c++;
   }
   int base_sp = sp;
+#if SMP
+  if (smp_threads > 1) smp_start(maxDepth);
+#endif
   int best = search_root(&root_pos, movetime, maxDepth, maxNodes, multipv);
+#if SMP
+  if (smp_threads > 1) smp_finish();
+#endif
   sp = base_sp;
   if (best) move_uci(best, io_buf); else io_buf[0] = 0;
   return s_last_depth;

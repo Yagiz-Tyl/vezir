@@ -8,8 +8,36 @@ let compiled = null;
 export function hasNet() { return !!compiled?.net; }
 
 export function setup(wasmBytes, netBytes) {
-  compiled = { module: new WebAssembly.Module(wasmBytes), net: netBytes ?? null };
+  const module = new WebAssembly.Module(wasmBytes);
+  // Çok iş parçacıklı derleme belleği içe aktarır (paylaşımlı); sayfa sayısı derlemede sabit (build-wasm-smp.sh)
+  const smp = WebAssembly.Module.imports(module).some((i) => i.kind === 'memory');
+  compiled = { module, net: netBytes ?? null, smp, pages: 2560 };
 }
+/** Bu modül çok iş parçacıklı arama yapabilir mi (SMP derlemesi + paylaşımlı bellek + Node Worker)? */
+export function smpAvailable() {
+  return !!compiled?.smp && typeof SharedArrayBuffer !== 'undefined' && typeof process !== 'undefined' && !!process.versions?.node;
+}
+
+// Yardımcı iş parçacığı: aynı paylaşımlı belleği kullanan bir motor örneği. Ana örnek aramaya başlayınca
+// (smp_gen artar) uyanır, aynı kökü arar, ana örnek bitirince durur. Kendi yığını ve TLS bloğu vardır.
+const HELPER_SRC = `
+const { parentPort } = require('worker_threads');
+parentPort.once('message', ({ module, memory, tid }) => {
+  const inst = new WebAssembly.Instance(module, { env: { memory, now: () => performance.now(), info: () => {} } });
+  const ex = inst.exports;
+  ex.__stack_pointer.value = ex.cv_stack_top(tid);
+  ex.cv_thread_tls(tid);
+  const i32 = new Int32Array(memory.buffer);
+  const idx = ex.cv_smp_gen() >> 2;
+  let seen = Atomics.load(i32, idx);
+  parentPort.postMessage('hazir');
+  for (;;) {
+    const cur = Atomics.load(i32, idx);
+    if (cur === seen) { Atomics.wait(i32, idx, seen, 1000); continue; }
+    seen = cur;
+    ex.cv_helper(tid);
+  }
+});`;
 
 /** Tek bir motor örneği (kendi belleği ve transpozisyon tablosu). */
 export class Engine {
@@ -18,12 +46,44 @@ export class Engine {
     this.now = now;
     this.onInfo = null;
     const imports = { env: { now: () => this.now(), info: (d, k, m, v, n, t, l) => this.onInfo?.(d, k, m, v, n, t, l) } };
+    this.helpers = [];
+    if (compiled.smp) {
+      this.memory = new WebAssembly.Memory({ initial: compiled.pages, maximum: compiled.pages, shared: true });
+      imports.env.memory = this.memory;
+    }
     this.inst = new WebAssembly.Instance(compiled.module, imports);
     this.ex = this.inst.exports;
+    if (compiled.smp) this.ex.cv_thread_tls(0);
     this.ex.cv_init();
     if (compiled.net) this.loadNet(compiled.net);
   }
-  mem() { return new Uint8Array(this.ex.memory.buffer); }
+  mem() { return new Uint8Array((this.memory ?? this.ex.memory).buffer); }
+  /**
+   * Çok iş parçacıklı arama: n-1 yardımcı Worker açar (yalnız SMP derlemesinde, Node'da). Hazır olunca true.
+   * Yardımcılar açılamazsa tek iş parçacığıyla devam edilir.
+   */
+  async startThreads(n) {
+    if (!compiled.smp || n <= 1 || !smpAvailable()) return false;
+    n = Math.min(n, this.ex.cv_smp_max());
+    if (!this.ex.cv_tls_ok()) return false;
+    const { Worker } = await import('node:worker_threads');
+    const ready = [];
+    for (let tid = this.helpers.length + 1; tid < n; tid++) {
+      const w = new Worker(HELPER_SRC, { eval: true });
+      w.unref?.();
+      this.helpers.push(w);
+      ready.push(new Promise((res, rej) => { w.once('message', res); w.once('error', rej); w.once('exit', () => rej(new Error('yardımcı kapandı'))); }));
+      w.postMessage({ module: compiled.module, memory: this.memory, tid });
+    }
+    try { await Promise.all(ready); } catch { this.stopThreads(); return false; }
+    this.ex.cv_set_threads(n);
+    return true;
+  }
+  stopThreads() {
+    if (this.ex.cv_set_threads) this.ex.cv_set_threads(1);
+    for (const w of this.helpers) void w.terminate();
+    this.helpers = [];
+  }
   writeIo(s) { const b = enc.encode(s); const m = this.mem(); const p = this.ex.cv_io(); if (b.length > 16000) throw new Error('çok uzun'); m.set(b, p); m[p + b.length] = 0; }
   readStr(p) { const m = this.mem(); let e = p; while (m[e]) e++; return dec.decode(m.subarray(p, e)); }
   loadNet(bytes) {
@@ -60,6 +120,8 @@ export const Position = {
 };
 export class Searcher {
   constructor(now) { this.e = new Engine(now); }
+  startThreads(n) { return this.e.startThreads(n); }
+  stopThreads() { this.e.stopThreads(); }
   clear() { this.e.clear(); }
   search(pos, limits, onLine = () => {}) {
     if (!this.e.setPosition(pos.fen, pos.moves ?? [])) return { bestmove: null, depth: 0, nodes: 0 };

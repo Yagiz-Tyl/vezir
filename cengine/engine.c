@@ -11,6 +11,16 @@
 typedef uint64_t U64;
 typedef int16_t i16;
 
+// Çok iş parçacıklı arama (Lazy SMP): -DSMP=1 ile arama durumu iş parçacığına özel olur, TT ortaktır.
+#ifndef SMP
+#define SMP 0
+#endif
+#if SMP
+#define TLS _Thread_local
+#else
+#define TLS
+#endif
+
 #ifdef __wasm__
 #define API __attribute__((visibility("default")))
 __attribute__((import_module("env"), import_name("now"))) extern double host_now(void);

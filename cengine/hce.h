@@ -7,7 +7,12 @@ static inline int cheb64(int a, int b) { int df = iabs((a & 7) - (b & 7)), dr = 
 
 #define PH_BITS 14
 typedef struct { U64 key; i16 mg, eg; uint16_t pass; uint16_t used; } PawnEntry;
+#if SMP
+static PawnEntry ph_all[4][1 << PH_BITS];
+static TLS PawnEntry *ph_table = ph_all[0];
+#else
 static PawnEntry ph_table[1 << PH_BITS];
+#endif
 
 static int hce_eval(const Pos *p) {
   const uint8_t *b = p->board;
