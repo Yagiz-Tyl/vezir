@@ -477,7 +477,7 @@ export function App() {
             <PieceSvg code={KING} />
           </span>
           <div>
-            <h1>Chess Vision</h1>
+            <h1>Vezir</h1>
             <p className="sub">
               {mode === 'edit' ? 'Tahta düzenleme' : status.kind === 'ongoing' ? `Sıra ${turnName.toLowerCase()}da` : 'Oyun bitti'}
               <span className="dot-sep">·</span>

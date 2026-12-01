@@ -1,5 +1,5 @@
 #!/bin/bash
-# Chess Vision Lichess botu — Mac'te çift tıkla. İlk seferde Lichess'e bağlanır ve hesabı BOT yapmak için onay ister.
+# Vezir Lichess botu — Mac'te çift tıkla. İlk seferde Lichess'e bağlanır ve hesabı BOT yapmak için onay ister.
 cd "$(dirname "$0")" || exit 1
 NODE=""
 if command -v node >/dev/null 2>&1; then NODE="node"; fi

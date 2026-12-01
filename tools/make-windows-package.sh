@@ -1,5 +1,5 @@
 #!/bin/bash
-# Windows paketi: bot + gece testi + motor adayları → /tmp/out/chess-vision-windows.zip
+# Windows paketi: bot + gece testi + motor adayları → /tmp/out/vezir-windows.zip
 #   tools/make-windows-package.sh <ağ.nnue> <aday-dizini>
 set -e
 cd "$(dirname "$0")/.."
@@ -22,20 +22,20 @@ import zipfile, os, sys
 root = '.'
 z = zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED)
 for top in ['src', 'cengine', 'bot', 'tools', 'tests', 'scripts', 'public', 'package.json', 'README.md', 'tsconfig.json', 'LICENSE']:
-    if os.path.isfile(top): z.write(top, os.path.join('chess-vision', top)); continue
+    if os.path.isfile(top): z.write(top, os.path.join('vezir', top)); continue
     for r, d, fs in os.walk(top):
         d[:] = [x for x in d if x not in ('node_modules', 'windows')]
         for f in fs:
             if f.endswith(('.bin', '.wasm')) or f.startswith('.test'): continue
-            p = os.path.join(r, f); z.write(p, os.path.join('chess-vision', p))
+            p = os.path.join(r, f); z.write(p, os.path.join('vezir', p))
 z.close()
 PY2
-cd "$OUT" && rm -f ../chess-vision-windows.zip && python3 - <<'PY'
+cd "$OUT" && rm -f ../vezir-windows.zip && python3 - <<'PY'
 import zipfile, os
-z = zipfile.ZipFile('../chess-vision-windows.zip', 'w', zipfile.ZIP_DEFLATED)
+z = zipfile.ZipFile('../vezir-windows.zip', 'w', zipfile.ZIP_DEFLATED)
 for root, dirs, files in os.walk('.'):
     for f in files:
         p = os.path.join(root, f); z.write(p, os.path.join('Chess Bot', os.path.relpath(p, '.')))
 z.close()
 PY
-ls -la /tmp/out/chess-vision-windows.zip
+ls -la /tmp/out/vezir-windows.zip

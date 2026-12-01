@@ -3,7 +3,7 @@ html, body { margin: 0; background: #0f1115; }
 #boot { position: fixed; inset: 0; display: grid; place-items: center; color: #6b7280;
 font: 500 14px/1.4 system-ui, sans-serif; letter-spacing: .04em; }
 
-/* Chess Vision & Coach — tasarım sistemi
+/* Vezir — Satranç Koçu — tasarım sistemi
    Koyu tema, zümrüt vurgu, altın ikincil. Linear/Apple sadeliği, Duolingo canlılığı. */
 
 :root {

@@ -1,4 +1,4 @@
-﻿# Chess Vision — Windows başlatıcısı (Botu-Baslat.bat ve Gece-Testi-Baslat.bat bunu çağırır).
+﻿# Vezir — Windows başlatıcısı (Botu-Baslat.bat ve Gece-Testi-Baslat.bat bunu çağırır).
 # Node.js yoksa resmî taşınabilir sürümü bu klasöre indirir, SHA-256 ile doğrular; sistem kurulumu ve yönetici izni gerekmez.
 param([string]$Mod = 'bot')
 $ErrorActionPreference = 'Stop'

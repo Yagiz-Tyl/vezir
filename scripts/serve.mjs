@@ -54,5 +54,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dir = process.argv[2] ?? 'dist';
   const port = Number(process.env.PORT ?? 4173);
   const { port: p } = await startServer(dir, port);
-  console.log(`Chess Vision → http://localhost:${p}  (kök: ${dir})`);
+  console.log(`Vezir → http://localhost:${p}  (kök: ${dir})`);
 }

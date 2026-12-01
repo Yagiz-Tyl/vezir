@@ -1,6 +1,6 @@
 {
-  "name": "Chess Vision & Coach",
-  "short_name": "Chess Vision",
+  "name": "Vezir — Satranç Koçu",
+  "short_name": "Vezir",
   "description": "Offline satranç analizi ve AI koç",
   "lang": "tr",
   "start_url": "./",

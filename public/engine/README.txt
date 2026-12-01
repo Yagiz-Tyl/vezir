@@ -1,4 +1,4 @@
-Chess Vision & Coach — motor klasörü
+Vezir — Satranç Koçu — motor klasörü
 ====================================
 
 Bu klasör boşsa uygulama, içine gömülü JavaScript motoruyla (alfa-beta, ~orta kulüp seviyesi) çalışır.

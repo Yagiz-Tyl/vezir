@@ -1,4 +1,4 @@
-// Chess Vision C motoru — JS motorunun (src/engine) bitboard'lu, derlenmiş karşılığı.
+// Vezir C motoru — JS motorunun (src/engine) bitboard'lu, derlenmiş karşılığı.
 // Aynı kaynak hem yerel (gcc/clang, veri üretimi ve testler) hem WebAssembly (bot ve uygulama) için derlenir.
 // WebAssembly derlemesi libc kullanmaz: zaman ve bilgi çıktısı JS'den içe aktarılır.
 // Lisans: GPL-3.0-or-later

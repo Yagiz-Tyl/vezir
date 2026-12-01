@@ -1,4 +1,4 @@
-// Chess Vision — Lichess BOT istemcisi (ek paket gerektirmez; Node 18+).
+// Vezir — Lichess BOT istemcisi (ek paket gerektirmez; Node 18+).
 // Uygulamadaki motoru ve açılış kitabını aynen kullanır; resmî Lichess Bot API ile oynar.
 //
 //   LICHESS_TOKEN=... node lichess-bot.mjs              → meydan okumaları kabul eder ve oynar
@@ -23,7 +23,7 @@ import { START_FEN } from '../src/chess/types.ts';
 import { Searcher } from '../src/engine/search.ts';
 import { Searcher as WasmSearcher, hasNet } from '../cengine/dist/cv-engine.mjs';
 
-const VERSION = 'Chess Vision 1.0 (açık kaynak, GPL-3.0)';
+const VERSION = 'Vezir 1.0 (açık kaynak, GPL-3.0)';
 const BASE = (process.env.LICHESS_URL ?? 'https://lichess.org').replace(/\/$/, '');
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const LOG_FILE = process.env.BOT_LOG ?? path.join(HERE, 'bot-oyunlar.jsonl');
@@ -525,13 +525,13 @@ async function login(): Promise<string> {
         const r = await fetch(BASE + '/api/token', {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect, client_id: 'chess-vision-bot' }).toString(),
+          body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect, client_id: 'vezir-bot' }).toString(),
         });
         const j = (await r.json()) as { access_token?: string };
         if (!r.ok || !j.access_token) return fail(`Jeton alınamadı (HTTP ${r.status}).`);
         writeFileSync(TOKEN_FILE, j.access_token + '\n', { mode: 0o600 });
         try { chmodSync(TOKEN_FILE, 0o600); } catch { /* Windows */ }
-        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<h2>Chess Vision botu Lichess\'e bağlandı.</h2><p>Bu sekmeyi kapatıp terminale dönebilirsin.</p>');
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<h2>Vezir botu Lichess\'e bağlandı.</h2><p>Bu sekmeyi kapatıp terminale dönebilirsin.</p>');
         server.close(); extra.forEach((x) => x.close());
         resolve(j.access_token);
       } catch (e) { fail('Jeton isteği başarısız: ' + (e as Error).message); }
@@ -546,7 +546,7 @@ async function login(): Promise<string> {
       v6.listen(port, '::1');
       extra.push(v6);
       const url = `${BASE}/oauth?` + new URLSearchParams({
-        response_type: 'code', client_id: 'chess-vision-bot', redirect_uri: redirect, scope: 'bot:play',
+        response_type: 'code', client_id: 'vezir-bot', redirect_uri: redirect, scope: 'bot:play',
         code_challenge_method: 'S256', code_challenge: challenge, state,
       }).toString();
       console.log('\nLichess onay sayfası açılıyor. Açılmazsa bu adresi tarayıcına yapıştır:');

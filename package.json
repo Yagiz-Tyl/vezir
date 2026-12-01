@@ -1,7 +1,7 @@
 {
-  "name": "chess-vision",
+  "name": "vezir",
   "version": "1.0.0",
-  "description": "Chess Vision & Coach — offline satranç analiz ve koç uygulaması (React + TypeScript, PWA)",
+  "description": "Vezir — offline satranç analiz ve koç uygulaması (React + TypeScript, PWA)",
   "private": true,
   "type": "module",
   "license": "GPL-3.0-or-later",

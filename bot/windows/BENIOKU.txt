@@ -1,4 +1,4 @@
-﻿CHESS VISION — WINDOWS PAKETİ (sürüm: C/WebAssembly motoru)
+﻿VEZİR — WINDOWS PAKETİ (sürüm: C/WebAssembly motoru)
 =============================================================
 
 Bu klasördeki programların hiçbiri Claude'a bağlanmaz, Claude kullanımı harcamaz.

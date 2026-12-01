@@ -1,4 +1,4 @@
-# Chess Vision & Coach
+# Vezir — Satranç Koçu
 
 Çevrimdışı çalışan, hızlı ve şık bir **satranç analiz uygulaması + AI koç**. Tahtaya bir pozisyon kur ya da oyna; motor milisaniyeler içinde en iyi hamleyi ve ikinci en iyi hamleyi oklarla gösterir, koç da hamlenin *neden* iyi olduğunu Türkçe iki-üç cümleyle anlatır.
 
@@ -67,7 +67,7 @@ Uygulama saf web olduğu için [Capacitor](https://capacitorjs.com) ile sarılı
 
 ```bash
 npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios
-npx cap init "Chess Vision" com.example.chessvision --web-dir=dist
+npx cap init "Vezir" com.example.vezir --web-dir=dist
 npm run build
 npx cap add android && npx cap add ios
 npx cap sync

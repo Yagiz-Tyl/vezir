@@ -1,4 +1,4 @@
-/* Chess Vision — service worker (çevrimdışı çalışma). Derleme sırasında doldurulur. */
+/* Vezir — service worker (çevrimdışı çalışma). Derleme sırasında doldurulur. */
 const CACHE = 'cv-__BUILD__';
 const ASSETS = __ASSETS__;
 

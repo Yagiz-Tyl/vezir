@@ -158,7 +158,7 @@ export function SettingsSheet(p: Props) {
         </p>
       </section>
 
-      <p className="muted small about">Chess Vision &amp; Coach · GPL-3.0-or-later · Açık kaynak</p>
+      <p className="muted small about">Vezir — Satranç Koçu · GPL-3.0-or-later · Açık kaynak</p>
     </Sheet>
   );
 }

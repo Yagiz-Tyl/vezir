@@ -1,4 +1,4 @@
-// Chess Vision C/WASM motoru için JS arayüzü (Node ve tarayıcı). JS motoruyla aynı biçim:
+// Vezir C/WASM motoru için JS arayüzü (Node ve tarayıcı). JS motoruyla aynı biçim:
 //   Position.parseFen(fen) → { ok, position }, new Searcher(now?).search(position, limits, onLine) → { bestmove, depth, nodes }
 // Paketlenmiş modül (make-module.mjs) WASM_BYTES ve isteğe bağlı NET_BYTES'ı içine gömer.
 const enc = new TextEncoder();
