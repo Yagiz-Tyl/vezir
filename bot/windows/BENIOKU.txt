@@ -1,0 +1,38 @@
+﻿CHESS VISION — WINDOWS PAKETİ (sürüm: C/WebAssembly motoru)
+=============================================================
+
+Bu klasördeki programların hiçbiri Claude'a bağlanmaz, Claude kullanımı harcamaz.
+İlk çalıştırmada Node.js'in resmî taşınabilir sürümü bu klasöre indirilir (SHA-256 ile
+doğrulanır). Sistem kurulumu ve yönetici izni gerekmez.
+
+YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski JS motorundan
+~3 kat hızlı, maçta +253 ± 47 Elo) ve artık NNUE sinir ağı değerlendirmesi kullanıyor
+(el yapımı değerlendirmeye karşı ilk ölçümde +115 ± 55 Elo).
+
+1) Botu-Baslat.bat  — Lichess botu (CLAUDE_BOT-1)
+   • Aynı anda 2 oyun oynar, rakibin süresinde de düşünür (ponder).
+   • Bot aynı anda yalnızca BİR bilgisayarda çalışmalı.
+
+2) Gece-Testi-Baslat.bat  — motor testleri
+   • kuyruk.json'daki motor adaylarını (motorlar klasörü) birbirine karşı oynatır.
+   • Sonuçlar "sonuclar" klasörüne yazılır. Kapatırsan, tekrar açınca kaldığı yerden sürer.
+   • Varsayılan 5 iş parçacığı kullanır (değiştirmek için: Gece-Testi-Baslat.bat --is 8).
+
+3) Veri-Uret-Baslat.bat  — NNUE (sinir ağı) eğitim verisi
+   • Motor (NNUE ile) kendi kendine oynar; pozisyonlar "veri" klasörüne kaydedilir.
+   • Bu veriyle Claude motorun sinir ağını eğitir. Ne kadar çok veri, o kadar güçlü ağ.
+   • Varsayılan 5 iş parçacığı. Sabah durması için: Veri-Uret-Baslat.bat --bitis 08:30
+
+Üçü aynı anda çalışabilir (bot 2 + test 5 + veri 5 = 12 iş parçacığı).
+Pencereler açıkken bilgisayar uyku moduna geçmez (ekran kapanabilir).
+
+Dosyalar
+  lichess-bot.mjs, gece-test.mjs, veri-uret.mjs   programlar
+  motorlar\                     test edilen motor sürümleri
+  veri\                         NNUE eğitim verisi (büyüyebilir, birkaç GB)
+  kaynak-kod.zip                motorun tüm kaynak kodu (GPL)
+  bot-gunluk.txt, bot-oyunlar.* botun kayıtları
+  .lichess-token                Lichess bağlantı anahtarı — kimseyle paylaşma
+  .node\                        indirilen Node.js
+
+Lisans: GPL-3.0-or-later

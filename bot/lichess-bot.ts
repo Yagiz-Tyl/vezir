@@ -1,0 +1,648 @@
+// Chess Vision — Lichess BOT istemcisi (ek paket gerektirmez; Node 18+).
+// Uygulamadaki motoru ve açılış kitabını aynen kullanır; resmî Lichess Bot API ile oynar.
+//
+//   LICHESS_TOKEN=... node lichess-bot.mjs              → meydan okumaları kabul eder ve oynar
+//   LICHESS_TOKEN=... node lichess-bot.mjs --challenge maia1 --minutes 3 --inc 2 --rated
+//   LICHESS_TOKEN=... node lichess-bot.mjs --upgrade --yes   → hesabı BOT yapar (GERİ ALINAMAZ)
+//
+// Ortam değişkenleri: LICHESS_TOKEN (zorunlu, "bot:play" izni), LICHESS_URL (test için, varsayılan https://lichess.org),
+// BOT_MAX_GAMES (aynı anda en çok oyun, varsayılan 1; her oyun ayrı bir çekirdekte düşünür), BOT_LOG (oyun sonuçlarının yazılacağı dosya, varsayılan bot-oyunlar.jsonl).
+// Jeton hiçbir yere yazdırılmaz.
+import { spawn } from 'node:child_process';
+import { createHash, randomBytes } from 'node:crypto';
+import { appendFileSync, chmodSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createInterface } from 'node:readline/promises';
+import { fileURLToPath } from 'node:url';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { getBook } from '../src/book/book.ts';
+import { moveToUci, parseUciMove } from '../src/chess/notation.ts';
+import { Position } from '../src/chess/position.ts';
+import { START_FEN } from '../src/chess/types.ts';
+import { Searcher } from '../src/engine/search.ts';
+import { Searcher as WasmSearcher, hasNet } from '../cengine/dist/cv-engine.mjs';
+
+const VERSION = 'Chess Vision 1.0 (açık kaynak, GPL-3.0)';
+const BASE = (process.env.LICHESS_URL ?? 'https://lichess.org').replace(/\/$/, '');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const LOG_FILE = process.env.BOT_LOG ?? path.join(HERE, 'bot-oyunlar.jsonl');
+/** "Lichess ile giriş" sonrası jetonun saklandığı dosya (yalnız bu kullanıcı okuyabilir). */
+const TOKEN_FILE = process.env.BOT_TOKEN_FILE ?? path.join(HERE, '.lichess-token');
+let TOKEN = process.env.LICHESS_TOKEN?.trim() || (existsSync(TOKEN_FILE) ? readFileSync(TOKEN_FILE, 'utf8').trim() : '');
+const MAX_GAMES = Math.max(1, Number(process.env.BOT_MAX_GAMES ?? 1));
+const args = process.argv.slice(2);
+const flag = (k: string) => args.includes('--' + k);
+const opt = (k: string, d: string) => { const i = args.indexOf('--' + k); return i >= 0 && args[i + 1] ? args[i + 1] : d; };
+
+// Kabul edilen tempolar: bullet / blitz / rapid / classical (yazışmalı ve "ultraBullet" hayır)
+const SPEEDS = new Set(['bullet', 'blitz', 'rapid', 'classical']);
+
+const LOG_TXT = process.env.BOT_LOG_TXT ?? path.join(HERE, 'bot-gunluk.txt');
+const PGN_FILE = process.env.BOT_PGN ?? path.join(HERE, 'bot-oyunlar.pgn');
+const log = (...a: unknown[]) => {
+  const line = new Date().toISOString().slice(0, 19).replace('T', ' ') + ' ' + a.map(String).join(' ');
+  console.log(line.slice(11));
+  try { appendFileSync(LOG_TXT, line + '\n'); } catch { /* yok say */ }
+};
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ------------------------------------------------------------------ HTTP
+// 429 ("çok fazla istek") kuralı: tüm API kullanımına ORTAK bir duraklama uygulanır (her istek kendi başına
+// sonsuz yeniden denemez). Ardışık 429'larda süre katlanır (1 → 2 → 4 … en çok 15 dk). Zorunlu olmayan istekler
+// (otomatik eşleşme) duraklamada beklemez, hemen vazgeçer; böylece bekleyen istek sayısı büyümez.
+const PAUSE_429_MS = Number(process.env.BOT_429_PAUSE_MS ?? 60_000);
+let pausedUntil = 0;
+let streak429 = 0;
+let autoPausedUntil = 0;
+const AUTO_429_PAUSE_MS = Number(process.env.BOT_AUTO_429_PAUSE_MS ?? 30 * 60_000);
+export function next429Pause(streak: number, baseMs = PAUSE_429_MS): number {
+  return Math.min(15 * baseMs, baseMs * 2 ** Math.min(4, Math.max(0, streak - 1)));
+}
+// Davet kotası (eşleşme isteklerinde 429): Lichess cevabında ne kadar bekleneceğini söyler (Retry-After başlığı veya
+// {"ratelimit":{"seconds":N}}). Söylüyorsa o kadar beklenir; söylemiyorsa 30 dk → 1 sa → 2 sa → en çok 4 sa.
+let autoStreak429 = 0;
+const AUTO_429_PAD_MS = Number(process.env.BOT_AUTO_429_PAD_MS ?? 30_000);
+export function nextAutoPause(streak: number, serverMs: number | null, baseMs = AUTO_429_PAUSE_MS): number {
+  if (serverMs != null && serverMs > 0) return serverMs + AUTO_429_PAD_MS; // sunucu süresi + küçük pay
+  return Math.min(8 * baseMs, baseMs * 2 ** Math.min(3, Math.max(0, streak - 1)));
+}
+export async function serverWaitMs(res: Response): Promise<number | null> {
+  const h = res.headers.get('retry-after');
+  if (h && Number.isFinite(Number(h))) return Number(h) * 1000;
+  try {
+    const j = (await res.clone().json()) as { ratelimit?: { seconds?: number } };
+    if (typeof j?.ratelimit?.seconds === 'number') return j.ratelimit.seconds * 1000;
+  } catch { /* gövde yok veya JSON değil */ }
+  return null;
+}
+const fmtDur = (ms: number) => (ms >= 3_600_000 ? `${Math.floor(ms / 3_600_000)} sa ${Math.round((ms % 3_600_000) / 60_000)} dk` : ms >= 60_000 ? `${Math.round(ms / 60_000)} dk` : `${Math.round(ms / 1000)} sn`);
+async function api(method: string, path: string, body?: Record<string, string>, opts: { essential?: boolean } = {}): Promise<Response> {
+  const essential = opts.essential ?? true;
+  for (let attempt = 0; ; attempt++) {
+    const wait = pausedUntil - Date.now();
+    if (wait > 0) {
+      if (!essential) return new Response(null, { status: 429 });
+      await sleep(wait);
+    }
+    const res = await fetch(BASE + path, {
+      method,
+      headers: { Authorization: `Bearer ${TOKEN}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
+      body: body ? new URLSearchParams(body).toString() : undefined,
+    });
+    if (res.status === 429 && !essential) {
+      // Eşleşme isteği (davet, çevrimiçi bot listesi) sınıra takıldı: yalnız otomatik davetler durur;
+      // oyundaki hamleler ve gelen davetler etkilenmez.
+      autoStreak429++;
+      const server = await serverWaitMs(res);
+      const pause = nextAutoPause(autoStreak429, server);
+      autoPausedUntil = Math.max(autoPausedUntil, Date.now() + pause);
+      log(`Lichess davet/eşleşme sınırı (429, ${method} ${path.split('?')[0]}): otomatik davetler ${fmtDur(pause)} durduruldu` +
+        (server != null ? ` (Lichess'in istediği bekleme: ${fmtDur(server)})` : ' (Lichess süre bildirmedi)') + '. Oyunlar ve gelen davetler etkilenmez.');
+      return res;
+    }
+    if (res.status === 429) {
+      if (Date.now() >= pausedUntil) { // yeni bir duraklama başlat (aynı anda gelen diğer 429'lar süreyi katlamaz)
+        streak429++;
+        const pause = next429Pause(streak429);
+        pausedUntil = Date.now() + pause;
+        autoPausedUntil = Math.max(autoPausedUntil, Date.now() + Math.max(AUTO_429_PAUSE_MS, pause));
+        log(`Lichess "çok fazla istek" dedi (429): tüm istekler ${Math.round(pause / 1000)} sn duraklatıldı, otomatik davetler ${Math.round(Math.max(AUTO_429_PAUSE_MS, pause) / 60_000)} dk durduruldu.`);
+      }
+      if (!essential) return res;
+      continue;
+    }
+    if (res.ok) streak429 = 0;
+    if (res.status >= 500 && attempt < 3) { await sleep(2000 * (attempt + 1)); continue; }
+    return res;
+  }
+}
+
+/** ndjson akışını satır satır okur; boş satırlar (canlı tutma) atlanır. */
+async function stream(path: string, onLine: (o: Record<string, any>) => void | Promise<void>, opts: { essential?: boolean } = {}): Promise<void> {
+  const res = await api('GET', path, undefined, opts);
+  if (!res.ok || !res.body) throw new Error(`${path} → HTTP ${res.status}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let i: number;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim();
+      buf = buf.slice(i + 1);
+      if (!line) continue;
+      try { await onLine(JSON.parse(line)); } catch (e) { log('satır işlenemedi:', (e as Error).message); }
+    }
+  }
+}
+
+// ------------------------------------------------------------------ Süre yönetimi
+/**
+ * Kalan süre ve artışa göre bu hamle için düşünme süresi (ms).
+ * overheadMs: hamle başına ölçülen ağ + işlem kaybı (saatten düşen ama düşünmeye gitmeyen süre).
+ */
+export function thinkTime(remainingMs: number, incMs: number, ply: number, overheadMs = 300): number {
+  const movesLeft = Math.max(25, 40 - Math.floor(ply / 4)); // oyun boyunca ~30 hamle daha varsay
+  let t = remainingMs / movesLeft + incMs * 0.75 - overheadMs;
+  t = Math.min(t, remainingMs * 0.1); // tek hamlede kalan sürenin %10'undan fazlası asla
+  if (remainingMs < 20_000) t = Math.min(t, remainingMs / 40 + incMs * 0.5 - overheadMs); // zaman sıkıntısında artışla yaşa
+  return Math.max(30, Math.floor(t));
+}
+
+// ------------------------------------------------------------------ Motor iş parçacığı
+// Her oyun kendi worker'ında (ayrı çekirdekte) düşünür; ana iş parçacığı ağ akışlarına ve diğer oyunlara açık kalır.
+// Aynı dosya worker olarak da çalışır (workerData.role === 'search').
+interface SearchReq { id: number; fen: string; moves: string[]; ms: number; exclude?: string[] }
+interface SearchRes { id: number; bestmove: string | null; depth: number; cp: number | string; pv: string[]; error?: string }
+
+// Motor: varsayılan C/WebAssembly (cengine/, JS motorundan ~3 kat hızlı, varsa NNUE ile); BOT_JS_ENGINE=1 ile eski JS motoru.
+type AnySearcher = { clear(): void; search(root: any, limits: any, onLine: (l: any) => void): { bestmove: string | null } };
+interface Eng { s: AnySearcher; wasm: boolean }
+export function makeSearcher(now?: () => number): Eng {
+  if (!process.env.BOT_JS_ENGINE) {
+    try { return { s: new WasmSearcher(now) as AnySearcher, wasm: true }; } catch { /* JS motoruna dön */ }
+  }
+  return { s: new Searcher(now) as unknown as AnySearcher, wasm: false };
+}
+export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : hasNet() ? 'C/WASM + NNUE' : 'C/WASM');
+
+function runSearch(eng: Eng, q: SearchReq): SearchRes {
+  let root: unknown;
+  if (eng.wasm) root = { fen: q.fen, moves: q.moves };
+  else {
+    const pos = Position.fromFen(q.fen);
+    for (const u of q.moves) { const m = parseUciMove(pos, u); if (m === null) throw new Error('tanınmayan hamle ' + u); pos.makeMove(m); }
+    root = pos;
+  }
+  const searcher = eng.s;
+  // C motoru transpozisyon tablosunu hamleler arasında korur (kayıtlar arama kuşağıyla yaşlanır); JS motoru her hamlede temizlenir
+  if (!eng.wasm) searcher.clear();
+  let depth = 0, cp: number | string = 0, pv: string[] = [];
+  const out = searcher.search(root, { maxDepth: 64, movetimeMs: q.ms, multipv: 1, ...(q.exclude?.length ? { excludeRoot: q.exclude } : {}) }, (l) => {
+    if (l.multipv !== 1) return;
+    depth = l.depth;
+    cp = l.score.mate !== undefined ? `M${l.score.mate}` : (l.score.cp ?? 0);
+    pv = l.pv;
+  });
+  return { id: q.id, bestmove: out.bestmove, depth, cp, pv: out.bestmove && pv[0] === out.bestmove ? pv : [] };
+}
+
+// Durdurma kanalı: worker arama sırasında mesaj alamaz; ana iş parçacığı paylaşılan belleğe "şu aramayı şu anda bitir" yazar.
+// ctl[0] = arama no, ctl[1] = bitiş zamanı (Date.now() ölçeğinde). Worker'ın saati bu zamandan sonra "sonsuz" döner → arama biter.
+if (!isMainThread && (workerData as { role?: string } | null)?.role === 'search') {
+  const ctl = new Float64Array((workerData as { ctl: SharedArrayBuffer }).ctl);
+  let current = -1;
+  const searcher = makeSearcher(() => (ctl[0] === current && Date.now() >= ctl[1] ? Infinity : performance.now()));
+  parentPort!.on('message', (q: SearchReq) => {
+    current = q.id;
+    try { parentPort!.postMessage(runSearch(searcher, q)); }
+    catch (e) { parentPort!.postMessage({ id: q.id, bestmove: null, depth: 0, cp: 0, pv: [], error: (e as Error).message }); }
+    current = -1;
+  });
+}
+
+/** Bir oyunun motoru: worker açılamazsa (ör. paketlenmemiş .ts ile çalışırken) aynı iş parçacığında düşünür (o zaman ponder yok). */
+class GameEngine {
+  private w: Worker | null = null;
+  private local: Eng | null = null;
+  private seq = 0;
+  private waiting = new Map<number, (r: SearchRes) => void>();
+  private ctl = new Float64Array(new SharedArrayBuffer(16));
+  constructor() {
+    const self = fileURLToPath(import.meta.url);
+    if (self.endsWith('.mjs') && !process.env.BOT_NO_WORKERS) {
+      try {
+        this.w = new Worker(self, { workerData: { role: 'search', ctl: this.ctl.buffer } });
+        this.w.on('message', (r: SearchRes) => { this.waiting.get(r.id)?.(r); this.waiting.delete(r.id); });
+        this.w.on('error', (e: Error) => this.fail('motor iş parçacığı hatası: ' + e.message));
+        this.w.on('exit', (code) => { if (this.w) this.fail('motor iş parçacığı kapandı (' + code + ')'); });
+        this.w.unref();
+      } catch { this.w = null; }
+    }
+  }
+  /** Rakibin süresinde düşünme yalnız worker varken mümkün (ana iş parçacığı serbest kalmalı). */
+  get canPonder(): boolean { return this.w !== null; }
+  private fail(msg: string): void {
+    log(msg + '; bu oyun ana iş parçacığında sürdürülecek');
+    this.w = null;
+    for (const [id, cb] of this.waiting) cb({ id, bestmove: null, depth: 0, cp: 0, pv: [], error: msg });
+    this.waiting.clear();
+  }
+  /** Aramayı başlatır; worker'da sıraya girer. */
+  start(q: Omit<SearchReq, 'id'>): { id: number; done: Promise<SearchRes> } {
+    const id = ++this.seq;
+    const done = (async (): Promise<SearchRes> => {
+      if (this.w) {
+        const r = await new Promise<SearchRes>((res) => { this.waiting.set(id, res); this.w!.postMessage({ ...q, id }); });
+        if (!r.error || this.w) return r;
+      }
+      this.local ??= makeSearcher();
+      return runSearch(this.local, { ...q, id });
+    })();
+    return { id, done };
+  }
+  search(q: Omit<SearchReq, 'id'>): Promise<SearchRes> { return this.start(q).done; }
+  /** Süren bir aramayı en geç `atMs` (Date.now() ölçeğinde) anında bitirir. */
+  stopAt(id: number, atMs: number): void { this.ctl[1] = atMs; this.ctl[0] = id; }
+  close(): void { const w = this.w; this.w = null; void w?.terminate(); }
+}
+
+/** Rakibin süresinde düşünme (ponder). BOT_PONDER=0 ile kapatılır. */
+const PONDER = process.env.BOT_PONDER !== '0';
+const PONDER_MAX_MS = 10 * 60_000;
+/**
+ * Ponder isabetinde bu hamle için ne kadar daha düşünülür: normal bütçeden önceden düşünülen süre düşülür,
+ * ama en az bütçenin %20'si (arama zaten derin; kalan süre saate kalır).
+ */
+export function ponderHitExtra(budgetMs: number, ponderedMs: number): number {
+  return Math.max(Math.round(budgetMs * 0.2), Math.min(budgetMs, budgetMs - ponderedMs));
+}
+let ponderHits = 0, ponderTries = 0;
+
+// ------------------------------------------------------------------ Oyun
+const book = getBook();
+const active = new Set<string>();
+let botId = '';
+
+async function playGame(gameId: string): Promise<void> {
+  active.add(gameId);
+  const engine = new GameEngine();
+  const seed = Math.floor(Math.random() * 2 ** 31); // her oyunda farklı açılış, oyun içinde sabit
+  let myColor: 0 | 1 = 0;
+  let startFen = START_FEN;
+  let lastPlayedFor = -1; // aynı konum için iki kez hamle göndermemek için
+  let greeted = false;
+  let names = { white: '?', black: '?' };
+  // Ağ/işlem kaybı ölçümü: kendi saatimizin hamle başına gerçekten ne kadar düştüğü
+  let overhead = 300, prevRemaining = -1, prevThink = 0, prevInc = 0;
+  // Rakibin süresinde düşünülen konum: tahmin edilen cevap + o aramanın kimliği
+  let ponder: { predicted: string; plyCount: number; startedAt: number; id: number; done: Promise<SearchRes> } | null = null;
+  const stopPonder = () => { if (ponder) { engine.stopAt(ponder.id, 0); ponder = null; } };
+
+  /** Hamlemizi gönderdikten sonra, aramanın öngördüğü rakip cevabından sonraki konumu düşünmeye başla. */
+  const startPonder = (moves: string[], played: string, searched: SearchRes | null) => {
+    if (!PONDER || !engine.canPonder || !searched || searched.bestmove !== played) return;
+    const predicted = searched.pv[1];
+    if (!predicted) return;
+    const p = Position.fromFen(startFen);
+    for (const u of [...moves, played]) { const m = parseUciMove(p, u); if (m === null) return; p.makeMove(m); }
+    if (!p.legalMoves().some((m) => moveToUci(m) === predicted)) return;
+    const after = parseUciMove(p, predicted)!; p.makeMove(after);
+    if (p.status().kind !== 'ongoing') return;
+    const job = engine.start({ fen: startFen, moves: [...moves, played, predicted], ms: PONDER_MAX_MS });
+    ponder = { predicted, plyCount: moves.length + 2, startedAt: Date.now(), id: job.id, done: job.done };
+    if (process.env.BOT_DEBUG_PONDER) console.log(`PONDER_TAHMIN ${gameId} ${predicted}`);
+  };
+
+  const onState = async (st: Record<string, any>) => {
+    if (st.status && st.status !== 'started' && st.status !== 'created') {
+      const result = st.winner ? (st.winner === (myColor === 0 ? 'white' : 'black') ? 'galibiyet' : 'mağlubiyet') : 'beraberlik';
+      stopPonder();
+      log(`oyun ${gameId} bitti: ${st.status} → ${result}${ponderTries ? ` (ponder isabeti şimdiye dek ${ponderHits}/${ponderTries})` : ''}`);
+      try { appendFileSync(LOG_FILE, JSON.stringify({ gameId, at: new Date().toISOString(), color: myColor === 0 ? 'white' : 'black', ...names, status: st.status, winner: st.winner ?? null, result }) + '\n'); } catch { /* yok say */ }
+      void (async () => {
+        await sleep(3000); // Lichess oyunu kaydetsin
+        try {
+          const r = await api('GET', `/game/export/${gameId}?clocks=true&evals=false&opening=true`);
+          if (r.ok) appendFileSync(PGN_FILE, (await r.text()).trim() + '\n\n');
+        } catch { /* yok say */ }
+      })();
+      return;
+    }
+    const moves: string[] = (st.moves ?? '').trim() ? String(st.moves).trim().split(/\s+/) : [];
+    const pos = Position.fromFen(startFen);
+    for (const u of moves) {
+      const m = parseUciMove(pos, u);
+      if (m === null) { log(`oyun ${gameId}: tanınmayan hamle ${u}`); return; }
+      pos.makeMove(m);
+    }
+    if (pos.turn !== myColor || moves.length === lastPlayedFor) return;
+    if (pos.status().kind !== 'ongoing') return;
+    lastPlayedFor = moves.length;
+
+    const remaining = Number(myColor === 0 ? st.wtime : st.btime) || 60_000;
+    const inc = Number(myColor === 0 ? st.winc : st.binc) || 0;
+    if (prevRemaining > 0) {
+      const lost = prevRemaining + prevInc - remaining - prevThink; // düşünme dışı kayıp
+      if (lost > -2000 && lost < 10_000) overhead = Math.min(3000, Math.max(150, Math.round(overhead * 0.6 + Math.max(0, lost) * 0.4 + 50)));
+    }
+    const turnStart = Date.now();
+    let uci: string | null = null;
+    let info = '';
+    // Ponder: tahmin tuttuysa süren aramayı kısa sürede bitir; tutmadıysa hemen durdur
+    let fromPonder: SearchRes | null = null;
+    let budget = 0;
+    if (ponder) {
+      const p = ponder; ponder = null;
+      ponderTries++;
+      if (moves.length === p.plyCount && moves[moves.length - 1] === p.predicted) {
+        budget = thinkTime(remaining, inc, moves.length, overhead);
+        const pondered = Date.now() - p.startedAt;
+        engine.stopAt(p.id, Date.now() + ponderHitExtra(budget, pondered));
+        const r = await p.done;
+        if (r.bestmove && !r.error) { fromPonder = r; ponderHits++; }
+      } else {
+        engine.stopAt(p.id, 0);
+      }
+    }
+    let searched: SearchRes | null = null;
+    const bp = fromPonder ? null : startFen === START_FEN ? book.pick(pos, seed) : null;
+    if (fromPonder) {
+      searched = fromPonder;
+      uci = fromPonder.bestmove;
+      info = `ponder isabeti, d${fromPonder.depth} ${fromPonder.cp}, ek ${Date.now() - turnStart}ms`;
+    } else if (bp) { uci = bp.uci; info = 'kitap'; }
+    else {
+      const ms = thinkTime(remaining, inc, moves.length, overhead);
+      const out = await engine.search({ fen: startFen, moves, ms });
+      if (out.error) log(`oyun ${gameId}: motor hatası: ${out.error}`);
+      searched = out;
+      uci = out.bestmove;
+      info = `d${out.depth} ${out.cp} ${ms}ms`;
+    }
+    if (!uci) return;
+    // Göndermeden önce yasallık denetimi; Lichess reddederse o hamle hariç tutularak hemen yeniden denenir
+    const legal = pos.legalMoves().map((m) => moveToUci(m));
+    const rejected: string[] = [];
+    for (let attempt = 0; attempt < 3 && uci; attempt++) {
+      if (!legal.includes(uci)) { log(`oyun ${gameId}: motor yasadışı hamle önerdi (${uci}); yasal bir hamle seçiliyor`); uci = legal.find((u) => !rejected.includes(u)) ?? null; if (!uci) break; }
+      const r = await api('POST', `/api/bot/game/${gameId}/move/${uci}`);
+      if (r.ok) {
+        log(`oyun ${gameId}: ${uci} (${info}, saat ${(remaining / 1000).toFixed(1)} sn, kayıp ≈${overhead} ms)`);
+        prevRemaining = remaining; prevInc = inc; prevThink = Date.now() - turnStart;
+        startPonder(moves, uci, searched);
+        return;
+      }
+      const why = (await r.text().catch(() => '')).slice(0, 200);
+      log(`oyun ${gameId}: hamle ${uci} reddedildi (HTTP ${r.status}) ${why} | hamle sayısı ${moves.length} | ${pos.toFen()}`);
+      if (/not your turn|game.*(over|finished)/i.test(why)) break;
+      rejected.push(uci);
+      const alt = await engine.search({ fen: startFen, moves, ms: Math.min(500, Math.max(50, remaining / 100)), exclude: rejected });
+      uci = alt.bestmove;
+    }
+    lastPlayedFor = -1;
+  };
+
+  try {
+    await stream(`/api/bot/game/stream/${gameId}`, async (o) => {
+      if (o.type === 'gameFull') {
+        myColor = o.white?.id === botId ? 0 : 1;
+        startFen = !o.initialFen || o.initialFen === 'startpos' ? START_FEN : o.initialFen;
+        names = { white: o.white?.name ?? o.white?.id ?? '?', black: o.black?.name ?? o.black?.id ?? '?' };
+        if (!greeted) {
+          greeted = true;
+          await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar!` });
+        }
+        await onState(o.state ?? {});
+      } else if (o.type === 'gameState') {
+        await onState(o);
+      }
+    });
+  } catch (e) {
+    log(`oyun ${gameId} akışı kesildi: ${(e as Error).message}`);
+  } finally {
+    stopPonder();
+    engine.close();
+    active.delete(gameId);
+  }
+}
+
+// ------------------------------------------------------------------ Meydan okumalar
+function declineReason(c: Record<string, any>): string | null {
+  if (c.variant?.key !== 'standard') return 'standard';
+  if (!SPEEDS.has(c.speed)) return c.speed === 'correspondence' ? 'timeControl' : 'tooFast';
+  if (active.size >= MAX_GAMES) return 'later';
+  return null;
+}
+
+async function onEvent(e: Record<string, any>): Promise<void> {
+  if (e.type === 'challenge') {
+    const c = e.challenge;
+    if (c.challenger?.id === botId) return; // kendi gönderdiğimiz
+    const reason = declineReason(c);
+    if (reason) {
+      log(`meydan okuma ${c.id} (${c.challenger?.name}, ${c.speed}) reddedildi: ${reason}`);
+      await api('POST', `/api/challenge/${c.id}/decline`, { reason });
+    } else {
+      log(`meydan okuma ${c.id} (${c.challenger?.name}, ${c.speed}, ${c.rated ? 'puanlı' : 'puansız'}) kabul edildi`);
+      await api('POST', `/api/challenge/${c.id}/accept`);
+    }
+  } else if (e.type === 'challengeDeclined' || e.type === 'challengeCanceled') {
+    const c = e.challenge;
+    if (pending && (c?.id === pending.id || c?.destUser?.id === pending.target)) {
+      declinedAt.set(pending.target, Date.now());
+      log(`${pending.target} daveti ${e.type === 'challengeDeclined' ? 'reddetti' : 'iptal edildi'}`);
+      pending = null;
+    }
+  } else if (e.type === 'gameStart') {
+    pending = null;
+    const id = e.game?.gameId ?? e.game?.id;
+    if (id && !active.has(id)) { log(`oyun başladı: ${id}`); void playGame(id); }
+  }
+}
+
+// ------------------------------------------------------------------ Otomatik eşleşme (--auto)
+// Boş yer varken (aktif oyun < BOT_MAX_GAMES) çevrimiçi botlar arasından puanı yakın olanı seçip puanlı blitz teklif eder. Kibar sınırlar:
+// en sık dakikada 1 teklif, reddeden bot 6 saat boyunca tekrar davet edilmez; davet kotası dolarsa Lichess'in bildirdiği süre beklenir.
+const AUTO = flag('auto');
+const AUTO_MIN = Number(process.env.BOT_AUTO_MINUTES ?? 3);
+const AUTO_INC = Number(process.env.BOT_AUTO_INC ?? 2);
+const AUTO_GAP_MS = Number(process.env.BOT_AUTO_GAP_MS ?? 60_000);
+let myRating = 1500;
+let ratingWindow = 250;
+let pending: { id: string; target: string; at: number } | null = null;
+let lastChallengeAt = 0;
+const declinedAt = new Map<string, number>();
+// Reddeden/cevap vermeyen bot bu süre boyunca tekrar davet edilmez (davet kotası boşa harcanmasın).
+const DECLINE_MEMORY_MS = Number(process.env.BOT_DECLINE_MEMORY_MS ?? 6 * 3_600_000);
+
+let autoBusy = false;
+let onlineCache: { at: number; bots: { id: string; username: string; rating: number }[] } | null = null;
+const ONLINE_CACHE_MS = Number(process.env.BOT_ONLINE_CACHE_MS ?? 10 * 60_000);
+
+async function autoTick(): Promise<void> {
+  if (autoBusy) return; // önceki tur hâlâ sürüyorsa üst üste binme
+  autoBusy = true;
+  try { await autoTickInner(); } finally { autoBusy = false; }
+}
+
+async function autoTickInner(): Promise<void> {
+  const now = Date.now();
+  if (now < autoPausedUntil || now < pausedUntil) return;
+  if (active.size >= MAX_GAMES) return;
+  if (pending && now - pending.at < 30_000) return;
+  if (pending) { declinedAt.set(pending.target, now); pending = null; } // cevapsız kaldı
+  if (now - lastChallengeAt < AUTO_GAP_MS) return;
+  lastChallengeAt = now;
+  // Çevrimiçi bot listesi 10 dakikada bir alınır (her davette değil)
+  if (!onlineCache || now - onlineCache.at > ONLINE_CACHE_MS) {
+    const bots: { id: string; username: string; rating: number }[] = [];
+    try {
+      await stream('/api/bot/online?nb=100', (u) => {
+        const r = u.perfs?.blitz?.rating;
+        if (typeof r === 'number' && u.id !== botId) bots.push({ id: u.id, username: u.username ?? u.id, rating: r });
+      }, { essential: false });
+    } catch (e) { log('çevrimiçi botlar alınamadı: ' + (e as Error).message); return; }
+    onlineCache = { at: now, bots };
+  }
+  const fresh = onlineCache.bots.filter((b) => now - (declinedAt.get(b.id) ?? 0) > DECLINE_MEMORY_MS);
+  let pool = fresh.filter((b) => Math.abs(b.rating - myRating) <= ratingWindow);
+  if (!pool.length) pool = fresh.filter((b) => Math.abs(b.rating - myRating) <= ratingWindow * 2);
+  if (!pool.length) { log('uygun çevrimiçi bot yok; daha sonra yeniden denenecek'); onlineCache = null; return; }
+  const t = pool[Math.floor(Math.random() * pool.length)];
+  const r = await api('POST', `/api/challenge/${encodeURIComponent(t.id)}`, {
+    rated: 'true', 'clock.limit': String(AUTO_MIN * 60), 'clock.increment': String(AUTO_INC), variant: 'standard', color: 'random',
+  }, { essential: false });
+  if (r.status === 429) return; // duraklama api() içinde ayarlandı
+  if (!r.ok) { declinedAt.set(t.id, now); log(`${t.username} davet edilemedi (HTTP ${r.status})`); return; }
+  autoStreak429 = 0;
+  const j = (await r.json().catch(() => ({}))) as { id?: string; challenge?: { id?: string } };
+  pending = { id: j.id ?? j.challenge?.id ?? '', target: t.id, at: now };
+  log(`${t.username} (${t.rating}) puanlı ${AUTO_MIN}+${AUTO_INC} oyuna davet edildi`);
+}
+
+// ------------------------------------------------------------------ Lichess ile giriş (OAuth PKCE)
+const b64url = (b: Buffer) => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** Tarayıcıda Lichess onay sayfasını açar; onay gelince jetonu dosyaya yazar. Jeton ekrana yazdırılmaz. */
+async function login(): Promise<string> {
+  const verifier = b64url(randomBytes(32));
+  const challenge = b64url(createHash('sha256').update(verifier).digest());
+  const state = b64url(randomBytes(16));
+  return await new Promise<string>((resolve, reject) => {
+    const extra: http.Server[] = [];
+    const server = http.createServer(async (req, res) => {
+      const u = new URL(req.url ?? '/', 'http://localhost');
+      if (u.pathname !== '/callback') { res.writeHead(404).end(); return; }
+      const fail = (msg: string) => { res.writeHead(400, { 'content-type': 'text/plain; charset=utf-8' }).end(msg); server.close(); reject(new Error(msg)); };
+      if (u.searchParams.get('state') !== state) return fail('Güvenlik denetimi başarısız (state uyuşmuyor).');
+      const code = u.searchParams.get('code');
+      if (!code) return fail('Lichess onayı verilmedi: ' + (u.searchParams.get('error') ?? 'bilinmiyor'));
+      try {
+        const r = await fetch(BASE + '/api/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ grant_type: 'authorization_code', code, code_verifier: verifier, redirect_uri: redirect, client_id: 'chess-vision-bot' }).toString(),
+        });
+        const j = (await r.json()) as { access_token?: string };
+        if (!r.ok || !j.access_token) return fail(`Jeton alınamadı (HTTP ${r.status}).`);
+        writeFileSync(TOKEN_FILE, j.access_token + '\n', { mode: 0o600 });
+        try { chmodSync(TOKEN_FILE, 0o600); } catch { /* Windows */ }
+        res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end('<h2>Chess Vision botu Lichess\'e bağlandı.</h2><p>Bu sekmeyi kapatıp terminale dönebilirsin.</p>');
+        server.close(); extra.forEach((x) => x.close());
+        resolve(j.access_token);
+      } catch (e) { fail('Jeton isteği başarısız: ' + (e as Error).message); }
+    });
+    let redirect = '';
+    server.listen(0, '127.0.0.1', () => {
+      const port = (server.address() as { port: number }).port;
+      redirect = `http://localhost:${port}/callback`;
+      // Tarayıcı "localhost"u IPv6 (::1) ile de deneyebilir: aynı portu yalnız yerel IPv6'da da dinle (ağa açılmaz)
+      const v6 = http.createServer((q, r) => server.emit('request', q, r));
+      v6.on('error', () => { /* IPv6 kapalı olabilir */ });
+      v6.listen(port, '::1');
+      extra.push(v6);
+      const url = `${BASE}/oauth?` + new URLSearchParams({
+        response_type: 'code', client_id: 'chess-vision-bot', redirect_uri: redirect, scope: 'bot:play',
+        code_challenge_method: 'S256', code_challenge: challenge, state,
+      }).toString();
+      console.log('\nLichess onay sayfası açılıyor. Açılmazsa bu adresi tarayıcına yapıştır:');
+      console.log('GIRIS_URL ' + url + '\n');
+      console.log('Sayfada bot hesabınla (ör. CLAUDE_BOT-1) giriş yapıp "Yetkilendir / Authorize" düğmesine bas.');
+      if (!process.env.CV_BOT_NO_OPEN) {
+        const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+        try { spawn(opener, [url], { stdio: 'ignore', detached: true }).unref(); } catch { /* elle açılır */ }
+      }
+    });
+    setTimeout(() => { server.close(); reject(new Error('5 dakika içinde onay gelmedi.')); }, 5 * 60_000).unref();
+  });
+}
+
+async function confirm(question: string, expected: string): Promise<boolean> {
+  if (!process.stdin.isTTY) return false;
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const a = (await rl.question(question)).trim();
+  rl.close();
+  return a.toLocaleUpperCase('tr') === expected;
+}
+
+// ------------------------------------------------------------------ Ana akış
+async function main(): Promise<void> {
+  if (flag('login') || (!TOKEN && flag('setup'))) {
+    TOKEN = await login();
+    console.log('✔ Lichess bağlantısı tamam; jeton bu klasörde .lichess-token dosyasına (yalnız senin okuyabileceğin biçimde) kaydedildi.');
+  }
+  if (!TOKEN) {
+    console.error('Lichess bağlantısı yok. "node lichess-bot.mjs --setup" ile tarayıcıdan bağlan ya da LICHESS_TOKEN ortam değişkenini ayarla.');
+    process.exit(2);
+  }
+  if (flag('upgrade')) {
+    if (!flag('yes')) {
+      console.error('UYARI: Hesabı BOT hesabına yükseltmek GERİ ALINAMAZ ve hesap daha önce hiç oyun oynamamış olmalı.\nEminsen komutu --upgrade --yes ile yeniden çalıştır.');
+      process.exit(2);
+    }
+    const r = await api('POST', '/api/bot/account/upgrade');
+    console.log(r.ok ? '✔ Hesap BOT hesabına yükseltildi.' : `Yükseltme başarısız: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+    return;
+  }
+
+  const me = await api('GET', '/api/account');
+  if (!me.ok) { console.error(`Hesap okunamadı (HTTP ${me.status}). Jeton geçerli mi?`); process.exit(1); }
+  const acc = (await me.json()) as { id: string; username: string; title?: string; perfs?: { blitz?: { rating?: number; games?: number; prov?: boolean } } };
+  botId = acc.id;
+  const bl = acc.perfs?.blitz;
+  // Lichess'in güncel tahmini kullanılır; puan geçiciyken (az oyun) eşleşme aralığı genişletilir
+  const provisional = !!bl?.prov || (bl?.games ?? 0) < 20;
+  // Geçici puan (yeni hesapta Lichess varsayılanı) gerçek gücü yansıtmaz: o zaman ulaşılabilir bir hedefle başla
+  myRating = provisional ? Number(process.env.BOT_START_RATING ?? 2200) : (bl?.rating ?? 1500);
+  ratingWindow = provisional ? 400 : 250;
+  log(`blitz puanı: ${bl?.rating ?? '-'} (oyun ${bl?.games ?? 0}${bl?.prov ? ', geçici' : ''}) → eşleşme aralığı ±${ratingWindow}`);
+  if (acc.title !== 'BOT') {
+    if (flag('setup')) {
+      console.log(`\n"${acc.username}" henüz BOT hesabı değil. BOT'a yükseltme GERİ ALINAMAZ: hesap bundan sonra yalnızca bu programla oynar,`);
+      console.log('web sitesinden oynanamaz. Hesapta daha önce hiç oyun oynanmamış olmalı.');
+      if (await confirm(`"${acc.username}" hesabını BOT'a yükseltmek için EVET yaz: `, 'EVET')) {
+        const r = await api('POST', '/api/bot/account/upgrade');
+        if (!r.ok) { console.error(`Yükseltme başarısız: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`); process.exit(1); }
+        console.log('✔ Hesap BOT hesabına yükseltildi.');
+      } else { console.log('Yükseltme yapılmadı; çıkılıyor.'); process.exit(1); }
+    } else {
+      console.error(`"${acc.username}" henüz BOT hesabı değil. "node lichess-bot.mjs --setup" ile yükselt (geri alınamaz; hesapta hiç oyun olmamalı).`);
+      process.exit(1);
+    }
+  }
+  // Son oyunların kaydı (kimle, hangi tempoda, puanlı mı) — analiz için
+  try {
+    const r = await api('GET', `/api/games/user/${encodeURIComponent(acc.id)}?max=30&clocks=true&opening=true`);
+    if (r.ok) { writeFileSync(path.join(HERE, 'bot-gecmis.pgn'), await r.text()); log('son 30 oyun bot-gecmis.pgn dosyasına yazıldı'); }
+  } catch { /* yok say */ }
+  log(`${acc.username} olarak bağlanıldı. Motor: ${engineName()}. Meydan okumalar bekleniyor (en çok ${MAX_GAMES} oyun aynı anda).`);
+
+  const target = opt('challenge', '');
+  if (target) {
+    const limit = String(Math.round(Number(opt('minutes', '3')) * 60));
+    const r = await api('POST', `/api/challenge/${encodeURIComponent(target)}`, {
+      rated: flag('rated') ? 'true' : 'false', 'clock.limit': limit, 'clock.increment': opt('inc', '2'), variant: 'standard', color: 'random',
+    });
+    log(r.ok ? `${target} adlı oyuncuya meydan okundu.` : `meydan okuma gönderilemedi: HTTP ${r.status}`);
+  }
+
+  if (AUTO) {
+    log(`otomatik eşleşme açık: boştayken puanı yakın botlara ${AUTO_MIN}+${AUTO_INC} puanlı davet (puanım ≈ ${myRating})`);
+    setInterval(() => { void autoTick().catch((e) => log('eşleşme hatası: ' + (e as Error).message)); }, Number(process.env.BOT_AUTO_TICK_MS ?? 15_000));
+  }
+  for (;;) {
+    try {
+      await stream('/api/stream/event', onEvent);
+      log('olay akışı kapandı; yeniden bağlanılıyor…');
+    } catch (e) {
+      log(`olay akışı hatası: ${(e as Error).message}; 5 sn sonra yeniden denenecek`);
+    }
+    await sleep(5000);
+  }
+}
+
+if (isMainThread && !process.env.CV_BOT_NO_MAIN) void main();

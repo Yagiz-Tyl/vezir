@@ -1,0 +1,38 @@
+{
+  "name": "chess-vision",
+  "version": "1.0.0",
+  "description": "Chess Vision & Coach — offline satranç analiz ve koç uygulaması (React + TypeScript, PWA)",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs --watch --serve",
+    "preview": "node scripts/serve.mjs dist",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "get-stockfish": "node scripts/get-stockfish.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "e2e": "node e2e/smoke.mjs",
+    "e2e:uci": "node e2e/uci.mjs",
+    "bot": "node bot/lichess-bot.mjs",
+    "bot:build": "esbuild bot/lichess-bot.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/lichess-bot.mjs",
+    "bot:test": "bash tools/bundle-engine.sh src bot/.test-engine.mjs && node bot/fake-lichess.test.mjs && node bot/fake-login.test.mjs && node bot/fake-auto.test.mjs && node bot/fake-multi.test.mjs && node bot/fake-ponder.test.mjs && node bot/fake-429.test.mjs",
+    "bot:setup": "node bot/lichess-bot.mjs --setup",
+    "gece:build": "esbuild tools/gece-test.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/gece-test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "playwright": "^1.50.0",
+    "sharp": "^0.33.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}

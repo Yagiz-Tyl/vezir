@@ -1,0 +1,21 @@
+node_modules/
+dist/
+*.zip
+public/engine/*.js
+public/engine/*.wasm
+public/engine/STOCKFISH-LICENSE.txt
+# yerel/özel dosyalar
+.lichess-token*
+.env*
+bot/bot-gunluk.txt
+bot/bot-gecmis.pgn
+bot/bot-oyunlar.*
+bot/.test*
+bot/windows/*.mjs
+bot/lichess-bot.mjs
+cengine/dist/
+cengine/*.wasm
+cengine/*.o
+*.bin
+sonuclar/
+veri/

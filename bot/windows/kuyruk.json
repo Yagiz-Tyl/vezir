@@ -1,0 +1,8 @@
+{ "testler": [
+  { "ad": "nnue-vs-elyapimi",  "eski": "motorlar/cv-hce.mjs",  "yeni": "motorlar/cv-nnue.mjs",         "ms": 150, "enCok": 800,  "sprt": [0, 10] },
+  { "ad": "duzeltme-gecmisi",  "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-corr.mjs",    "ms": 150, "enCok": 3000, "sprt": [0, 5] },
+  { "ad": "tekil-uzatma",      "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-sing.mjs",    "ms": 150, "enCok": 3000, "sprt": [0, 5] },
+  { "ad": "gecmis-budama",     "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-hprune.mjs",  "ms": 150, "enCok": 3000, "sprt": [0, 5] },
+  { "ad": "rfp-95",            "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-rfp95.mjs",   "ms": 150, "enCok": 3000, "sprt": [0, 5] },
+  { "ad": "texel-elyapimi",    "eski": "motorlar/cv-hce.mjs",  "yeni": "motorlar/cv-hce-texel.mjs",    "ms": 150, "enCok": 2000, "sprt": [0, 5] }
+] }
