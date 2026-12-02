@@ -30,6 +30,8 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
 YENİ (2 Aralık 2026) — bot:
    • Oyun sonunda (7 ve daha az taş) Lichess'in oyun sonu tablolarını kullanır: kesin en iyi hamle.
    • Açılışta usta oyunları istatistiğinden (Lichess açılış kaşifi) hamle seçer.
+   • Çok çekirdekli arama: her oyun 2 iş parçacığıyla düşünür (+83 Elo ölçüldü).
+     Değiştirmek için: Botu-Baslat.bat açılmadan önce  set BOT_THREADS=1  (ya da 3, 4).
    • Davet sınırı: saatte en çok 12, günde en çok 120 davet; Lichess kotasına takılırsa
      en çok 1 saat bekleyip yeniden dener. Gelen davetler her zaman kabul edilir.
 
