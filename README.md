@@ -1,11 +1,38 @@
 # Vezir — Satranç Koçu
 
-Çevrimdışı çalışan, hızlı ve şık bir **satranç analiz uygulaması + AI koç**. Tahtaya bir pozisyon kur ya da oyna; motor milisaniyeler içinde en iyi hamleyi ve ikinci en iyi hamleyi oklarla gösterir, koç da hamlenin *neden* iyi olduğunu Türkçe iki-üç cümleyle anlatır.
+**Cebindeki satranç koçu:** tahtaya bir konum kur ya da oyna; kendi yazdığımız motor en iyi iki hamleyi oklarla gösterir, koç da hamlenin *neden* iyi olduğunu Türkçe anlatır. Tamamen çevrimdışı çalışır, hesap ya da sunucu gerekmez.
 
-- **Motor hamleyi seçer, LLM asla seçmez.** Koç yalnızca motorun bulduğu hamleyi açıklar.
-- **API anahtarı olmadan tam çalışır.** Yerleşik *Akıllı Kural Tabanlı Açıklama Motoru* (şah, materyal kazancı, merkez, gelişim, rok, ikili saldırı, bağlama, geçer piyon, rakip hatası…) cihazda Türkçe açıklama üretir. İstersen Claude ile daha akıcı yorum alabilirsin (isteğe bağlı).
-- **PWA:** telefonda ana ekrana eklenir, çevrimdışı açılır. İstersen Capacitor ile Android/iOS mağaza paketine sarılır.
-- **Açık kaynak:** GPL-3.0-or-later.
+> *English:* Vezir is an offline chess analysis app with a Turkish-speaking coach, built on a chess engine written from scratch in C and compiled to WebAssembly (NNUE evaluation trained on self-play, Lazy SMP). The same engine plays on Lichess as **[CLAUDE_BOT-1](https://lichess.org/@/CLAUDE_BOT-1)**. GPL-3.0.
+
+## Öne çıkanlar
+
+- **Sıfırdan yazılmış motor (C → WebAssembly):** bitboard + sihirli bitboard hamle üretimi, PVS/aspirasyon, null move, LMR/LMP, SEE, geçmiş sezgileri, transpozisyon tablosu. Libc'siz WebAssembly olarak tarayıcıda ve Node'da, gcc ile yerel olarak derlenir. Doğruluk perft ile birebir.
+- **NNUE değerlendirme:** (768 → 256) × 2 → 1 ağ, int16 nicemleme, artımlı akümülatör, WASM SIMD çıkarımı. Ağ, motorun kendi kendine oynadığı oyunlardan C ile yazdığımız eğiticiyle eğitildi.
+- **Çok çekirdekli arama (Lazy SMP):** WebAssembly'de paylaşımlı bellek, iş parçacığına özel yığın/TLS ve `Atomics.wait/notify` ile; yerelde pthread.
+- **Her değişiklik ölçülür:** gece boyunca masaüstünde binlerce oyunluk SPRT testleri. Ölçülemeyen değişiklik motora girmez.
+- **Lichess botu:** aynı motor [Lichess](https://lichess.org/@/CLAUDE_BOT-1)'te oynar. Eşzamanlı oyunlar, rakibin süresinde düşünme (ponder), oyun sonu tabloları, usta oyunlarından açılış, Lichess istek kotalarına uyum.
+- **Türkçe koç:** kural tabanlı açıklama motoru cihazda çalışır. İsteğe bağlı Claude yorumu hamleyi asla değiştirmez.
+
+### Ölçülen güç adımları
+
+| Adım | Ölçüm | Elo farkı |
+|---|---|---|
+| JS motoru, 4 geliştirme turu | kendi eski sürümlerine karşı, 100 ms/hamle | ≈ +190 (son üç tur toplamı) |
+| Motor C/WebAssembly'ye taşındı | 201 oyun, 100 ms/hamle | **+253 ± 47** |
+| NNUE değerlendirme (4,3 M konum) | el yapımı değerlendirmeye karşı, 100 oyun, 50 ms | **+115 ± 55** |
+| Lazy SMP, 2 iş parçacığı | tek iş parçacığına karşı, 166 oyun, 60 ms | **+83** (+42 … +127) |
+
+Lichess bot puanı (blitz, JS motoru döneminde): ≈ 2280. Botlar arası puan insan puanıyla birebir karşılaştırılamaz.
+
+```mermaid
+flowchart LR
+  UI[React PWA<br/>tahta, oklar, koç] --> W[Web Worker]
+  W --> E[C motoru → WASM<br/>arama + NNUE]
+  BOT[Lichess botu<br/>Node] --> E
+  BOT --> TB[(Lichess oyun sonu<br/>tabloları / usta oyunları)]
+  GT[Gece testi SPRT] --> E
+  DG[Veri üretimi<br/>self-play] --> TR[train.c<br/>NNUE eğitimi] --> E
+```
 
 ## Hızlı başlangıç
 
@@ -13,23 +40,10 @@
 npm install
 npm run build        # dist/ klasörünü üretir
 npm run preview      # http://localhost:4173
+cengine/build.sh cengine/nets/cv-nnue-1.nnue   # motoru yeniden derler (clang + wasm-ld gerekir)
 ```
 
 Geliştirirken: `npm run dev` (izleme + yerel sunucu).
-
-### Stockfish'i etkinleştir (önerilen)
-
-Depo, kutudan çıktığı gibi **yerleşik JavaScript motoruyla** çalışır (alfa-beta, MultiPV, ~735 bin düğüm/sn; dahili motor güçlü bir kulüp oyuncusu seviyesindedir, Stockfish değildir). Gerçek Stockfish (WASM) için:
-
-```bash
-npm run get-stockfish            # hafif tek iş parçacıklı sürüm (özel HTTP başlığı gerekmez)
-npm run get-stockfish -- --full  # tam sürüm (daha büyük indirme, daha derin analiz)
-npm run build
-```
-
-Betik `stockfish` npm paketini geçici klasöre indirir, uygun `.js` + `.wasm` çiftini `public/engine/` içine kopyalar ve `manifest.json` yazar. Uygulama açılışta bu manifest'i okur; yoksa ya da motor başlamazsa yerleşik motora düşer. Ayarlar → Analiz derinliği bölümünde hangi motorun çalıştığı yazar; üst çubukta da küçük bir etiket görürsün.
-
-> Bu betik ve Stockfish bağlantı katmanı (UCI adaptörü), geliştirme ortamında ağ erişimi olmadığı için **gerçek Stockfish ile denenmedi**. Adaptör, UCI'yi konuşan sahte bir motorla ve sahte `Worker` ile test edildi (başlatma, MultiPV, iptal yarışları, `stop`'a yanıt vermeyen motorun yeniden başlatılması, yedek motora geçiş). İlk gerçek çalıştırmada sorun görürsen `public/engine/README.txt` dosyasındaki elle kurulum yoluna bak.
 
 ## Özellikler
 
@@ -79,9 +93,12 @@ npx cap open android   # Android Studio  (iOS için: npx cap open ios, Xcode ger
 ## Proje yapısı
 
 ```
+cengine/      C motoru: engine.c, search.h (arama, Lazy SMP), nnue.h, hce.h, train.c, datagen.c, texel.c, build*.sh
+bot/          Lichess botu (lichess-bot.ts, online-data.ts), sahte sunucu testleri, Windows paketi
+tools/        gece SPRT testi, veri üretimi, kayıp oyun analizi, Windows paketleyici
 src/
   chess/      0x88 tahta, FEN, yasal hamle üretimi, Zobrist, SAN/UCI, perft
-  engine/     alfa-beta motor (worker), UCI adaptörü (Stockfish), motor yöneticisi
+  engine/     motor worker'ı (C/WASM, yoksa JS), UCI adaptörü (isteğe bağlı Stockfish), motor yöneticisi
   coach/      gerçek çıkarımı (facts), kural tabanlı açıklama, isteğe bağlı LLM
   state/      oyun durumu (taş kimlikleri, geri alma), ayarlar, analiz kancası
   audio/      Web Audio sesleri, titreşim
@@ -173,8 +190,22 @@ C seçildi; hız açısından eşdeğerdir.
 5. Çalıştır: `node bot/lichess-bot.mjs` (standart satranç, bullet/blitz/rapid/classical tekliflerini kabul eder; aynı anda 1 oyun, `BOT_MAX_GAMES` ile artırılabilir).
 6. Puan kazanmak için başka botlara meydan oku: `node bot/lichess-bot.mjs --challenge <botadı> --minutes 3 --inc 2 --rated`
 
+Botun yetenekleri: aynı anda 2 oyun (her biri ayrı Worker'da), rakibin süresinde düşünme (ponder), oyun başına 2 arama iş parçacığı (`BOT_THREADS`), oyun sonunda Lichess tabloları (≤7 taş), açılışta usta oyunları istatistiği, Lichess 429 kotalarına uyum (bekleme süresine uyar, davet sınırı saatte 12 / günde 120). Windows için hazır paket: `tools/make-windows-package.sh` (bot, gece testi, veri üretimi, kayıp analizi).
+
 Sonuçlar `bot-oyunlar.jsonl` dosyasına yazılır. Botlar Lichess'te oyun lobisine katılamaz; puan, gelen tekliflerden ve botun gönderdiği tekliflerden oluşur. BOT puanı insan puanıyla birebir karşılaştırılamaz ama motorun gerçek gücünü bağımsız biçimde ölçer.
 Test (ağ gerekmez): `npm run bot:test`. Lichess'i taklit eden sahte bir sunucuya karşı tam bir oyun oynatır.
+
+## İsteğe bağlı: Stockfish
+
+Uygulama kendi C/WASM motorumuzla çalışır. İstenirse gerçek Stockfish (WASM) de bağlanabilir (şimdilik rafta):
+
+```bash
+npm run get-stockfish            # hafif tek iş parçacıklı sürüm
+npm run get-stockfish -- --full  # tam sürüm
+npm run build
+```
+
+Betik `stockfish` npm paketinden `.js` + `.wasm` çiftini `public/engine/` içine kopyalar; uygulama açılışta bunu bulursa kullanır, yoksa kendi motorumuza döner. UCI adaptörü sahte bir motorla test edildi, gerçek Stockfish ile henüz denenmedi.
 
 ## Güvenlik
 
@@ -187,7 +218,7 @@ Test (ağ gerekmez): `npm run bot:test`. Lichess'i taklit eden sahte bir sunucuy
 
 ## Bilinen sınırlar (dürüst liste)
 
-- Yerleşik motor Stockfish'in çok altındadır; ciddi analiz için `get-stockfish` ile gerçek Stockfish'i kur. Stockfish yolu gerçek motorla henüz denenmedi (yukarıya bak).
+- Kendi motorumuz Stockfish seviyesinde değildir (hedef de bu değil); insanlara doğru hamleyi göstermeye yetecek güçtedir. İsteğe bağlı Stockfish yolu gerçek motorla henüz denenmedi.
 - Koç açıklamaları kural tabanlıdır: sık görülen temaları doğru söyler ama derin pozisyonel fikirleri (ör. uzun vadeli piyon yapısı planları) kaçırabilir. Cümleler her zaman motorun hamlesine ve doğrulanmış gerçeklere dayanır.
 - Fotoğraftan tahta tanıma (tarayıcı) yok; ilk sürümde yalnızca etkileşimli tahta ve FEN var. PGN içe aktarma yok.
 - Pro/Freemium (günlük derin analiz sınırı, abonelik) için ürün kararı verildi ama **kodda uygulanmadı**; sınır ve satın alma katmanı eklenmeli (yer: `src/state/` ve `analyze` çağrısı).
