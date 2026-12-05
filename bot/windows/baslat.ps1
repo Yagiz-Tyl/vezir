@@ -7,6 +7,18 @@ try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 Set-Location -LiteralPath $PSScriptRoot
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
+# Pencereye tıklanınca Windows "Seç" (QuickEdit) moduna geçer ve program yazamadığı için donar; bot süreden kaybeder.
+# Bu pencere için QuickEdit kapatılır (yazı seçmek için sağ tık > Düzen > İşaretle hâlâ çalışır).
+try {
+  Add-Type -Namespace Vezir -Name Konsol -MemberDefinition @'
+[DllImport("kernel32.dll")] public static extern IntPtr GetStdHandle(int n);
+[DllImport("kernel32.dll")] public static extern bool GetConsoleMode(IntPtr h, out uint m);
+[DllImport("kernel32.dll")] public static extern bool SetConsoleMode(IntPtr h, uint m);
+'@
+  $h = [Vezir.Konsol]::GetStdHandle(-10); $m = [uint32]0
+  if ([Vezir.Konsol]::GetConsoleMode($h, [ref]$m)) { if ($m -band 0x40) { $m = $m - 0x40 }; [void][Vezir.Konsol]::SetConsoleMode($h, [uint32]($m -bor 0x80)) }
+} catch {}
+
 function Bekle([string]$Mesaj) { Write-Host ''; [void](Read-Host $Mesaj) }
 
 $node = $null
