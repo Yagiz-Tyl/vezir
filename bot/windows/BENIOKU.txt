@@ -27,6 +27,23 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
    • bot-oyunlar.pgn'deki kayıp oyunları motorla inceler; oyunu kaybettiren hamleyi,
      daha iyi hamleyi ve Lichess bağlantısını kayip-analiz.md dosyasına yazar.
 
+5) Bulmaca-Testi-Baslat.bat  — bulmaca testi (birkaç dakika)
+   • İlk seferde Lichess'in açık bulmaca veritabanından 5000 bulmacalık örnek indirir (bulmaca klasörü).
+   • Motoru bu bulmacalarda dener; puan aralığına ve temaya göre (çatal, açmaz, mat, oyun sonu...) başarıyı yazar.
+   • Sonuç: sonuclar\bulmaca-<motor>-<set>.json ve sonuclar\bulmaca-ozet.txt
+   • Örnekler:  Bulmaca-Testi-Baslat.bat hatalarimiz
+                Bulmaca-Testi-Baslat.bat --motor motorlar\cv-nnue.mjs --motor motorlar\cv-nnue2.mjs
+
+6) Analiz-Topla-Baslat.bat  — botun Stockfish incelemelerini toplar
+   • Lichess'te "Bilgisayar analizi" istenmiş bot oyunlarını indirir; botun hata yaptığı konumları
+     bulmaca\hatalarimiz.json'a ekler (Bulmaca-Testi-Baslat.bat hatalarimiz ile denenir).
+   • Henüz incelenmemiş oyunların bağlantılarını analiz-iste.txt'ye yazar (önce kayıplar):
+     bağlantıyı aç, "Bilgisayar analizi iste"ye bas, sonra bunu yeniden çalıştır.
+
+YENİ (5 Aralık 2026) — bot:
+   • İkinci NNUE ağı (cv-nnue-2): ilk ağa karşı +68 ± 29 Elo (317 oyun, SPRT kabul).
+     Bot, gece testi motoru ve veri üretimi artık bu ağı kullanır.
+
 YENİ (2 Aralık 2026) — bot:
    • Oyun sonunda (7 ve daha az taş) Lichess'in oyun sonu tablolarını kullanır: kesin en iyi hamle.
    • Açılışta usta oyunları istatistiğinden (Lichess açılış kaşifi) hamle seçer.

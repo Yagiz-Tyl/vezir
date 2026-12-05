@@ -21,6 +21,7 @@
 | Motor C/WebAssembly'ye taşındı | 201 oyun, 100 ms/hamle | **+253 ± 47** |
 | NNUE değerlendirme (4,3 M konum) | el yapımı değerlendirmeye karşı, 100 oyun, 50 ms | **+115 ± 55** |
 | Lazy SMP, 2 iş parçacığı | tek iş parçacığına karşı, 166 oyun, 60 ms | **+83** (+42 … +127) |
+| İkinci NNUE ağı (8 M kendi kendine oyun konumu) | ilk ağa karşı, SPRT, 317 oyun, 150 ms | **+68 ± 29** |
 
 Lichess bot puanı (blitz, JS motoru döneminde): ≈ 2280. Botlar arası puan insan puanıyla birebir karşılaştırılamaz.
 

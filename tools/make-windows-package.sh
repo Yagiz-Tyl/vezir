@@ -14,7 +14,9 @@ cengine/build.sh $VERI_NET >/dev/null
 /opt/npm-tools/node_modules/.bin/esbuild tools/veri-uret.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/veri-uret.mjs --log-level=warning
 cengine/build.sh "$NET" >/dev/null
 /opt/npm-tools/node_modules/.bin/esbuild tools/kayip-analiz.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/kayip-analiz.mjs --log-level=warning
-cp bot/lichess-bot.mjs bot/windows/gece-test.mjs bot/windows/veri-uret.mjs bot/windows/kayip-analiz.mjs bot/windows/baslat.ps1 bot/windows/*.bat bot/windows/kuyruk.json "$OUT/"
+/opt/npm-tools/node_modules/.bin/esbuild tools/bulmaca-test.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/bulmaca-test.mjs --log-level=warning
+/opt/npm-tools/node_modules/.bin/esbuild tools/analiz-topla.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/analiz-topla.mjs --log-level=warning
+cp bot/lichess-bot.mjs bot/windows/gece-test.mjs bot/windows/veri-uret.mjs bot/windows/kayip-analiz.mjs bot/windows/bulmaca-test.mjs bot/windows/analiz-topla.mjs bot/windows/baslat.ps1 bot/windows/*.bat bot/windows/kuyruk.json "$OUT/"
 cp bot/windows/BENIOKU.txt "$OUT/" 2>/dev/null || true
 [ -n "$CAND" ] && cp "$CAND"/*.mjs "$OUT/motorlar/"
 # Kaynak kod (GPL): bir sonraki oturum motoru buradan derleyip ağ eğitebilsin

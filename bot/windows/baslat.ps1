@@ -1,4 +1,4 @@
-﻿# Vezir — Windows başlatıcısı (Botu-Baslat.bat ve Gece-Testi-Baslat.bat bunu çağırır).
+﻿# Vezir — Windows başlatıcısı (tüm *-Baslat.bat dosyaları bunu çağırır).
 # Node.js yoksa resmî taşınabilir sürümü bu klasöre indirir, SHA-256 ile doğrular; sistem kurulumu ve yönetici izni gerekmez.
 param([string]$Mod = 'bot')
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,12 @@ else {
   if ($cmd) {
     try { $v = & $cmd.Source -p "process.versions.node.split('.')[0]"; if ([int]$v -ge 18) { $node = $cmd.Source } } catch {}
   }
+}
+
+# Bulmaca indirme zstd ister (Node 22.15+); eski bir sistem Node.js'i varsa taşınabilir güncel sürüm indirilir
+if ($node -and $Mod -eq 'bulmaca' -and $node -ne $local) {
+  & $node -e "process.exit(require('zlib').createZstdDecompress ? 0 : 1)"
+  if ($LASTEXITCODE -ne 0) { Write-Host 'Bulmaca testi daha yeni bir Node.js istiyor; taşınabilir sürüm bu klasöre indirilecek.'; $node = $null }
 }
 
 if (-not $node) {
@@ -69,6 +75,12 @@ if ($Mod -eq 'gece') {
   & $node kayip-analiz.mjs bot-oyunlar.pgn @ekle @args
   Write-Host "Rapor: kayip-analiz.md (Not Defteri ile açılabilir)"
   Bekle "Analiz bitti. Pencereyi kapatmak için Enter'a bas"
+} elseif ($Mod -eq 'bulmaca') {
+  & $node bulmaca-test.mjs @args
+  Bekle "Bulmaca testi bitti. Pencereyi kapatmak için Enter'a bas"
+} elseif ($Mod -eq 'topla') {
+  & $node analiz-topla.mjs @args
+  Bekle "Analiz toplama bitti. Pencereyi kapatmak için Enter'a bas"
 } elseif ($Mod -eq 'veri') {
   & $node veri-uret.mjs @ekle @args
   Bekle "Veri üretimi bitti. Pencereyi kapatmak için Enter'a bas"
