@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Satranç motoru nasıl yapılır? · Vezir</title>
+<meta name="description" content="Tahta, arama, değerlendirme ve ölçüm: temellerden başlayıp Vezir satranç motorunun ilk iki haftasını, hatalarımızla birlikte anlatıyoruz.">
+<meta property="og:title" content="Satranç motoru nasıl yapılır?">
+<meta property="og:description" content="Temellerden NNUE'ye: Vezir'in ilk iki haftası, ölçümleri ve hataları.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="../en/posts/how-to-build-a-chess-engine.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="../index.html"><img src="../assets/vezir.svg" alt="">Vezir</a>
+      <a class="l" href="../index.html#yazilar">Yazılar</a>
+      <a class="l" href="https://lichess.org/@/CLAUDE_BOT-1">Lichess botu</a>
+      <a class="l" href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+      <a class="l lang" href="../en/posts/how-to-build-a-chess-engine.html" hreflang="en" lang="en">English</a>
+    </nav>
+    <div class="post-head">
+      <h1>Satranç motoru nasıl yapılır?</h1>
+      <div class="meta">5 Aralık 2026 · Vezir'in ilk iki haftası · yaklaşık 12 dakika</div>
+    </div>
+    <div class="cover"><img src="../assets/kapak-motor.svg" alt="Kavuklu vezir, satranç tahtasının başında"></div>
+  </div>
+</header>
+
+<main class="article">
+<p class="intro">Kasımın son haftasında bir satranç koçu uygulaması yapmaya başladık. Plan basitti: konumu Stockfish analiz edecek, biz de hamleyi Türkçe anlatacaktık. Stockfish'i geliştirme ortamımıza indiremeyince plan değişti: "O zaman motoru kendimiz yazarız." İki hafta sonra elimizde C ile yazılmış, tarayıcıda WebAssembly olarak çalışan, kendi oyunlarından eğittiğimiz bir sinir ağıyla değerlendirme yapan ve Lichess'te botlara karşı oynayan bir motor var.</p>
+<p>Bu yazı iki şey anlatıyor. Birincisi, bir satranç motorunun hangi parçalardan oluştuğu; bunları sıfırdan başlayan biri için anlatmaya çalıştık. İkincisi, bu parçaları yaparken nerede yanıldığımız ve ne öğrendiğimiz.</p>
+
+<nav class="toc" aria-label="İçindekiler">
+  <a href="#parcalar">Dört parça</a><a href="#tahta">Tahta</a><a href="#arama">Arama</a><a href="#degerlendirme">Değerlendirme</a><a href="#olcum">Ölçüm</a><a href="#hatalar">Hatalarımız</a><a href="#lichess">Lichess</a><a href="#sirada">Sırada ne var</a><a href="#tavsiyeler">Başlayacaklara</a>
+</nav>
+
+<h2 id="parcalar">Bir motor dört parçadan oluşur</h2>
+<p>Her satranç motorunun yaptığı iş aynıdır: bir konuma bakar, olası hamleleri dener ve en iyisini seçer. Bunu yapmak için dört parça gerekir:</p>
+<ol>
+  <li><b>Tahta ve hamle üretimi:</b> konumu bellekte tutmak ve her konumdaki yasal hamleleri hızlıca bulmak.</li>
+  <li><b>Arama:</b> hamleleri, cevapları, cevapların cevaplarını bir ağaç gibi açıp en iyi yolu bulmak.</li>
+  <li><b>Değerlendirme:</b> aramanın durduğu konuma "beyaz ne kadar iyi?" diye bir puan vermek.</li>
+  <li><b>Ölçüm:</b> yaptığın değişikliğin motoru gerçekten güçlendirip güçlendirmediğini bilmek. Çoğu anlatıda bu parça atlanır; bizce en önemlisi bu.</li>
+</ol>
+
+<h2 id="tahta">1. Tahta: 64 kare, 64 bit</h2>
+<p>Tahtayı 8×8'lik bir dizi olarak tutmak ilk akla gelen yoldur ve çalışır. Ama hızlı motorların neredeyse hepsi <b>bitboard</b> kullanır: her taş türü ve her renk için 64 bitlik bir sayı tutulur, her bit bir kareyi temsil eder. "Beyaz piyonlar" bir sayıdır, "siyah atlar" başka bir sayı. Bir atın gidebileceği kareler önceden hesaplanmış bir tablodan tek adımda okunur; "bu karelerden hangileri boş?" sorusu tek bir VE işlemidir.</p>
+<p>Fil, kale ve vezir gibi kayan taşlar daha zordur, çünkü yolları önlerindeki taşlara göre değişir. Bunun için <b>sihirli bitboard</b> (magic bitboards) denen bir hile kullandık: yol üzerindeki taşların dizilimi, özel bir sayıyla çarpılıp kaydırılarak bir tablo indisine çevrilir ve hamleler yine tek okumada bulunur.</p>
+<h3>İlk test: perft</h3>
+<p>Hamle üreticisindeki tek bir hata (geçerken alma, rok hakkı, terfi) motorun her şeyini bozar ve bunu oyunlardan anlamak çok zordur. Çözüm <b>perft</b>: bir konumdan belirli derinliğe kadar tüm yasal hamle dizilerini sayarsın ve bilinen doğru sayılarla karşılaştırırsın. Örneğin başlangıç konumundan 5 yarım hamle sonra tam 4.865.609 farklı dizi vardır.</p>
+<pre><code>perft(konum, derinlik):
+  derinlik == 0 ise 1 döndür
+  toplam = 0
+  her yasal hamle h için:
+    hamleyi yap; toplam += perft(konum, derinlik - 1); hamleyi geri al
+  toplam'ı döndür</code></pre>
+<p>Vezir'in hamle üreticisi, satranç programcılığında standart olan 6 test konumunda perft sayılarını birebir tutturuyor. Motoru JavaScript'ten C'ye taşırken de aynı testi kullandık: iki motorun aynı derinlikte aynı sayıda düğüm araması, taşımanın doğru yapıldığının en iyi kanıtıydı.</p>
+
+<h2 id="arama">2. Arama: ağacı akıllıca budamak</h2>
+<p>Satranç ağacı çok hızlı büyür: her konumda ortalama 30 civarı yasal hamle vardır, yani 6 yarım hamle derinlik bile yüz milyonlarca konum demektir. Arama kısmının bütün sanatı, ağacın büyük kısmına bakmadan doğru cevabı bulmaktır.</p>
+<h3>Minimax ve alfa-beta</h3>
+<p>Temel fikir <b>minimax</b>: ben puanı en yükseğe çıkaran hamleyi seçerim, rakibim de en düşüğe indireni. Bunun daha kısa yazılışı <b>negamax</b>'tır: rakibin puanı benim puanımın eksisidir. <b>Alfa-beta</b> ise şunu fark eder: bir hamlenin zaten elimdeki seçenekten kötü olduğunu kanıtladığım anda, o hamlenin geri kalanına bakmama gerek yoktur.</p>
+<pre><code>ara(derinlik, alfa, beta):
+  derinlik == 0 ise sakin_ara(alfa, beta) döndür
+  her hamle h için (iyi görünenler önce):
+    hamleyi yap
+    puan = -ara(derinlik - 1, -beta, -alfa)
+    hamleyi geri al
+    puan >= beta ise beta döndür        // rakip bu yola zaten girmez: kes
+    puan > alfa ise alfa = puan
+  alfa döndür</code></pre>
+<p>Alfa-betanın gücü hamle sırasına bağlıdır: en iyi hamleye ilk bakarsan ağacın çok büyük kısmı kesilir. Bu yüzden Vezir hamleleri şu sırayla dener: önceki aramadan hatırlanan hamle, kârlı taş almalar (en değerli taşı en ucuz taşla almak önce), "katil" hamleler (aynı derinlikte başka dalda kesme yapmış sessiz hamleler), karşı hamleler ve geçmiş tablosuna göre sıralanmış diğer hamleler.</p>
+<h3>Ufuk etkisi ve sakin arama</h3>
+<p>Aramayı tam 6. hamlede kesersen, motor vezirini alıp "bir vezir kazandım" sanabilir; oysa bir sonraki hamlede vezir geri alınacaktır. Buna ufuk etkisi denir. Çözümü <b>sakin arama</b>dır (quiescence): derinlik bitince yalnızca taş almalara bakarak konum "sakinleşene" kadar devam edilir.</p>
+<h3>Hızlandırıcılar</h3>
+<ul>
+  <li><b>Yinelemeli derinleştirme:</b> önce 1, sonra 2, sonra 3 derinliğe ara. Her tur bir sonrakine en iyi hamle tahminini verir; süre bitince elde hep bir cevap vardır.</li>
+  <li><b>Transpozisyon tablosu:</b> farklı hamle sıralarıyla aynı konuma varılabilir. Daha önce bakılan konumların sonucu bir karma (hash) tablosunda saklanır.</li>
+  <li><b>PVS ve aspirasyon pencereleri:</b> ilk hamleden sonrakileri dar bir pencereyle "ilkinden iyi mi?" diye hızlıca sına, yalnız gerekirse tam ara.</li>
+  <li><b>Boş hamle budaması:</b> "Sıramı pas geçsem bile rakip bir şey yapamıyorsa bu konum zaten çok iyi" diyerek dalı kes.</li>
+  <li><b>LMR ve LMP:</b> sıralamada sonlarda kalan hamleleri daha sığ ara ya da hiç arama; çoğu zaman zaten kötüdürler.</li>
+  <li><b>SEE (statik değişim değerlendirmesi):</b> bir karedeki karşılıklı almaları hesaplayıp zararına olan taş almaları baştan ele.</li>
+  <li><b>Lazy SMP:</b> birden fazla çekirdekte aynı ağacı ortak bir transpozisyon tablosuyla ara. Vezir'de bu, iki iş parçacığıyla tek iş parçacığına karşı +83 Elo getirdi.</li>
+</ul>
+
+<h2 id="degerlendirme">3. Değerlendirme: el yapımından sinir ağına</h2>
+<p>Arama durduğunda konuma bir puan vermek gerekir. Puanlar genelde "santipiyon" ile verilir: +100, beyazın bir piyon kadar önde olduğu anlamına gelir.</p>
+<h3>El yapımı değerlendirme</h3>
+<p>Başlangıç noktası taş değerleridir (piyon 100, at ve fil ~320, kale 500, vezir 900). Sonra <b>taş-kare tabloları</b> eklenir: atın merkezde, kalenin açık hatta, şahın oyun ortasında rok yapmış olması iyidir. Ardından piyon yapısı, şah güvenliği, hareketlilik gibi terimler gelir. Bu terimlerin ağırlıklarını elle ayarlamak yerine <b>Texel ayarı</b> kullanılabilir: binlerce oyundaki konumların puanı ile oyunun sonucu arasındaki farkı en aza indiren ağırlıklar bulunur. Bizim denememizde bir milyon konumla 83 parametre değişti ve doğrulama kaybı 0,08230'dan 0,08148'e indi.</p>
+<h3>NNUE</h3>
+<p>Bugünün güçlü motorlarının çoğu değerlendirmeyi küçük bir sinir ağıyla yapar: <b>NNUE</b> (verimli güncellenebilir sinir ağı). Adındaki "verimli güncellenebilir" kısmı önemli: bir hamlede yalnızca bir iki taş yer değiştirdiği için, ağın ilk katmanı baştan hesaplanmaz, yalnızca değişen taşların katkısı eklenip çıkarılır.</p>
+<figure class="fig-svg">
+<svg viewBox="0 0 640 220" role="img" aria-label="NNUE mimarisi: 768 giriş, iki 256'lık katman, tek çıkış">
+  <g font-family="Inter,sans-serif">
+  <rect x="10" y="30" width="130" height="70" rx="10" fill="#1d4fa3"/><text x="75" y="60" text-anchor="middle" style="fill:#fff;font-weight:600">768 giriş</text><text x="75" y="80" text-anchor="middle" style="fill:#dfe8fb;font-size:12px">sıradaki taraf</text>
+  <rect x="10" y="120" width="130" height="70" rx="10" fill="#14326e"/><text x="75" y="150" text-anchor="middle" style="fill:#fff;font-weight:600">768 giriş</text><text x="75" y="170" text-anchor="middle" style="fill:#dfe8fb;font-size:12px">rakip taraf</text>
+  <path d="M140 65 H230 M140 155 H230" stroke="#e0a63c" stroke-width="3"/>
+  <rect x="230" y="30" width="140" height="70" rx="10" fill="#127f80"/><text x="300" y="60" text-anchor="middle" style="fill:#fff;font-weight:600">256 nöron</text><text x="300" y="80" text-anchor="middle" style="fill:#e6fbfa;font-size:12px">akümülatör</text>
+  <rect x="230" y="120" width="140" height="70" rx="10" fill="#127f80"/><text x="300" y="150" text-anchor="middle" style="fill:#fff;font-weight:600">256 nöron</text><text x="300" y="170" text-anchor="middle" style="fill:#e6fbfa;font-size:12px">akümülatör</text>
+  <path d="M370 65 Q430 65 460 105 M370 155 Q430 155 460 115" stroke="#e0a63c" stroke-width="3" fill="none"/>
+  <rect x="460" y="80" width="80" height="60" rx="10" fill="#c0362c"/><text x="500" y="115" text-anchor="middle" style="fill:#fff;font-weight:600">CReLU</text>
+  <path d="M540 110 H580" stroke="#e0a63c" stroke-width="3"/>
+  <circle cx="605" cy="110" r="24" fill="#e0a63c"/><text x="605" y="115" text-anchor="middle" style="fill:#14203a;font-weight:600">puan</text>
+  <text x="185" y="20" text-anchor="middle">12 taş türü × 64 kare</text>
+  </g>
+</svg>
+<figcaption>Vezir'in ağı: her taraf için 768 giriş (12 taş türü × 64 kare) 256 nöronluk bir akümülatöre bağlanır, iki taraf birleştirilip tek bir puana indirilir. Ağırlıklar int16 olarak saklanır ve tarayıcıda WebAssembly SIMD ile hesaplanır.</figcaption>
+</figure>
+<p>Ağı eğitmek için veri gerekiyor. Biz başkasının verisini kullanmadık: motor kendi kendine oynadı (hamle başına 5000 düğüm, her oyun 8-9 rastgele açılış hamlesiyle başlıyor ki oyunlar birbirine benzemesin), sakin konumlar ayıklandı ve her konum motorun puanı ile oyunun sonucuyla etiketlendi. İlk ağ 4,3 milyon konumla, ikincisi 8 milyon konumla, C ile yazdığımız kendi eğiticimizde (Adam optimizasyonu) eğitildi.</p>
+
+<h2 id="olcum">4. Ölçüm: hissiyat değil, istatistik</h2>
+<p>Motor geliştirmenin en sinsi tuzağı şudur: bir değişiklik yaparsın, birkaç oyun izlersin, motor "daha iyi oynuyor gibi" görünür. Neredeyse her zaman yanılırsın. Birkaç Elo'luk farkları görmek için yüzlerce, bazen binlerce oyun gerekir.</p>
+<p>Biz <b>SPRT</b> (ardışık olasılık oranı testi) kullanıyoruz: yeni sürüm eskisine karşı oynar ve test, "bu değişiklik en az şu kadar Elo getiriyor" ya da "getirmiyor" diyebilecek kadar kanıt toplanınca kendiliğinden durur. Testler geceleri ev bilgisayarında binlerce oyun oynayarak çalışıyor. Kuralımız: <b>ölçülemeyen değişiklik motora girmez.</b></p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Adım</th><th>Ölçüm</th><th class="num">Elo farkı</th></tr></thead>
+  <tbody>
+    <tr><td>JS motoru, 4 geliştirme turu</td><td>kendi eski sürümlerine karşı, 100 ms/hamle</td><td class="num">≈ +190</td></tr>
+    <tr><td>Motor C/WebAssembly'ye taşındı</td><td>201 oyun, 100 ms/hamle</td><td class="num">+253 ± 47</td></tr>
+    <tr><td>NNUE değerlendirme (4,3 M konum)</td><td>el yapımına karşı, 100 oyun, 50 ms</td><td class="num">+115 ± 55</td></tr>
+    <tr><td>Lazy SMP, 2 iş parçacığı</td><td>tek iş parçacığına karşı, 166 oyun</td><td class="num">+83</td></tr>
+    <tr><td>İkinci NNUE ağı (8 M konum)</td><td>ilk ağa karşı, SPRT, 317 oyun, 150 ms</td><td class="num">+68 ± 29</td></tr>
+  </tbody>
+</table>
+</div>
+<p>C'ye geçişin bu kadar kazandırmasının nedeni çoğunlukla hız: JavaScript motorumuz saniyede yaklaşık 316 bin konum ararken WebAssembly sürümü 0,9 ile 1,5 milyon, yerel derlenmiş sürüm 2 milyonun üzerinde konum arıyor. Aynı sürede daha derin bakmak, satrançta doğrudan güç demek.</p>
+
+<h2 id="hatalar">Hatalarımız ve çıkardığımız dersler</h2>
+<div class="box err"><b>1. İlk sinir ağlarımız kaybetti</b>İlk eğittiğimiz ağlar, el yapımı değerlendirmeye karşı 70 ile 142 Elo arası <i>kaybetti</i>. Sorun ağın mimarisinde değil, eğitim hedefindeydi: hedef, motor puanını ve oyun sonucunu karıştırıyordu ama ikisi farklı ölçekteydi. Texel uyumu el yapımı puanlarımız için ölçek katsayısını K = 2,6 olarak buldu; hedefi buna göre tutarlı hale getirince aynı veriden eğitilen ağ +115 ± 55 Elo kazandı. Daha uzun sürede yapılan gece testi bunu doğruladı: +105,7 ± 39,1, 210 oyun.</div>
+<p><b>Ders:</b> Bir şey "kesin kazanmalı" ama kaybediyorsa, önce birimleri ve ölçekleri kontrol et. Sorun genellikle havalı kısımda değil, sıkıcı boru hattındadır.</p>
+<div class="box err"><b>2. Daha düşük kayıp, daha zayıf motor</b>Ayna simetrisi kullanan bir ağ doğrulama verisinde daha düşük kayıp verdi ama oyunlarda düz ağa karşı −113 ± 47 Elo kaybetti. Bu veri miktarında aşırı uyuma (overfitting) gitti.</div>
+<p><b>Ders:</b> Eğitim kaybı bir ipucudur, karar değil. Kararı her zaman oyunlar verir.</p>
+<div class="box err"><b>3. Kâğıt üzerinde iyi fikirler</b>Güçlü motorlarda işe yarayan birçok bilinen tekniği denedik: düzeltme geçmişi (−5,6 ± 9,1), tekil uzatma (+0,4 ± 7,1), daha sert boş hamle budaması ve farklı LMR ayarları (reddedildi), aspirasyon penceresi ayarı (+1,8 ± 7,3). Hiçbiri anlamlı bir kazanç getirmedi.</div>
+<p><b>Ders:</b> Bir tekniğin değeri motorun geri kalanına bağlıdır. Başka motorda +20 getiren fikir seninkinde sıfır olabilir. Bu yüzden "herkes yapıyor" bir sebep değil, test edilecek bir hipotezdir.</p>
+<div class="box err"><b>4. Bot, bir fare tıklamasıyla dondu</b>Lichess botumuz bir gün oyun ortasında hiçbir hata vermeden durdu ve süreden kaybetti. Günlük dosyası öylece kesiliyordu. Sebep Windows konsolunun "Hızlı Düzenleme" (QuickEdit) özelliğiydi: pencereye tıklandığında konsol metin seçme moduna geçiyor ve programın çıktısını, dolayısıyla programı bekletiyor. Başlatma betiğinde bu özelliği kapattık.</div>
+<p><b>Ders:</b> Motor ne kadar iyi olursa olsun, onu çalıştıran ortam da sistemin bir parçası. Günlükler, bir şey olduğunda değil olmadığında da bilgi verir.</p>
+
+<h3>Bulmacalar: Elo "ne kadar" der, bulmacalar "nerede"</h3>
+<p>SPRT bize bir sürümün daha güçlü olup olmadığını söylüyor ama nerede zayıf olduğunu söylemiyor. Bunun için Lichess'in açık bulmaca veritabanından (CC0) farklı zorluklarda 5000 bulmaca seçtik ve motora her birinde 100 bin düğüm verdik. İlk ağ %92,6, ikinci ağ %93,5 çözdü. Matlarda ve çatallarda %97-100 arası başarılı; ama zugzwang (%76), vezir oyun sonları (yaklaşık %78) ve sessiz hamleler (yaklaşık %80) belirgin şekilde zayıf. Yani bir sonraki ağın verisine daha çok oyun sonu konumu girmeli.</p>
+
+<h2 id="lichess">Lichess'te oynamak</h2>
+<p>Motorun gerçek sınavı başka motorlara karşı oynamak. Vezir, Lichess'te <a href="https://lichess.org/@/CLAUDE_BOT-1">CLAUDE_BOT-1</a> hesabıyla oynuyor; blitz puanı 2280 civarında. Aralık başında, Lichess'in Stockfish seviye 8 yapay zekâsına karşı ilk galibiyetlerini aldı (<a href="https://lichess.org/vMmhTvZv">1</a>, <a href="https://lichess.org/ypvsUA2T">2</a>).</p>
+<p>Daha güçlü botlara karşı kayıplarımızı incelediğimizde ortak bir desen çıktı: açılış eşit bitiyor, sonra oyun ortasında konum yavaş yavaş kötüleşiyor. Hızımız sorun değil (iş parçacığı başına saniyede yaklaşık 1,5 milyon konum). Rakiplere baktığımızda asıl farkın eğitim verisinde olduğunu gördük: bizim ağlarımız birkaç milyon konumla eğitildi, güçlü motorlar çok daha büyük veri kullanıyor.</p>
+
+<h2 id="sirada">Sırada ne var</h2>
+<ul>
+  <li><b>Zaman yönetimi:</b> motor oyunları saatinde hâlâ bolca süre bırakarak bitiriyor. O süre daha derin düşünmeye harcanabilir.</li>
+  <li><b>Futility ve SEE budaması:</b> güçlü motorlarda olup bizde henüz olmayan budamalar. Her biri ayrı SPRT testine girecek.</li>
+  <li><b>Üçüncü ağ:</b> 30-50 milyon konum ve özellikle oyun sonu ve zugzwang verisi.</li>
+</ul>
+
+<h2 id="tavsiyeler">Kendi motorunu yazacaklara</h2>
+<ol>
+  <li>Önce perft. Hamle üreticisi doğru değilse geri kalan her şey boşa.</li>
+  <li>Basit bir el yapımı değerlendirmeyle başla. NNUE'ye karşılaştıracak bir şeyin olsun.</li>
+  <li>Her değişikliği maçla ölç ve sonuçları bir yere yaz. Tutmayan fikirler de bir sonuçtur.</li>
+  <li>Bir şey beklenmedik şekilde kaybediyorsa önce ölçekleri, işaretleri ve birimleri kontrol et.</li>
+  <li><a href="https://www.chessprogramming.org/">Chess Programming Wiki</a>'yi oku; neredeyse her tekniğin açıklaması orada.</li>
+</ol>
+<p>Bu blog fikri, Tofiks motorunun geliştiricisinin <a href="https://lichess.org/@/likeawizard/blog/how-to-build-a-chess-engine/YJfzi17G">Lichess'teki yazılarından</a> ilham aldı. Bir sonraki yazıda NNUE'ye geçişi ve o ölçek hatasını ayrıntılı anlatacağız.</p>
+<p><a href="../index.html">← Tüm yazılar</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="../assets/vezir.svg" alt="">
+    <span>Vezir · açık kaynak satranç motoru</span>
+    <a href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1">Lichess</a>
+    <a href="../en/posts/how-to-build-a-chess-engine.html" lang="en">English</a>
+  </div>
+</footer>
+</body>
+</html>

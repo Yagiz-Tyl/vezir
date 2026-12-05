@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vezir güncesi</title>
+<meta name="description" content="Sıfırdan yazdığımız satranç motoru Vezir'in hikâyesi: neler denedik, neler tuttu, nerede yanıldık.">
+<meta property="og:title" content="Vezir güncesi">
+<meta property="og:description" content="Sıfırdan bir satranç motoru yazıyoruz. Temellerden NNUE'ye, Lichess botundan gece testlerine.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="en/index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="index.html"><img src="assets/vezir.svg" alt="">Vezir</a>
+      <a class="l" href="#yazilar">Yazılar</a>
+      <a class="l" href="#ilerleme">İlerleme</a>
+      <a class="l" href="https://lichess.org/@/CLAUDE_BOT-1">Lichess botu</a>
+      <a class="l" href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+      <a class="l lang" href="en/index.html" hreflang="en" lang="en">English</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>Vezir'in güncesi: sıfırdan bir satranç motoru</h1>
+        <p>Vezir, C ile yazıp WebAssembly'ye derlediğimiz, kendi oyunlarından öğrenen bir satranç motoru. Burada onu nasıl yaptığımızı anlatıyoruz: temellerden başlayıp, tutan fikirleri, tutmayanları ve yolda yaptığımız hataları.</p>
+        <div class="stats">
+          <div><b>+115</b><span>NNUE'nin el yapımı değerlendirmeye karşı Elo kazancı</span></div>
+          <div><b>+68</b><span>ikinci ağın birinciye karşı kazancı</span></div>
+          <div><b>%93,5</b><span>5000 Lichess bulmacasında çözüm oranı</span></div>
+          <div><b>≈2280</b><span>Lichess blitz puanı (bot)</span></div>
+        </div>
+      </div>
+      <div class="pic"><div class="medal"><img src="assets/vezir.svg" alt="Kavuklu, sakallı Vezir maskotu"></div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="yazilar">
+  <div class="wrap">
+    <h2 style="margin-top:0">Yazılar</h2>
+    <p class="lead">Her yazı motorun bir parçasını ve o parçayı yaparken öğrendiklerimizi anlatıyor.</p>
+    <div class="grid">
+      <a class="card" href="yazilar/satranc-motoru-nasil-yapilir.html">
+        <div class="img"><img src="assets/kapak-motor.svg" alt="Vezir, satranç tahtasının başında"><span class="date">5 Ara 2026</span></div>
+        <div class="body"><h3>Satranç motoru nasıl yapılır?</h3><p>Tahta, arama, değerlendirme ve ölçüm. Temellerden başlayıp Vezir'in ilk iki haftasını, hatalarımızla birlikte anlatıyoruz.</p></div>
+      </a>
+      <div class="card soon">
+        <div class="img" aria-hidden="true">NNUE</div>
+        <div class="body"><h3>Yarısı makine: NNUE'ye geçiş</h3><p>Yakında. İlk ağlarımız neden kaybetti, tek bir ölçek düzeltmesi nasıl +115 Elo getirdi.</p></div>
+      </div>
+      <div class="card soon">
+        <div class="img" aria-hidden="true">±0</div>
+        <div class="body"><h3>Tutmayan fikirler</h3><p>Yakında. Gece testlerinde denediğimiz ve motora almadığımız bilinen teknikler, sayılarıyla.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="ilerleme">
+  <div class="wrap">
+    <h2 style="margin-top:0">Ölçülen her adım</h2>
+    <p class="lead">Kuralımız basit: maçla ölçülemeyen değişiklik motora girmez. Aşağıdaki her satır, bir önceki sürüme karşı oynanmış oyunlardan çıkan Elo farkı.</p>
+    <div class="steps" id="steps"></div>
+    <p class="note">Ölçümler farklı süre ve oyun sayılarıyla yapıldı, bu yüzden toplamları tam olarak birbirine eklenmez. Ayrıntılar <a href="https://github.com/Yagiz-Tyl/vezir#readme">README</a>'de.</p>
+  </div>
+</section>
+
+<section class="band" id="hakkinda">
+  <div class="wrap">
+    <h2 style="margin-top:0">Vezir nedir?</h2>
+    <p class="lead">Vezir, çevrimdışı çalışan bir satranç analiz ve koç uygulaması olarak başladı. Motoru, uygulamanın içinde tarayıcıda çalışıyor; aynı motor Lichess'te <a href="https://lichess.org/@/CLAUDE_BOT-1">CLAUDE_BOT-1</a> adıyla botlara karşı oynuyor. Projeyi bir yapay zekâ asistanıyla (Claude) birlikte geliştiriyoruz; botun adı da buradan geliyor. Kaynak kodu GPL-3.0 lisansıyla <a href="https://github.com/Yagiz-Tyl/vezir">GitHub'da</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/vezir.svg" alt="">
+    <span>Vezir · açık kaynak satranç motoru</span>
+    <a href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1">Lichess</a>
+    <a href="en/index.html" lang="en">English</a>
+  </div>
+</footer>
+<script>
+{
+  const steps = [
+    ["JS motoru, 4 geliştirme turu", "son üç turun toplamı, 100 ms/hamle", 190, "≈ +190"],
+    ["Motor C/WebAssembly'ye taşındı", "201 oyun, 100 ms/hamle", 253, "+253 ± 47"],
+    ["NNUE değerlendirme", "el yapımına karşı, 100 oyun, 50 ms", 115, "+115 ± 55"],
+    ["Lazy SMP, 2 iş parçacığı", "tek iş parçacığına karşı, 166 oyun", 83, "+83"],
+    ["İkinci NNUE ağı", "SPRT, 317 oyun, 150 ms", 68, "+68 ± 29"]
+  ];
+  const max = 260;
+  document.getElementById("steps").innerHTML = steps.map(([n, s, v, t]) =>
+    `<div class="step"><div class="n">${n}<small>${s}</small></div><div class="bar"><i style="width:${Math.max(v / max * 100, 18)}%"></i><b>${t} Elo</b></div></div>`
+  ).join("");
+}
+</script>
+</body>
+</html>
