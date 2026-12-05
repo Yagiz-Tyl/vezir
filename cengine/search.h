@@ -35,7 +35,9 @@ static uint16_t tt_gen = 0; // arama kuşağı: eski aramaların kayıtları ön
 
 #if SMP
 // Büyük arama tabloları iş parçacığı başına bir yapıda (TLS görüntüsü küçük kalsın diye TLS'te yalnız işaretçi var).
+#ifndef SMP_TD_MAX
 #define SMP_TD_MAX 4
+#endif
 typedef struct {
   int32_t history_t[2 * 64 * 64];
   int32_t killers[MAX_PLY * 2];
@@ -136,11 +138,14 @@ static inline int eval_cached(Pos *p) {
   return v;
 }
 
+// Dışarıdan durdurma (yerel UCI: "stop", "ponderhit" sonrası süre). WebAssembly'de kullanılmaz.
+static volatile int ext_stop = 0;
+static volatile double ext_deadline = 1e300;
 static inline void check_time(void) {
 #if SMP
   if (__atomic_load_n(&smp_abort, __ATOMIC_RELAXED)) { s_stopped = 1; return; }
 #endif
-  if (s_completed >= 1 && (s_nodes >= s_node_limit || host_now() >= s_deadline)) s_stopped = 1;
+  if (s_completed >= 1 && (s_nodes >= s_node_limit || ext_stop || host_now() >= (s_deadline < ext_deadline ? s_deadline : ext_deadline))) s_stopped = 1;
 }
 
 static int is_rep(const Pos *p) {
@@ -577,7 +582,7 @@ static int search_root(const Pos *root, double movetime, int maxDepth, double ma
     }
     if (s_stopped) break;
     s_completed = depth; s_last_depth = depth;
-    if (host_now() >= s_deadline || s_nodes >= s_node_limit) break;
+    if (host_now() >= (s_deadline < ext_deadline ? s_deadline : ext_deadline) || s_nodes >= s_node_limit || ext_stop) break;
   }
   if (!in_list(legalM, nl, bestmove)) bestmove = legalM[0];
   return bestmove;
@@ -697,7 +702,7 @@ static void smp_finish(void) {
   __atomic_store_n(&smp_abort, 0, __ATOMIC_SEQ_CST);
 }
 #endif
-API void cv_set_threads(int n) { smp_threads = n < 1 ? 1 : n > 8 ? 8 : n; }
+API void cv_set_threads(int n) { smp_threads = n < 1 ? 1 : n > SMP_TD_MAX ? SMP_TD_MAX : n; }
 #else
 API void cv_set_threads(int n) { (void)n; }
 #endif
