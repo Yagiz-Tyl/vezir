@@ -524,11 +524,12 @@ let lastChallengeAt = 0;
 const declinedAt = new Map<string, number>();
 // Reddeden/cevap vermeyen bot bu süre boyunca tekrar davet edilmez (davet kotası boşa harcanmasın).
 const DECLINE_MEMORY_MS = Number(process.env.BOT_DECLINE_MEMORY_MS ?? 6 * 3_600_000);
-// Davet kotası: Lichess yeni hesaplara günde birkaç yüz davet izin veriyor gibi (1 Aralık'ta ≈200 davetten sonra
-// takıldık). Kotaya hiç dayanmamak için son 24 saatte ve son 1 saatte gönderilen davetler sayılır; sayaç dosyada
-// tutulur, bot yeniden başlatılınca sıfırlanmaz.
-const AUTO_DAILY_MAX = Number(process.env.BOT_AUTO_DAILY_MAX ?? 120);
-const AUTO_HOURLY_MAX = Number(process.env.BOT_AUTO_HOURLY_MAX ?? 12);
+// Davet kotası (lila Limiters.scala "challenge.create.user"): bota davet 1 birim; dakikada 25, günde 200 birim.
+// Ayrıca bot-bot oyunu günde en çok 100 (BotLimit.scala, gelen davetler de sayılır; dolunca 429 + bekleme süresi).
+// Kotaya dayanmamak için son 24 saatte ve son 1 saatte gönderilen davetler sayılır; sayaç dosyada tutulur,
+// bot yeniden başlatılınca sıfırlanmaz.
+const AUTO_DAILY_MAX = Number(process.env.BOT_AUTO_DAILY_MAX ?? 180);
+const AUTO_HOURLY_MAX = Number(process.env.BOT_AUTO_HOURLY_MAX ?? 30);
 const INVITES_FILE = process.env.BOT_INVITES_FILE ?? LOG_FILE.replace(/(oyunlar)?\.jsonl$/, (m) => (m.startsWith('oyunlar') ? 'davetler.json' : '-davetler.json'));
 let sentInvites: number[] = (() => {
   try { const a = JSON.parse(readFileSync(INVITES_FILE, 'utf8')); return Array.isArray(a) ? a.filter((x) => typeof x === 'number') : []; } catch { return []; }

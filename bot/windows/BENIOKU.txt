@@ -10,7 +10,7 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
 (el yapımı değerlendirmeye karşı ilk ölçümde +115 ± 55 Elo).
 
 1) Botu-Baslat.bat  — Lichess botu (CLAUDE_BOT-1)
-   • Aynı anda 2 oyun oynar, rakibin süresinde de düşünür (ponder).
+   • Aynı anda 1 oyun oynar (4 iş parçacığı, 512 MB hash), rakibin süresinde de düşünür (ponder).
    • Bot aynı anda yalnızca BİR bilgisayarda çalışmalı.
 
 2) Gece-Testi-Baslat.bat  — motor testleri
@@ -47,12 +47,12 @@ YENİ (5 Aralık 2026) — bot:
 YENİ (2 Aralık 2026) — bot:
    • Oyun sonunda (7 ve daha az taş) Lichess'in oyun sonu tablolarını kullanır: kesin en iyi hamle.
    • Açılışta usta oyunları istatistiğinden (Lichess açılış kaşifi) hamle seçer.
-   • Çok çekirdekli arama: her oyun 2 iş parçacığıyla düşünür (+83 Elo ölçüldü).
+   • Çok çekirdekli arama: oyun 4 iş parçacığıyla düşünür (2 iş parçacığı 1'e karşı +83 Elo ölçüldü), hash tablosu 512 MB.
      Değiştirmek için: Botu-Baslat.bat açılmadan önce  set BOT_THREADS=1  (ya da 3, 4).
    • Davet sınırı: saatte en çok 12, günde en çok 120 davet; Lichess kotasına takılırsa
      en çok 1 saat bekleyip yeniden dener. Gelen davetler her zaman kabul edilir.
 
-Üçü aynı anda çalışabilir (bot 2 + test 5 + veri 5 = 12 iş parçacığı).
+Üçü aynı anda çalışabilir ama bot 4 iş parçacığı kullandığı için bot açıkken test ve veriyi --is 4 ile çalıştırmak daha iyi (bot 4 + test 4 + veri 4 = 12).
 Pencereler açıkken bilgisayar uyku moduna geçmez (ekran kapanabilir).
 
 Dosyalar

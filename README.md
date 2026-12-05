@@ -191,7 +191,7 @@ C seçildi; hız açısından eşdeğerdir.
 5. Çalıştır: `node bot/lichess-bot.mjs` (standart satranç, bullet/blitz/rapid/classical tekliflerini kabul eder; aynı anda 1 oyun, `BOT_MAX_GAMES` ile artırılabilir).
 6. Puan kazanmak için başka botlara meydan oku: `node bot/lichess-bot.mjs --challenge <botadı> --minutes 3 --inc 2 --rated`
 
-Botun yetenekleri: aynı anda 2 oyun (her biri ayrı Worker'da), rakibin süresinde düşünme (ponder), oyun başına 2 arama iş parçacığı (`BOT_THREADS`), oyun sonunda Lichess tabloları (≤7 taş), açılışta usta oyunları istatistiği, Lichess 429 kotalarına uyum (bekleme süresine uyar, davet sınırı saatte 12 / günde 120). Windows için hazır paket: `tools/make-windows-package.sh` (bot, gece testi, veri üretimi, kayıp analizi).
+Botun yetenekleri: Windows paketinde aynı anda 1 oyun ve 4 arama iş parçacığı (`BOT_MAX_GAMES`, `BOT_THREADS`; her oyun ayrı Worker'da), 512 MB hash, rakibin süresinde düşünme (ponder), oyun sonunda Lichess tabloları (≤7 taş), açılışta usta oyunları istatistiği, Lichess 429 kotalarına uyum (bekleme süresine uyar, davet sınırı saatte 30 / günde 180; Lichess bota günde 200 davet ve 100 bot-bot oyunu izin veriyor). Windows için hazır paket: `tools/make-windows-package.sh` (bot, gece testi, veri üretimi, kayıp analizi).
 
 Sonuçlar `bot-oyunlar.jsonl` dosyasına yazılır. Botlar Lichess'te oyun lobisine katılamaz; puan, gelen tekliflerden ve botun gönderdiği tekliflerden oluşur. BOT puanı insan puanıyla birebir karşılaştırılamaz ama motorun gerçek gücünü bağımsız biçimde ölçer.
 Test (ağ gerekmez): `npm run bot:test`. Lichess'i taklit eden sahte bir sunucuya karşı tam bir oyun oynatır.

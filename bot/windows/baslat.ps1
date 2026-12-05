@@ -85,7 +85,9 @@ if ($Mod -eq 'gece') {
   & $node veri-uret.mjs @ekle @args
   Bekle "Veri üretimi bitti. Pencereyi kapatmak için Enter'a bas"
 } else {
-  if (-not $env:BOT_MAX_GAMES) { $env:BOT_MAX_GAMES = '2' }
+  # Aynı anda 1 oyun, 4 iş parçacığıyla (i5: 6 çekirdek). Daha çok oyun için: BOT_MAX_GAMES=2, BOT_THREADS=2
+  if (-not $env:BOT_MAX_GAMES) { $env:BOT_MAX_GAMES = '1' }
+  if (-not $env:BOT_THREADS) { $env:BOT_THREADS = '4' }
   & $node lichess-bot.mjs --setup --auto @args
   Bekle "Bot durdu. Pencereyi kapatmak için Enter'a bas"
 }

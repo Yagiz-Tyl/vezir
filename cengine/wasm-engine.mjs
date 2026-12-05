@@ -9,9 +9,32 @@ export function hasNet() { return !!compiled?.net; }
 
 export function setup(wasmBytes, netBytes) {
   const module = new WebAssembly.Module(wasmBytes);
-  // Çok iş parçacıklı derleme belleği içe aktarır (paylaşımlı); sayfa sayısı derlemede sabit (build-wasm-smp.sh)
+  // Çok iş parçacıklı derleme belleği içe aktarır (paylaşımlı); sayfa sayısı derlemede sabit (build-wasm-smp.sh), ikiliden okunur
   const smp = WebAssembly.Module.imports(module).some((i) => i.kind === 'memory');
-  compiled = { module, net: netBytes ?? null, smp, pages: 2560 };
+  compiled = { module, net: netBytes ?? null, smp, pages: smp ? importedMemoryPages(wasmBytes) : 0 };
+}
+/** WASM ikilisinin import bölümündeki belleğin başlangıç sayfa sayısı (bulunamazsa eski sabit 2560 = 160 MB). */
+function importedMemoryPages(b) {
+  let i = 8;
+  const leb = () => { let r = 0, sh = 0, x; do { x = b[i++]; r |= (x & 0x7f) << sh; sh += 7; } while (x & 0x80); return r >>> 0; };
+  const skipName = () => { const n = leb(); i += n; };
+  while (i < b.length) {
+    const id = b[i++], size = leb(), end = i + size;
+    if (id === 2) {
+      for (let n = leb(); n > 0; n--) {
+        skipName(); skipName();
+        const kind = b[i++];
+        if (kind === 0) leb();
+        else if (kind === 1) { i++; const f = leb(); leb(); if (f & 1) leb(); }
+        else if (kind === 2) { leb(); return leb(); }
+        else if (kind === 3) { i += 2; }
+        else break;
+      }
+      break;
+    }
+    i = end;
+  }
+  return 2560;
 }
 /** Bu modül çok iş parçacıklı arama yapabilir mi (SMP derlemesi + paylaşımlı bellek + Node Worker)? */
 export function smpAvailable() {
