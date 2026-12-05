@@ -154,11 +154,31 @@ export function thinkTime(remainingMs: number, incMs: number, ply: number, overh
   if (remainingMs < 20_000) t = Math.min(t, remainingMs / 40 + incMs * 0.5 - overheadMs); // zaman sıkıntısında artışla yaşa
   return Math.max(30, Math.floor(t));
 }
+/**
+ * Süre planı. "old": tek sınır (thinkTime, arama tam o anda kesilir). "new": yumuşak + sert sınır; yumuşak sınır
+ * geçince yeni iterasyona başlanmaz, sert sınır yalnız uzayan son iterasyonu keser (daha çok süre, daha az yarım iterasyon).
+ * BOT_TM ile seçilir (varsayılan old; Cute Chess eski/yeni testi geçince new yapılacak).
+ */
+export const TIME_MODE = process.env.BOT_TM === 'new' ? 'new' : 'old';
+export function timePlan(remainingMs: number, incMs: number, ply: number, overheadMs = 300, mode = TIME_MODE): { soft: number; hard: number } {
+  if (mode !== 'new') return { soft: 0, hard: thinkTime(remainingMs, incMs, ply, overheadMs) };
+  const movesLeft = Math.max(20, 35 - Math.floor(ply / 5));
+  let soft = remainingMs / movesLeft + incMs * 0.8 - overheadMs;
+  if (remainingMs < 20_000) soft = Math.min(soft, remainingMs / 30 + incMs * 0.6 - overheadMs);
+  soft = Math.max(20, soft);
+  const hard = Math.max(30, Math.min(soft * 2.5, remainingMs * 0.25 - overheadMs));
+  return { soft: Math.floor(Math.min(soft, hard)), hard: Math.floor(hard) };
+}
+/** Süre baskısı: rakibin süresi azken (ve bizimki çok fazlayken) beraberliğe razı olma; oyunu uzat. */
+export const CONTEMPT_CP = Number(process.env.BOT_CONTEMPT ?? 40);
+export function contemptFor(myMs: number, oppMs: number): number {
+  return oppMs > 0 && oppMs < 30_000 && myMs > oppMs * 2 ? CONTEMPT_CP : 0;
+}
 
 // ------------------------------------------------------------------ Motor iş parçacığı
 // Her oyun kendi worker'ında (ayrı çekirdekte) düşünür; ana iş parçacığı ağ akışlarına ve diğer oyunlara açık kalır.
 // Aynı dosya worker olarak da çalışır (workerData.role === 'search').
-interface SearchReq { id: number; fen: string; moves: string[]; ms: number; exclude?: string[] }
+interface SearchReq { id: number; fen: string; moves: string[]; ms: number; exclude?: string[]; soft?: number; contempt?: number }
 interface SearchRes { id: number; bestmove: string | null; depth: number; cp: number | string; pv: string[]; error?: string }
 
 // Motor: varsayılan C/WebAssembly (cengine/, JS motorundan ~3 kat hızlı, varsa NNUE ile); BOT_JS_ENGINE=1 ile eski JS motoru.
@@ -177,6 +197,8 @@ export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : (hasNet() ? 
 // ------------------------------------------------------------------ Sohbet komutları
 // Rakip ya da izleyiciler oyun sohbetine "!komut" yazınca bot kısa bir cevap verir; başka hiçbir zaman yazmaz (selam hariç).
 export const REPO_URL = 'https://github.com/Yagiz-Tyl/vezir';
+/** Oyun sonu mesajı (Lichess sohbeti en çok 140 karakter). */
+export const GOODBYE = 'GG, thanks for the game! Vezir is a brand-new engine made in Turkey. Team & tournament invites welcome! github.com/Yagiz-Tyl/vezir';
 export interface ChatCtx { engine: string; version: string; evalCp?: number | string; depth?: number; source?: string }
 /** "!komut" için cevap metni (bilinmeyen komut ya da komut değilse null). Dışa açık: testler için. */
 export function chatReply(text: string, ctx: ChatCtx): string | null {
@@ -209,6 +231,11 @@ function runSearch(eng: Eng, q: SearchReq): SearchRes {
   const searcher = eng.s;
   // C motoru transpozisyon tablosunu hamleler arasında korur (kayıtlar arama kuşağıyla yaşlanır); JS motoru her hamlede temizlenir
   if (!eng.wasm) searcher.clear();
+  else {
+    const w = searcher as unknown as { setSoft?(ms: number): void; setContempt?(cp: number): void };
+    w.setSoft?.(q.soft ?? 0);
+    w.setContempt?.(q.contempt ?? 0);
+  }
   let depth = 0, cp: number | string = 0, pv: string[] = [];
   const out = searcher.search(root, { maxDepth: 64, movetimeMs: q.ms, multipv: 1, ...(q.exclude?.length ? { excludeRoot: q.exclude } : {}) }, (l) => {
     if (l.multipv !== 1) return;
@@ -314,6 +341,7 @@ async function playGame(gameId: string): Promise<void> {
   let startFen = START_FEN;
   let lastPlayedFor = -1; // aynı konum için iki kez hamle göndermemek için
   let greeted = false;
+  let contempt = 0; // süre baskısı: rakibin süresi azken beraberlikten kaçın
   let lastEval: { cp?: number | string; depth?: number; source?: string } = {};
   let chatReplies = 0, lastChatAt = 0;
   let names = { white: '?', black: '?' };
@@ -333,7 +361,7 @@ async function playGame(gameId: string): Promise<void> {
     if (!p.legalMoves().some((m) => moveToUci(m) === predicted)) return;
     const after = parseUciMove(p, predicted)!; p.makeMove(after);
     if (p.status().kind !== 'ongoing') return;
-    const job = engine.start({ fen: startFen, moves: [...moves, played, predicted], ms: PONDER_MAX_MS });
+    const job = engine.start({ fen: startFen, moves: [...moves, played, predicted], ms: PONDER_MAX_MS, contempt });
     ponder = { predicted, plyCount: moves.length + 2, startedAt: Date.now(), id: job.id, done: job.done };
     if (process.env.BOT_DEBUG_PONDER) console.log(`PONDER_TAHMIN ${gameId} ${predicted}`);
   };
@@ -343,6 +371,7 @@ async function playGame(gameId: string): Promise<void> {
       const result = st.winner ? (st.winner === (myColor === 0 ? 'white' : 'black') ? 'galibiyet' : 'mağlubiyet') : 'beraberlik';
       stopPonder();
       log(`oyun ${gameId} bitti: ${st.status} → ${result}${ponderTries ? ` (ponder isabeti şimdiye dek ${ponderHits}/${ponderTries})` : ''}`);
+      if (st.status !== 'aborted' && st.status !== 'noStart') void api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: GOODBYE }).catch(() => {});
       try { appendFileSync(LOG_FILE, JSON.stringify({ gameId, at: new Date().toISOString(), color: myColor === 0 ? 'white' : 'black', ...names, status: st.status, winner: st.winner ?? null, result }) + '\n'); } catch { /* yok say */ }
       void (async () => {
         await sleep(3000); // Lichess oyunu kaydetsin
@@ -366,6 +395,12 @@ async function playGame(gameId: string): Promise<void> {
 
     const remaining = Number(myColor === 0 ? st.wtime : st.btime) || 60_000;
     const inc = Number(myColor === 0 ? st.winc : st.binc) || 0;
+    const oppRemaining = Number(myColor === 0 ? st.btime : st.wtime) || 0;
+    const newContempt = contemptFor(remaining, oppRemaining);
+    if (newContempt !== contempt) {
+      contempt = newContempt;
+      log(`oyun ${gameId}: ${contempt ? `rakibin süresi az (${(oppRemaining / 1000).toFixed(0)} sn): beraberlikten kaçınılıyor (contempt ${contempt})` : 'süre baskısı modu kapandı'}`);
+    }
     if (prevRemaining > 0) {
       const lost = prevRemaining + prevInc - remaining - prevThink; // düşünme dışı kayıp
       if (lost > -2000 && lost < 10_000) overhead = Math.min(3000, Math.max(150, Math.round(overhead * 0.6 + Math.max(0, lost) * 0.4 + 50)));
@@ -380,7 +415,8 @@ async function playGame(gameId: string): Promise<void> {
       const p = ponder; ponder = null;
       ponderTries++;
       if (moves.length === p.plyCount && moves[moves.length - 1] === p.predicted) {
-        budget = thinkTime(remaining, inc, moves.length, overhead);
+        const plan = timePlan(remaining, inc, moves.length, overhead);
+        budget = plan.soft ? Math.min(plan.hard, Math.round(plan.soft * 1.3)) : plan.hard;
         const pondered = Date.now() - p.startedAt;
         engine.stopAt(p.id, Date.now() + ponderHitExtra(budget, pondered));
         const r = await p.done;
@@ -411,12 +447,13 @@ async function playGame(gameId: string): Promise<void> {
       info = `ponder isabeti, d${fromPonder.depth} ${fromPonder.cp}, ek ${Date.now() - turnStart}ms`;
     } else if (bp) { uci = bp.uci; info = 'kitap'; }
     else {
-      const ms = thinkTime(remaining, inc, moves.length, overhead);
-      const out = await engine.search({ fen: startFen, moves, ms });
+      const plan = timePlan(remaining, inc, moves.length, overhead);
+      const ms = plan.hard;
+      const out = await engine.search({ fen: startFen, moves, ms, soft: plan.soft, contempt });
       if (out.error) log(`oyun ${gameId}: motor hatası: ${out.error}`);
       searched = out;
       uci = out.bestmove;
-      info = `d${out.depth} ${out.cp} ${ms}ms`;
+      info = `d${out.depth} ${out.cp} ${plan.soft ? `${plan.soft}/` : ''}${ms}ms`;
     }
     lastEval = searched ? { cp: searched.cp, depth: searched.depth } : { source: tb && uci === tb.uci ? 'the endgame tablebase' : ex && uci === ex ? 'the masters opening explorer' : 'my opening book' };
     if (!uci) return;

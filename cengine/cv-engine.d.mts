@@ -15,7 +15,7 @@ export class Engine {
 }
 export const START_FEN: string;
 export const Position: { parseFen(fen: string): { ok: true; position: { fen: string; moves: string[] } }; fromFen(fen: string): { fen: string; moves: string[] } };
-export class Searcher { constructor(now?: () => number); clear(): void; startThreads(n: number): Promise<boolean>; stopThreads(): void; search(pos: { fen: string; moves?: string[] }, limits: object, onLine?: (l: Line) => void): { bestmove: string | null; depth: number; nodes: number } }
+export class Searcher { constructor(now?: () => number); clear(): void; setSoft(ms: number): void; setContempt(cp: number): void; startThreads(n: number): Promise<boolean>; stopThreads(): void; search(pos: { fen: string; moves?: string[] }, limits: object, onLine?: (l: Line) => void): { bestmove: string | null; depth: number; nodes: number } }
 export function setup(wasm: Uint8Array, net?: Uint8Array | null): void;
 export function hasNet(): boolean;
 export function smpAvailable(): boolean;

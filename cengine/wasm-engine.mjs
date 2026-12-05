@@ -146,6 +146,10 @@ export class Searcher {
   startThreads(n) { return this.e.startThreads(n); }
   stopThreads() { this.e.stopThreads(); }
   clear() { this.e.clear(); }
+  /** Yumuşak süre sınırı (ms, 0 = kapalı): iterasyon bitince bu süre geçtiyse durur; sert sınır movetimeMs. */
+  setSoft(ms) { this.e.ex.cv_set_soft?.(ms || 0); }
+  /** Beraberlik değeri (santipiyon, kökteki taraf için): >0 ise tekrar/50 hamle beraberliğinden kaçınır. */
+  setContempt(cp) { this.e.ex.cv_set_contempt?.(cp | 0); }
   search(pos, limits, onLine = () => {}) {
     if (!this.e.setPosition(pos.fen, pos.moves ?? [])) return { bestmove: null, depth: 0, nodes: 0 };
     return this.e.search(limits, onLine);

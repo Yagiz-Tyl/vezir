@@ -11,6 +11,9 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
 
 1) Botu-Baslat.bat  — Lichess botu (CLAUDE_BOT-1)
    • Aynı anda 1 oyun oynar (4 iş parçacığı, 512 MB hash), rakibin süresinde de düşünür (ponder).
+   • Rakibin süresi 30 sn'nin altındaysa ve bizimki iki katından fazlaysa beraberlikten kaçınır (süre baskısı).
+   • Oyun bitince rakibe teşekkür eder ve takım/turnuva davetlerine açık olduğunu yazar.
+   • Süre yönetimi: varsayılan eski kural. Yeni kural (yumuşak/sert sınır) Cute Chess testini geçince açılacak.
    • Bot aynı anda yalnızca BİR bilgisayarda çalışmalı.
 
 2) Gece-Testi-Baslat.bat  — motor testleri

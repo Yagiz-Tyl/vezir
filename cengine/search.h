@@ -141,6 +141,15 @@ static inline int eval_cached(Pos *p) {
 // Dışarıdan durdurma (yerel UCI: "stop", "ponderhit" sonrası süre). WebAssembly'de kullanılmaz.
 static volatile int ext_stop = 0;
 static volatile double ext_deadline = 1e300;
+// Yumuşak süre sınırı (ms, 0 = kapalı): bir iterasyon bittiğinde bu kadar süre geçtiyse yenisine başlanmaz.
+// Sert sınır movetime'dır (s_deadline). Yalnız ana iş parçacığı bakar.
+static volatile double ext_soft_ms = 0;
+// Beraberlik değeri (contempt, santipiyon): kökteki taraf için tekrar / 50 hamle beraberliği -contempt sayılır.
+// Rakibin süresi azken beraberliğe razı olmamak için (0 = normal).
+static volatile int contempt_cp = 0, contempt_side = 0;
+API void cv_set_soft(double ms) { ext_soft_ms = ms > 0 ? ms : 0; }
+API void cv_set_contempt(int cp) { contempt_cp = cp; }
+static inline int draw_score(const Pos *p) { return contempt_cp == 0 ? 0 : p->side == contempt_side ? -contempt_cp : contempt_cp; }
 static inline void check_time(void) {
 #if SMP
   if (__atomic_load_n(&smp_abort, __ATOMIC_RELAXED)) { s_stopped = 1; return; }
@@ -304,7 +313,7 @@ static int negamax(int depth, int alpha, int beta, int ply, int allowNull, int k
   if (s_stopped) return 0;
   Pos *pos = &stk[ply];
   if (ply > 0) {
-    if (pos->half >= 100 || is_rep(pos)) return 0;
+    if (pos->half >= 100 || is_rep(pos)) return draw_score(pos);
     if (alpha < -MATE + ply) alpha = -MATE + ply;
     if (beta > MATE - ply - 1) beta = MATE - ply - 1;
     if (alpha >= beta) return alpha;
@@ -583,6 +592,7 @@ static int search_root(const Pos *root, double movetime, int maxDepth, double ma
     if (s_stopped) break;
     s_completed = depth; s_last_depth = depth;
     if (host_now() >= (s_deadline < ext_deadline ? s_deadline : ext_deadline) || s_nodes >= s_node_limit || ext_stop) break;
+    if (s_tid == 0 && ext_soft_ms > 0 && host_now() - s_start >= ext_soft_ms) break;
   }
   if (!in_list(legalM, nl, bestmove)) bestmove = legalM[0];
   return bestmove;
@@ -709,6 +719,7 @@ API void cv_set_threads(int n) { (void)n; }
 
 // io_buf: kökte aranmayacak hamleler (UCI, boşlukla). Dönüş: derinlik; en iyi hamle io_buf'a yazılır.
 API int cv_search(double movetime, int maxDepth, double maxNodes, int multipv) {
+  contempt_side = root_pos.side;
   n_root_excl = 0;
   char *c = io_buf;
   while (*c) {

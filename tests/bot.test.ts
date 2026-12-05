@@ -30,3 +30,19 @@ test('ponder isabetinde ek süre: önceden düşünülen süre düşülür, en a
   assert.equal(ponderHitExtra(1000, 5000), 200);
   assert.ok(ponderHitExtra(5000, 4500) >= 1000);
 });
+
+test('yeni süre planı: yumuşak ≤ sert, sert kalan sürenin %25\'ini aşmaz', async () => {
+  const { timePlan, contemptFor } = await import('../bot/lichess-bot.ts');
+  const old = timePlan(180_000, 2_000, 10, 300, 'old');
+  assert.equal(old.soft, 0);
+  const p = timePlan(180_000, 2_000, 10, 300, 'new');
+  assert.ok(p.soft > old.hard * 0.9 && p.soft <= p.hard, JSON.stringify([p, old]));
+  for (const [rem, inc] of [[1_000, 0], [5_000, 0], [30_000, 0], [600_000, 5_000], [200, 0], [8_000, 2_000]]) {
+    const q = timePlan(rem, inc, 60, 300, 'new');
+    assert.ok(q.soft >= 20 && q.soft <= q.hard, JSON.stringify(q));
+    if (rem > 2_000) assert.ok(q.hard <= Math.max(30, rem * 0.25), `sert sınır ${q.hard} / ${rem}`);
+  }
+  assert.equal(contemptFor(120_000, 20_000), 40);
+  assert.equal(contemptFor(30_000, 20_000), 0);
+  assert.equal(contemptFor(120_000, 60_000), 0);
+});

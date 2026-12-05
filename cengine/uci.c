@@ -35,7 +35,7 @@ static int q_head = 0, q_len = 0;
 static pthread_mutex_t q_mx = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t q_cv = PTHREAD_COND_INITIALIZER;
 static volatile int searching = 0, pondering = 0, infinite_ = 0, waiting_release = 0, quitting = 0;
-static double ponder_budget = 0, ponder_started = 0;
+static double ponder_budget = 0, ponder_started = 0, ponder_soft = 0, s_start_main = 0;
 
 static void push_line(const char *s) {
   pthread_mutex_lock(&q_mx);
@@ -70,7 +70,7 @@ static void *reader(void *arg) {
     int busy = searching;
     if (busy && starts(s, "stop")) { ext_stop = 1; pondering = 0; infinite_ = 0; pthread_cond_broadcast(&q_cv); pthread_mutex_unlock(&q_mx); continue; }
     if (busy && starts(s, "ponderhit")) {
-      if (pondering) { pondering = 0; ext_deadline = host_now() + ponderhit_extra(ponder_budget, host_now() - ponder_started); }
+      if (pondering) { pondering = 0; ext_deadline = host_now() + ponderhit_extra(ponder_budget, host_now() - ponder_started); if (ponder_soft > 0) ext_soft_ms = host_now() - s_start_main + ponderhit_extra(ponder_soft, host_now() - ponder_started); }
       pthread_cond_broadcast(&q_cv); pthread_mutex_unlock(&q_mx); continue;
     }
     if (busy && starts(s, "isready")) { pthread_mutex_unlock(&q_mx); out("readyok"); continue; }
@@ -84,7 +84,7 @@ static void *reader(void *arg) {
 }
 
 // ---- Seçenekler ve durum
-static int opt_threads = 1, opt_overhead = 50, opt_ponder = 0;
+static int opt_threads = 1, opt_overhead = 50, opt_ponder = 0, opt_tm_new = 0, opt_contempt = 0;
 static char pos_fen[256] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 static char *pos_moves = 0; // boşlukla ayrılmış UCI hamleleri
 static int pos_ply = 0;
@@ -121,6 +121,19 @@ static double think_time(double remaining, double inc, int ply, int movestogo) {
   if (remaining < 20000) { double t2 = remaining / 40 + inc * 0.5 - opt_overhead; if (t2 < t) t = t2; }
   return t < 10 ? 10 : t;
 }
+/** Yeni süre planı (bottaki timePlan "new" ile aynı): yumuşak sınır + sert sınır. */
+static void time_plan_new(double remaining, double inc, int ply, int movestogo, double *soft, double *hard) {
+  double movesLeft = 35 - ply / 5; if (movesLeft < 20) movesLeft = 20;
+  if (movestogo > 0 && movestogo + 1 < movesLeft) movesLeft = movestogo + 1;
+  double s = remaining / movesLeft + inc * 0.8 - opt_overhead;
+  if (remaining < 20000) { double s2 = remaining / 30 + inc * 0.6 - opt_overhead; if (s2 < s) s = s2; }
+  if (s < 20) s = 20;
+  double h = s * 2.5, cap = remaining * (movestogo == 1 ? 0.6 : 0.25) - opt_overhead;
+  if (h > cap) h = cap;
+  if (h < 30) h = 30;
+  if (s > h) s = h;
+  *soft = s; *hard = h;
+}
 
 static double num_after(const char *s, const char *key, double def) {
   size_t n = strlen(key);
@@ -141,13 +154,19 @@ static void go(const char *s) {
   int isPonder = strstr(s, " ponder") || !strncmp(s, "go ponder", 9);
   int isInf = strstr(s, "infinite") != 0;
   double rem = white ? wtime : btime, inc = white ? winc : binc;
-  double budget = movetime > 0 ? movetime - opt_overhead : rem >= 0 ? think_time(rem, inc, pos_ply, movestogo) : 1e18;
+  double budget, soft = 0;
+  if (movetime > 0) budget = movetime - opt_overhead;
+  else if (rem < 0) budget = 1e18;
+  else if (opt_tm_new) time_plan_new(rem, inc, pos_ply, movestogo, &soft, &budget);
+  else budget = think_time(rem, inc, pos_ply, movestogo);
   if (budget < 1) budget = 1;
 
   pthread_mutex_lock(&q_mx);
   ext_stop = 0; ext_deadline = 1e300;
+  cv_set_soft(isPonder || isInf ? 0 : soft);
+  cv_set_contempt(opt_contempt);
   pondering = isPonder; infinite_ = isInf;
-  ponder_budget = budget; ponder_started = host_now();
+  ponder_budget = budget; ponder_soft = soft; ponder_started = s_start_main = host_now();
   searching = 1;
   pthread_mutex_unlock(&q_mx);
 
@@ -182,6 +201,8 @@ static void setoption(const char *s) {
   else if (!strcmp(name, "move overhead")) opt_overhead = atoi(val);
   else if (!strcmp(name, "ponder")) opt_ponder = !strcmp(val, "true");
   else if (!strcmp(name, "clear hash")) cv_clear();
+  else if (!strcmp(name, "timemanager")) opt_tm_new = !strcmp(val, "new");
+  else if (!strcmp(name, "contempt")) opt_contempt = atoi(val);
   // Hash: tablo boyutu derlemede sabit (TT_BITS); arayüzler gönderdiği için kabul edilir ve yok sayılır
 }
 
@@ -204,6 +225,8 @@ int main(void) {
       out("option name Ponder type check default false");
       out("option name Move Overhead type spin default 50 min 0 max 5000");
       out("option name Clear Hash type button");
+      out("option name TimeManager type combo default old var old var new");
+      out("option name Contempt type spin default 0 min -200 max 200");
       out("uciok");
     } else if (starts(s, "isready")) out("readyok");
     else if (starts(s, "ucinewgame")) cv_clear();
