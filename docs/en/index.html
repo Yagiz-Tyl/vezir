@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Vezir diary</title>
+<meta name="description" content="The story of Vezir, a chess engine we are writing from scratch: what we tried, what worked, and where we were wrong.">
+<meta property="og:title" content="The Vezir diary">
+<meta property="og:description" content="Writing a chess engine from scratch. From the basics to NNUE, from a Lichess bot to overnight tests.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="tr" href="../index.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="index.html"><img src="../assets/vezir.svg" alt="">Vezir</a>
+      <a class="l" href="#posts">Posts</a>
+      <a class="l" href="#progress">Progress</a>
+      <a class="l" href="https://lichess.org/@/CLAUDE_BOT-1">Lichess bot</a>
+      <a class="l" href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+      <a class="l lang" href="../index.html" hreflang="tr" lang="tr">Türkçe</a>
+    </nav>
+    <div class="hero">
+      <div>
+        <h1>The Vezir diary: a chess engine from scratch</h1>
+        <p>Vezir is a chess engine we write in C, compile to WebAssembly, and train on its own games. Here we tell how we build it: starting from the basics, with the ideas that worked, the ones that didn't, and the mistakes we made along the way.</p>
+        <div class="stats">
+          <div><b>+115</b><span>Elo gained by NNUE over the hand-crafted eval</span></div>
+          <div><b>+68</b><span>Elo gained by the second net over the first</span></div>
+          <div><b>93.5%</b><span>solved out of 5,000 Lichess puzzles</span></div>
+          <div><b>≈2280</b><span>Lichess blitz rating (bot)</span></div>
+        </div>
+      </div>
+      <div class="pic"><div class="medal"><img src="../assets/vezir.svg" alt="The Vezir mascot, a bearded vizier in a tall turban"></div></div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="band" id="posts">
+  <div class="wrap">
+    <h2 style="margin-top:0">Posts</h2>
+    <p class="lead">Each post covers one part of the engine and what we learned while building it.</p>
+    <div class="grid">
+      <a class="card" href="posts/how-to-build-a-chess-engine.html">
+        <div class="img"><img src="../assets/kapak-motor.svg" alt="Vezir at the chessboard"><span class="date">5 Dec 2026</span></div>
+        <div class="body"><h3>How to build a chess engine</h3><p>Board, search, evaluation and measurement. The basics, then Vezir's first two weeks, mistakes included.</p></div>
+      </a>
+      <div class="card soon">
+        <div class="img" aria-hidden="true">NNUE</div>
+        <div class="body"><h3>Half machine: moving to NNUE</h3><p>Coming soon. Why our first nets lost, and how one scale fix was worth +115 Elo.</p></div>
+      </div>
+      <div class="card soon">
+        <div class="img" aria-hidden="true">±0</div>
+        <div class="body"><h3>Ideas that didn't work</h3><p>Coming soon. Well-known techniques we tested overnight and left out, with the numbers.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="progress">
+  <div class="wrap">
+    <h2 style="margin-top:0">Every step, measured</h2>
+    <p class="lead">Our rule is simple: a change that can't be measured in games doesn't go into the engine. Each row is the Elo difference against the previous version.</p>
+    <div class="steps" id="steps"></div>
+    <p class="note">The tests used different time controls and game counts, so the numbers don't add up exactly. Details in the <a href="https://github.com/Yagiz-Tyl/vezir#readme">README</a>.</p>
+  </div>
+</section>
+
+<section class="band" id="about">
+  <div class="wrap">
+    <h2 style="margin-top:0">What is Vezir?</h2>
+    <p class="lead">Vezir started as an offline chess analysis and coaching app. Its engine runs in the browser inside the app, and the same engine plays other bots on Lichess as <a href="https://lichess.org/@/CLAUDE_BOT-1">CLAUDE_BOT-1</a>. The source code is on <a href="https://github.com/Yagiz-Tyl/vezir">GitHub</a> under GPL-3.0. "Vezir" is Turkish for vizier, and also for the queen in chess.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="../assets/vezir.svg" alt="">
+    <span>Vezir · open-source chess engine</span>
+    <a href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1">Lichess</a>
+    <a href="../index.html" lang="tr">Türkçe</a>
+  </div>
+</footer>
+<script>
+{
+  const steps = [
+    ["JS engine, 4 dev rounds", "sum of the last three rounds, 100 ms/move", 190, "≈ +190"],
+    ["Engine ported to C/WebAssembly", "201 games, 100 ms/move", 253, "+253 ± 47"],
+    ["NNUE evaluation", "vs hand-crafted eval, 100 games, 50 ms", 115, "+115 ± 55"],
+    ["Lazy SMP, 2 threads", "vs 1 thread, 166 games", 83, "+83"],
+    ["Second NNUE net", "SPRT, 317 games, 150 ms", 68, "+68 ± 29"]
+  ];
+  const max = 260;
+  document.getElementById("steps").innerHTML = steps.map(([n, s, v, t]) =>
+    `<div class="step"><div class="n">${n}<small>${s}</small></div><div class="bar"><i style="width:${Math.max(v / max * 100, 18)}%"></i><b>${t} Elo</b></div></div>`
+  ).join("");
+}
+</script>
+</body>
+</html>
