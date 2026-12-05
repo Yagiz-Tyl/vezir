@@ -29,7 +29,7 @@ for top in ['src', 'cengine', 'bot', 'tools', 'tests', 'scripts', 'public', 'pac
     for r, d, fs in os.walk(top):
         d[:] = [x for x in d if x not in ('node_modules', 'windows')]
         for f in fs:
-            if f.endswith(('.bin', '.wasm')) or f.startswith('.test'): continue
+            if f.endswith(('.bin', '.wasm', '.exe')) or f.startswith(('.test', '.lichess-token')) or f in ('uci-net.h', 'vezir-uci'): continue
             p = os.path.join(r, f); z.write(p, os.path.join('vezir', p))
 z.close()
 PY2
