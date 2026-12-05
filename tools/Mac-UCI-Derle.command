@@ -1,7 +1,8 @@
 #!/bin/bash
 # Mac'te Vezir UCI motorunu derler (çift tıkla çalışır). Sonuç: Masaüstü/Vezir-UCI/vezir-uci
 cd "$(dirname "$0")/.." || exit 1
-if ! command -v clang >/dev/null 2>&1; then
+# Mac'te /usr/bin/clang araçlar kurulu olmasa da vardır; gerçek kontrol xcode-select -p
+if ! xcode-select -p >/dev/null 2>&1; then
   echo "Derleyici yok. Açılan pencerede 'Yükle'ye bas, kurulum bitince bu dosyayı tekrar çalıştır."
   xcode-select --install
   read -r -p "Kapatmak için Enter'a bas" _; exit 1
