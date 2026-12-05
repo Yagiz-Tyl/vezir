@@ -313,7 +313,7 @@ static int negamax(int depth, int alpha, int beta, int ply, int allowNull, int k
   if (s_stopped) return 0;
   Pos *pos = &stk[ply];
   if (ply > 0) {
-    if (pos->half >= 100 || is_rep(pos)) return draw_score(pos);
+    if (pos->half >= 100 || is_rep(pos) || insufficient(pos)) return draw_score(pos);
     if (alpha < -MATE + ply) alpha = -MATE + ply;
     if (beta > MATE - ply - 1) beta = MATE - ply - 1;
     if (alpha >= beta) return alpha;
