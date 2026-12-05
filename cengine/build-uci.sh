@@ -7,7 +7,15 @@ NET=$(realpath "${1:-$(dirname "$0")/nets/cv-nnue-2.nnue}")
 cd "$(dirname "$0")"
 mkdir -p gen dist
 { echo "static const unsigned char uci_net[] = {"; od -An -v -tu1 "$NET" | awk '{for(i=1;i<=NF;i++) printf "%s,", $i; print ""}'; echo "};"; echo "static const unsigned int uci_net_len = sizeof uci_net;"; } > gen/uci-net.h
-FLAGS="-O3 -DSMP=1 -DSMP_TD_MAX=8 -DTT_BITS=${TT_BITS:-24} -march=${ARCH:-x86-64-v3} -fno-strict-aliasing"
+BASE="-O3 -DSMP=1 -DSMP_TD_MAX=8 -DTT_BITS=${TT_BITS:-24} -fno-strict-aliasing"
+if [ "$(uname)" = "Darwin" ]; then
+  # macOS: Xcode komut satırı araçları (clang) gerekir: xcode-select --install
+  if [ "$(uname -m)" = "arm64" ]; then CPU="-mcpu=native"; else CPU="-march=native"; fi
+  clang $BASE $CPU uci.c -o dist/vezir-uci -lpthread -lm
+  echo "dist/vezir-uci (macOS $(uname -m))"
+  exit 0
+fi
+FLAGS="$BASE -march=${ARCH:-x86-64-v3}"
 gcc $FLAGS uci.c -o dist/vezir-uci -lpthread -lm
 echo "dist/vezir-uci"
 if command -v x86_64-w64-mingw32-gcc >/dev/null; then
