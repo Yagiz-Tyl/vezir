@@ -34,15 +34,24 @@ export function tbEligible(fen: string): boolean {
 // Hamlenin sonucu RAKİP açısından verilir: rakip için "loss" = bizim için kazanç.
 const PREF = ['loss', 'maybe-loss', 'blessed-loss', 'draw', 'cursed-win', 'maybe-win', 'win', 'unknown'];
 
-export interface TbMove { uci: string; category: string; dtz: number | null; dtm: number | null }
+export interface TbMove { uci: string; category: string; dtz: number | null; dtm: number | null; checkmate?: boolean }
 export interface TbPick { uci: string; outcome: 'kazanç' | 'beraberlik' | 'kayıp' | 'belirsiz'; detail: string }
 
-/** Tablo cevabından en iyi hamle: kazançta en hızlı ilerleyen, kayıpta en uzun direnen, beraberlikte motorun tercihi. */
-export function pickTbMove(moves: TbMove[], engineChoice?: string | null): TbPick | null {
+/**
+ * Tablo cevabından en iyi hamle: kazançta en hızlı ilerleyen, kayıpta en uzun direnen, beraberlikte motorun tercihi.
+ * `avoid`: tekrara yol açan hamleler; aynı sonuçta başka seçenek varsa bunlar elenir.
+ * Not: Lichess mat eden hamlenin dtm'sini boş (null) döndürebiliyor; bu yüzden önce `checkmate` bayrağına bakılır.
+ * (2026-12-05 simpleEval maçı: mat 1 hamledeyken bot hep "mat 2" hamlesini seçip üçlü tekrarla berabere kaldı.)
+ */
+export function pickTbMove(moves: TbMove[], engineChoice?: string | null, avoid: string[] = []): TbPick | null {
   if (!moves?.length) return null;
+  const mate = moves.find((m) => m.checkmate);
+  if (mate) return { uci: mate.uci, outcome: 'kazanç', detail: 'mat' };
   const rank = (m: TbMove) => { const i = PREF.indexOf(m.category); return i < 0 ? PREF.length : i; };
   const bestRank = Math.min(...moves.map(rank));
-  const group = moves.filter((m) => rank(m) === bestRank);
+  const all = moves.filter((m) => rank(m) === bestRank);
+  const fresh = all.filter((m) => !avoid.includes(m.uci));
+  const group = fresh.length ? fresh : all;
   const cat = PREF[bestRank] ?? 'unknown';
   const abs = (x: number | null) => (x == null ? 1e9 : Math.abs(x));
   let pick: TbMove;
@@ -61,13 +70,13 @@ export function pickTbMove(moves: TbMove[], engineChoice?: string | null): TbPic
 }
 
 /** Oyun sonu tablosundan hamle (≤7 taş). Erişilemezse null. */
-export async function tablebaseMove(fen: string, timeoutMs = 1500, engineChoice?: string | null): Promise<TbPick | null> {
+export async function tablebaseMove(fen: string, timeoutMs = 1500, engineChoice?: string | null, avoid: string[] = []): Promise<TbPick | null> {
   if (!TB_ON || paused('tb') || !tbEligible(fen)) return null;
   try {
     const { status, json } = await getJson(`${TB_URL}/standard?fen=${encodeURIComponent(fen)}`, timeoutMs);
     if (status === 429) { pause('tb', 60_000); return null; }
     if (!json) return null;
-    return pickTbMove(json.moves ?? [], engineChoice);
+    return pickTbMove(json.moves ?? [], engineChoice, avoid);
   } catch { return null; }
 }
 

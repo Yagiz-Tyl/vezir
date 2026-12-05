@@ -427,9 +427,20 @@ async function playGame(gameId: string): Promise<void> {
     }
     let searched: SearchRes | null = null;
     const legalNow = pos.legalMoves().map((m) => moveToUci(m));
+    // 0) Tek hamlede mat varsa hiçbir şeye sorma, hemen oyna; tekrara giden hamleleri de not et
+    let mateNow: string | null = null;
+    const repeats: string[] = [];
+    for (const m of pos.legalMoves()) {
+      if (!pos.makeMove(m)) continue;
+      const u = moveToUci(m);
+      if (!mateNow && !pos.hasLegalMove() && pos.inCheck()) mateNow = u;
+      if (pos.isRepetition()) repeats.push(u);
+      pos.unmakeMove();
+    }
     // 1) Oyun sonu tablosu (≤7 taş): kesin sonuç bilinen konumda en iyi hamle
     const fenNow = pos.toFen();
-    const tb = remaining > 4000 && tbEligible(fenNow) ? await tablebaseMove(fenNow, Math.min(1500, remaining / 20), fromPonder?.bestmove) : null;
+    const tb = mateNow ? { uci: mateNow, outcome: 'kazanç' as const, detail: 'mat' }
+      : remaining > 4000 && tbEligible(fenNow) ? await tablebaseMove(fenNow, Math.min(1500, remaining / 20), fromPonder?.bestmove, repeats) : null;
     // 2) Açılış: usta oyunları istatistiği, yoksa yerel kitap
     const ex = !tb && !fromPonder && startFen === START_FEN && remaining > 10_000
       ? await explorerMove(moves, myColor === 0, seededRandom(seed + moves.length * 7919), TOKEN, Math.min(1500, remaining / 30), log)
@@ -437,7 +448,7 @@ async function playGame(gameId: string): Promise<void> {
     const bp = fromPonder || tb || ex ? null : startFen === START_FEN ? book.pick(pos, seed) : null;
     if (tb && legalNow.includes(tb.uci)) {
       uci = tb.uci;
-      info = `oyun sonu tablosu: ${tb.outcome}${tb.detail ? ', ' + tb.detail : ''}`;
+      info = mateNow ? 'tek hamlede mat' : `oyun sonu tablosu: ${tb.outcome}${tb.detail ? ', ' + tb.detail : ''}`;
     } else if (ex && legalNow.includes(ex)) {
       uci = ex;
       info = 'usta oyunları';
@@ -455,7 +466,7 @@ async function playGame(gameId: string): Promise<void> {
       uci = out.bestmove;
       info = `d${out.depth} ${out.cp} ${plan.soft ? `${plan.soft}/` : ''}${ms}ms`;
     }
-    lastEval = searched ? { cp: searched.cp, depth: searched.depth } : { source: tb && uci === tb.uci ? 'the endgame tablebase' : ex && uci === ex ? 'the masters opening explorer' : 'my opening book' };
+    lastEval = searched ? { cp: searched.cp, depth: searched.depth } : { source: mateNow && uci === mateNow ? 'a mate in one' : tb && uci === tb.uci ? 'the endgame tablebase' : ex && uci === ex ? 'the masters opening explorer' : 'my opening book' };
     if (!uci) return;
     // Göndermeden önce yasallık denetimi; Lichess reddederse o hamle hariç tutularak hemen yeniden denenir
     const legal = pos.legalMoves().map((m) => moveToUci(m));

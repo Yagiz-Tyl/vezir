@@ -46,3 +46,17 @@ test('yeni süre planı: yumuşak ≤ sert, sert kalan sürenin %25\'ini aşmaz'
   assert.equal(contemptFor(30_000, 20_000), 0);
   assert.equal(contemptFor(120_000, 60_000), 0);
 });
+
+test('oyun sonu tablosu: mat eden hamle (dtm boş olsa da) önce, tekrara giden hamle elenir', async () => {
+  const { pickTbMove } = await import('../bot/online-data.ts');
+  // 2026-12-05 simpleEval maçı: mat 1 hamledeyken bot "mat 2" hamlesini seçip üçlü tekrarla berabere kaldı
+  const moves = [
+    { uci: 'h1e4', category: 'loss', dtz: -2, dtm: -2 },
+    { uci: 'b2b1q', category: 'loss', dtz: 0, dtm: null, checkmate: true },
+    { uci: 'h1g2', category: 'loss', dtz: -2, dtm: -2 },
+  ];
+  assert.equal(pickTbMove(moves)?.uci, 'b2b1q');
+  const noMate = moves.filter((m) => !m.checkmate);
+  assert.equal(pickTbMove(noMate, null, ['h1e4'])?.uci, 'h1g2');
+  assert.equal(pickTbMove(noMate.slice(0, 1), null, ['h1e4'])?.uci, 'h1e4', 'başka seçenek yoksa yine oynar');
+});
