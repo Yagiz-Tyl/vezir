@@ -174,6 +174,30 @@ export function makeSearcher(now?: () => number): Eng {
 export const THREADS = Math.max(1, Math.min(4, Number(process.env.BOT_THREADS ?? 2)));
 export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : (hasNet() ? 'C/WASM + NNUE' : 'C/WASM') + (THREADS > 1 && smpAvailable() ? `, oyun başına ${THREADS} iş parçacığı` : ''));
 
+// ------------------------------------------------------------------ Sohbet komutları
+// Rakip ya da izleyiciler oyun sohbetine "!komut" yazınca bot kısa bir cevap verir; başka hiçbir zaman yazmaz (selam hariç).
+export const REPO_URL = 'https://github.com/Yagiz-Tyl/vezir';
+export interface ChatCtx { engine: string; version: string; evalCp?: number | string; depth?: number; source?: string }
+/** "!komut" için cevap metni (bilinmeyen komut ya da komut değilse null). Dışa açık: testler için. */
+export function chatReply(text: string, ctx: ChatCtx): string | null {
+  const m = /^!\s*([a-zA-ZçğıöşüÇĞİÖŞÜ]+)/.exec(text.trim());
+  if (!m) return null;
+  const cmd = m[1].toLowerCase();
+  if (cmd === 'help' || cmd === 'yardim' || cmd === 'yardım' || cmd === 'commands')
+    return 'Commands: !eval (my evaluation), !engine (engine info), !github (source code), !help';
+  if (cmd === 'eval' || cmd === 'degerlendirme') {
+    if (ctx.source) return `Last move came from ${ctx.source}, no search eval for it yet.`;
+    if (ctx.evalCp === undefined) return 'No evaluation yet, ask me again after my next move.';
+    const v = ctx.evalCp;
+    const txt = typeof v === 'number' ? `${v >= 0 ? '+' : ''}${(v / 100).toFixed(2)}` : String(v);
+    return `Eval (from my side): ${txt}${ctx.depth ? `, depth ${ctx.depth}` : ''}.`;
+  }
+  if (cmd === 'engine' || cmd === 'motor' || cmd === 'info' || cmd === 'name')
+    return `${ctx.version}. Own engine written from scratch in C/WebAssembly (${ctx.engine}), made in Turkey. ${REPO_URL}`;
+  if (cmd === 'github' || cmd === 'source' || cmd === 'kod') return `Source code (GPL-3.0): ${REPO_URL}`;
+  return null;
+}
+
 function runSearch(eng: Eng, q: SearchReq): SearchRes {
   let root: unknown;
   if (eng.wasm) root = { fen: q.fen, moves: q.moves };
@@ -290,6 +314,8 @@ async function playGame(gameId: string): Promise<void> {
   let startFen = START_FEN;
   let lastPlayedFor = -1; // aynı konum için iki kez hamle göndermemek için
   let greeted = false;
+  let lastEval: { cp?: number | string; depth?: number; source?: string } = {};
+  let chatReplies = 0, lastChatAt = 0;
   let names = { white: '?', black: '?' };
   // Ağ/işlem kaybı ölçümü: kendi saatimizin hamle başına gerçekten ne kadar düştüğü
   let overhead = 300, prevRemaining = -1, prevThink = 0, prevInc = 0;
@@ -392,6 +418,7 @@ async function playGame(gameId: string): Promise<void> {
       uci = out.bestmove;
       info = `d${out.depth} ${out.cp} ${ms}ms`;
     }
+    lastEval = searched ? { cp: searched.cp, depth: searched.depth } : { source: tb && uci === tb.uci ? 'the endgame tablebase' : ex && uci === ex ? 'the masters opening explorer' : 'my opening book' };
     if (!uci) return;
     // Göndermeden önce yasallık denetimi; Lichess reddederse o hamle hariç tutularak hemen yeniden denenir
     const legal = pos.legalMoves().map((m) => moveToUci(m));
@@ -423,11 +450,21 @@ async function playGame(gameId: string): Promise<void> {
         names = { white: o.white?.name ?? o.white?.id ?? '?', black: o.black?.name ?? o.black?.id ?? '?' };
         if (!greeted) {
           greeted = true;
-          await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar!` });
+          await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar! Hi, good luck! Type !help for commands.` });
         }
         await onState(o.state ?? {});
       } else if (o.type === 'gameState') {
         await onState(o);
+      } else if (o.type === 'chatLine' && typeof o.text === 'string' && String(o.username ?? '').toLowerCase() !== botId) {
+        const reply = chatReply(o.text, { engine: engineName(), version: VERSION, evalCp: lastEval.cp, depth: lastEval.depth, source: lastEval.source });
+        const now = Date.now();
+        // Kibar sınır: oyun başına en çok 20 cevap, iki cevap arası en az 3 sn
+        if (reply && chatReplies < 20 && now - lastChatAt > 3000) {
+          chatReplies++; lastChatAt = now;
+          const room = o.room === 'spectator' ? 'spectator' : 'player';
+          void api('POST', `/api/bot/game/${gameId}/chat`, { room, text: reply.slice(0, 140) });
+          log(`oyun ${gameId}: sohbet komutu (${o.username}: ${String(o.text).slice(0, 30)}) cevaplandı`);
+        }
       }
     });
   } catch (e) {

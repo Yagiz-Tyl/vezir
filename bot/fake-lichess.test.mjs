@@ -15,7 +15,7 @@ const TOKEN = 'test-jetonu-gercek-degil';
 const LOG = path.join(here, '.test-oyunlar.jsonl');
 if (existsSync(LOG)) rmSync(LOG);
 
-const seen = { accepted: [], declined: [], chat: 0, moves: [], badAuth: 0, illegal: 0, rejectedOnce: false };
+const seen = { accepted: [], declined: [], chat: 0, chatTexts: [], moves: [], badAuth: 0, illegal: 0, rejectedOnce: false };
 let eventRes = null, gameRes = null;
 const moves = [];
 const send = (res, o) => res.write(JSON.stringify(o) + '\n');
@@ -62,7 +62,7 @@ const server = http.createServer((req, res) => {
       send(res, { type: 'gameFull', id: 'g1', white: { id: 'cvbot', name: 'CvBot' }, black: { id: 'y', name: 'Blitzci' }, initialFen: 'startpos', variant: { key: 'standard' }, state: state() });
       return;
     }
-    if (p === '/api/bot/game/g1/chat') { seen.chat++; return res.end('{"ok":true}'); }
+    if (p === '/api/bot/game/g1/chat') { seen.chat++; const q = new URLSearchParams(body); seen.chatTexts.push([q.get('room'), q.get('text')]); return res.end('{"ok":true}'); }
     if ((m = p.match(/^\/api\/bot\/game\/g1\/move\/(\w+)$/))) {
       const u = m[1];
       if (!seen.rejectedOnce) { // ilk hamleyi bir kez reddet (Lichess'in "cannot move" yanıtı gibi)
@@ -81,6 +81,12 @@ const server = http.createServer((req, res) => {
         send(gameRes, state('resign', 'white'));
         setTimeout(() => gameRes.end(), 50);
         return;
+      }
+      if (seen.moves.length === 3) { // sohbet komutları: izleyici !eval, rakip !help (4 sn sonra), botun kendi mesajı yok sayılmalı
+        send(gameRes, { type: 'chatLine', room: 'spectator', username: 'izleyici', text: '!eval' });
+        send(gameRes, { type: 'chatLine', room: 'player', username: 'CvBot', text: '!help' });
+        send(gameRes, { type: 'chatLine', room: 'player', username: 'Blitzci', text: 'merhaba' });
+        setTimeout(() => send(gameRes, { type: 'chatLine', room: 'player', username: 'Blitzci', text: '!github' }), 3500);
       }
       const o = opponentMove();
       if (o) { moves.push(o); setTimeout(() => send(gameRes, state()), 20); }
@@ -110,7 +116,10 @@ const logLine = existsSync(LOG) ? JSON.parse(readFileSync(LOG, 'utf8').trim().sp
 const checks = [
   ['yazışmalı meydan okuma "timeControl" ile reddedildi', seen.declined.some(([id, r]) => id === 'c1' && r === 'timeControl')],
   ['blitz meydan okuma kabul edildi', seen.accepted.includes('c2')],
-  ['sohbete selam yazıldı', seen.chat === 1],
+  ['sohbete selam yazıldı (!help ile)', seen.chatTexts[0]?.[1]?.includes('!help')],
+  ['!eval izleyici odasında değerlendirmeyle cevaplandı', seen.chatTexts.some(([r, t]) => r === 'spectator' && /^Eval|^Last move came from/.test(t ?? ''))],
+  ['!github rakip odasında depo bağlantısıyla cevaplandı', seen.chatTexts.some(([r, t]) => r === 'player' && (t ?? '').includes('github.com/Yagiz-Tyl/vezir'))],
+  ['botun kendi mesajına ve komut olmayan mesaja cevap yok', seen.chat === 3],
   ['12 hamle oynandı', seen.moves.length >= 12],
   ['hiç yasadışı hamle yok', seen.illegal === 0],
   ['reddedilen hamleden sonra hemen farklı bir hamle gönderildi', !!seen.rejectedOnce && seen.moves.length > 0 && seen.moves[0] !== seen.rejectedOnce],
