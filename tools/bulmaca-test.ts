@@ -1,7 +1,7 @@
 // Bulmaca testi: motoru Lichess bulmacalarında (ve botun kendi hatalarından çıkan konumlarda) temalara göre ölçer.
 // Claude'a bağlanmaz. İlk çalıştırmada Lichess'in açık bulmaca veritabanından (CC0) örnek indirir.
 //
-//   node bulmaca-test.mjs                              → motorlar/cv-nnue.mjs, Lichess seti, 100 bin düğüm/hamle
+//   node bulmaca-test.mjs                              → motorlar/cv-nnue2.mjs (bottaki ağ), Lichess seti, 100 bin düğüm/hamle
 //   node bulmaca-test.mjs --motor motorlar/cv-nnue.mjs --motor motorlar/cv-hce.mjs   → karşılaştırma
 //   node bulmaca-test.mjs --set hatalarimiz            → botun kendi hataları (analiz-topla.mjs üretir)
 //   node bulmaca-test.mjs --set hepsi --dugum 300000 --is 4 --adet 1000
@@ -250,7 +250,7 @@ async function main() {
   const lim: Lim = { nodes: Number(opt('dugum') ?? 100000), ms: Number(opt('ms') ?? 0) };
   const set = opt('set') ?? args.find((a) => ['lichess', 'hatalarimiz', 'hepsi'].includes(a)) ?? 'lichess';
   const abs = (p: string) => (path.isAbsolute(p) ? p : path.join(HERE, p));
-  const motors = (all('motor').length ? all('motor') : ['motorlar/cv-nnue.mjs']).map(abs);
+  const motors = (all('motor').length ? all('motor') : ['motorlar/cv-nnue2.mjs']).map(abs);
   mkdirSync(DIR, { recursive: true });
   const lichessFile = path.join(DIR, 'lichess.json');
   if (args.includes('--indir') || (set !== 'hatalarimiz' && !existsSync(lichessFile))) {
