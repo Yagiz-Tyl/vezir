@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bot bir fare tıklamasıyla dondu | Vezir’in Divanı</title>
+<meta name="description" content="Motor ne kadar iyi olursa olsun, onu çalıştıran dünya da oyunun parçası. Lichess botunun başına gelenler.">
+<meta property="og:title" content="Bot bir fare tıklamasıyla dondu | Vezir’in Divanı">
+<meta property="og:description" content="Motor ne kadar iyi olursa olsun, onu çalıştıran dünya da oyunun parçası. Lichess botunun başına gelenler.">
+<meta property="og:image" content="../assets/kapaklar/04-dondu.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header class="bar">
+  <a class="mark" href="../">Vezir’in Divanı</a>
+  <nav>
+    <a href="../#levhalar">Yazılar</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kod</a>
+    <a href="../en/" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Levha IV</p>
+    <h1>Bot bir fare tıklamasıyla dondu</h1>
+    <p class="sum">Motor ne kadar iyi olursa olsun, onu çalıştıran dünya da oyunun parçası. Lichess botunun başına gelenler.</p>
+    <p class="meta">7 Aralık 2026, 4 dakikalık okuma</p>
+  </header>
+  <figure class="cover"><img src="../assets/kapaklar/04-dondu.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>Bir satranç motoru yazmak bir şey, onu dünyaya salmak başka bir şey.</p>
+<p>Motor kendi başına sadece bir fonksiyon: konum ver, hamle al. Onu Lichess’te bot olarak oynatmak ise bambaşka bir iş. Sunucuya bağlanacaksın, meydan okumaları kabul ya da reddedeceksin, saati takip edeceksin, bağlantı koparsa geri döneceksin, rakibe &quot;iyi oyundu&quot; diyeceksin. Ve bunların hepsi, evde masanın altında duran bir Windows bilgisayarda, gece gündüz, sen uyurken çalışacak.</p>
+<p>Bu yazı motorun değil, o bilgisayarın ve o botun hikâyesi. Yani bir paşanın değil, paşanın divanının çatısı aktığında ne olduğunun hikâyesi.</p>
+<h2 id="hiçbir-hata-vermeden-ölmek">Hiçbir hata vermeden ölmek</h2>
+<p>Bir sabah bot günlüğüne baktım. Oyun gayet normal gidiyordu. Hamle 31, hamle 32, her şey yolunda. Sonra günlük <strong>kesiliyordu</strong>. Hata yok, uyarı yok, çökme mesajı yok. Sadece yarım kalmış bir satır ve sonra hiçbir şey. Lichess’te de oyun bitmişti: Vezir <strong>süreden kaybetmişti</strong>.</p>
+<p>Program çökmemişti, çünkü pencere hâlâ açıktı. Program çalışıyordu da, çünkü işlemci kullanıyordu. Ama hiçbir şey yazmıyordu ve hiçbir hamle göndermiyordu. Sanki biri zamanı durdurmuştu.</p>
+<p>Sebebi bulmam utanç verici derecede uzun sürdü. Windows konsolunun <strong>Hızlı Düzenleme</strong> (QuickEdit) diye bir özelliği var. Pencerenin içine fareyle tıkladığın anda konsol metin seçme moduna geçiyor. Pencerenin başlığına sessizce &quot;Seç&quot; kelimesi ekleniyor. Ve o andan itibaren programın ekrana yazmaya çalıştığı her satır <strong>bekletiliyor</strong>. Program bir satır yazmak istiyor, konsol &quot;dur, kullanıcı bir şey seçiyor&quot; diyor ve program orada donup kalıyor. Sen bir tuşa basana kadar.</p>
+<p>Yani biri (büyük ihtimalle ben) bot penceresine bakarken bir yerine tıklamış, sonra başka işe dönmüştü. Vezir de o andan itibaren elinde hamlesiyle, söylemesine izin verilmeyi bekleyerek süreden kaybetmişti.</p>
+<p>Başlatma betiğine Hızlı Düzenleme’yi kapatan birkaç satır ekledim. O günden beri Vezir’in penceresine istediğim kadar tıklayabiliyorum.</p>
+<p>Ders: <strong>motor ne kadar iyi olursa olsun, onu çalıştıran ortam da sistemin bir parçası.</strong> Ve günlükler sadece bir şey olduğunda değil, bir şey olmadığında da konuşur. Kesilen bir günlük, bir hata mesajı kadar şey anlatır.</p>
+<h2 id="silinen-iyi-oyundu">Silinen &quot;iyi oyundu&quot;</h2>
+<p>Oyun bitince Vezir rakibine kısa bir mesaj yazıyordu: iyi oyundu, kodum burada, bir link. Kibar bir paşa.</p>
+<p>Sonra fark ettim ki mesajlar hiç görünmüyor. Bot gönderiyor, Lichess &quot;tamam&quot; diyor, ama sohbette hiçbir şey yok. Uzun bir aramadan sonra öğrendim: Lichess, <strong>botların içinde link olan sohbet mesajlarını sessizce siliyor.</strong> Muhtemelen spam’e karşı çok mantıklı bir kural. Ama sessiz olunca, insan kendi kodundan şüpheleniyor.</p>
+<p>Artık mesaj linksiz: sadece depo adı yazıyor. Merak eden bulur.</p>
+<h2 id="aynı-anda-iki-oyun">Aynı anda iki oyun</h2>
+<p>Botun ayarı basitti: aynı anda tek oyun, dört iş parçacığıyla. Bir gün günlükte iki oyunun aynı anda oynandığını gördüm. İkisi de aynı işlemciyi paylaşıyor, ikisi de yarım akılla düşünüyordu.</p>
+<p>Olan şuydu: Vezir boşken başka bir bota meydan okuyor. Rakip 30 saniye cevap vermezse Vezir başka bir rakip arıyor. Ama ilk meydan okumayı <strong>geri çekmiyordu</strong>. Arada ikinci rakip kabul ediyor, oyun başlıyor, sonra ilk rakip uyanıp o eski davete &quot;evet&quot; diyor. Sonuç: iki oyun, yarım akıl.</p>
+<p>Çözüm tek bir API çağrısı: cevapsız daveti gerçekten iptal etmek. Bazen en sinsi hatalar, yapmayı unuttuğun şeylerdir.</p>
+<h2 id="tablo-beraberlik-deyince-uyuyan-paşa">Tablo &quot;beraberlik&quot; deyince uyuyan paşa</h2>
+<p>Oyun sonunda tahtada yedi ya da daha az taş kalınca Vezir düşünmeyi bırakıp Lichess’in oyun sonu tablosuna soruyor. Tablo kusursuz: her konum için kesin sonucu biliyor.</p>
+<p>Tablo &quot;kazanıyorsun&quot; dediğinde bu harika çalışıyordu. &quot;Beraberlik&quot; dediğinde ise Vezir, beraberliği koruyan <strong>ilk</strong> hamleyi oynuyordu. Hangisi olursa. Sonuç olarak rakibe hiçbir zorluk çıkarmayan, pasif, kitap gibi beraberlik hamleleri.</p>
+<p>Satrançta bir konumun teorik olarak berabere olması, rakibin onu berabere tutabileceği anlamına gelmez. Özellikle saati azalmış bir bota karşı. Şimdi tablo beraberlik dediğinde motor seçiyor; sadece kaybettiren hamleler masadan kaldırılıyor. Paşa artık beraberlikte de rakibini yoruyor.</p>
+<p>Bir de tersi vardı: tablo &quot;kazanıyorsun, 60 hamlede mat&quot; diyor ama 50 hamle kuralı araya giriyor. Matı en kısa yoldan değil, 50 hamle kuralına takılmadan getiren hamleyi seçmek gerekiyormuş. O da düzeldi.</p>
+<h2 id="küçük-düzeltmeler-büyük-utançlar">Küçük düzeltmeler, büyük utançlar</h2>
+<p>Bir de, insanın kimseye anlatmak istemediği türden hatalar var. Anlatıyorum:</p>
+<ul><li><strong>Tek hamlede mat</strong> varken bile her şeyi aramaya bırakıyordum. Artık tek hamlede mat varsa, motor ne düşünürse düşünsün, önce o oynanıyor. Tartışma yok.</li><li>Arama, tahtada sadece iki şah ve bir at kalan konumları hâlâ &quot;bir at öndeyim&quot; diye değerlendirebiliyordu. Yetersiz materyal artık aramada beraberlik.</li><li>Tablo konumlarında tekrardan kaçınma eklendi. Kazanılmış bir oyunu üç kez aynı konuma dönerek beraberliğe kaçırmak paşaya yakışmaz.</li></ul>
+<h2 id="bugüne-kadar">Bugüne kadar</h2>
+<p>Bunların hepsi düzeldikten sonra 3+2 blitz’de 189 oyun: <strong>112 galibiyet, 42 mağlubiyet, 35 beraberlik.</strong> Blitz puanı 2326 civarında. Sohbete <code>!eval</code> yazarsanız size konumu nasıl gördüğünü, <code>!engine</code> yazarsanız kim olduğunu anlatıyor.</p>
+<p>Son kayıplarına tek tek baktım ve bir şey dikkatimi çekti. Son beş kaybın her birinde kritik hata, Vezir’in saatinde <strong>iki dakika civarı</strong> süre varken yapılmıştı. Yani zaman sıkıntısında değil. Bol süresi varken, hızlı ve yanlış.</p>
+<p>Paşa düşünmesi gereken anda düşünmüyordu. Bir sonraki yazı tam olarak bu: Vezir’e saatini kullanmayı öğretmek. Bu blogun en büyük Elo kazancı bir satranç fikrinden değil, bir kum saatinden geldi.</p>
+<p>Vezir açık kaynak: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+  </article>
+  <nav class="pager">
+    <a class="prev" href="../yazilar/tutmayan-fikirler-mezarligi.html"><span>Önceki levha</span>Tutmayan fikirler mezarlığı</a>
+    <a class="next" href="../yazilar/hicbir-sey-ogretmeden-159-elo.html"><span>Sonraki levha</span>Hiçbir şey öğretmeden +159 Elo</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir, açık kaynak bir satranç motoru. Tarayıcıda WebAssembly, bilgisayarda C olarak çalışır.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kaynak kod GitHub’da</a></p>
+  </div>
+</footer>
+</body>
+</html>

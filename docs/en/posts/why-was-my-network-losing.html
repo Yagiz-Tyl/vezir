@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why was my neural network losing? | The Vizier’s Divan</title>
+<meta name="description" content="I gave Vezir a brain, and the brain lost up to 142 Elo to the old handcrafted evaluation. The culprit was a single number: 2.6.">
+<meta property="og:title" content="Why was my neural network losing? | The Vizier’s Divan">
+<meta property="og:description" content="I gave Vezir a brain, and the brain lost up to 142 Elo to the old handcrafted evaluation. The culprit was a single number: 2.6.">
+<meta property="og:image" content="../../assets/kapaklar/02-terazi-en.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">Skip to content</a>
+<header class="bar">
+  <a class="mark" href="../../en/">The Vizier’s Divan</a>
+  <nav>
+    <a href="../../en/#levhalar">Posts</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Code</a>
+    <a href="../../" lang="tr" hreflang="tr">Türkçe</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Plate II</p>
+    <h1>Why was my neural network losing?</h1>
+    <p class="sum">I gave Vezir a brain, and the brain lost up to 142 Elo to the old handcrafted evaluation. The culprit was a single number: 2.6.</p>
+    <p class="meta">December 7, 2026, 6 min read</p>
+  </header>
+  <figure class="cover"><img src="../../assets/kapaklar/02-terazi-en.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>In the last post I told the story of how Vezir was born. He was fast, his perft numbers matched, he had beaten Stockfish level 8 on Lichess. But against strong bots the same thing kept happening: the opening ended equal, and then the position slowly, quietly went bad.</p>
+<p>There was no blunder. There was a pile of small misunderstandings. And all of them came from the same place: the part where Vezir looks at a position and decides &quot;is this good or bad?&quot; In other words, the <strong>evaluation</strong>.</p>
+<h2 id="a-handcrafted-pasha">A handcrafted pasha</h2>
+<p>Until then Vezir’s evaluation was handcrafted. Think of it as a list of rules inside a pasha’s head:</p>
+<ul><li>A pawn is 100 points, knights and bishops about 320, a rook 500, a queen 900.</li><li>A knight on the rim is bad, in the centre it is good.</li><li>A rook is happy on an open file.</li><li>The king should be castled in the middlegame and march to the centre in the endgame.</li><li>Doubled pawns are bad, passed pawns are good, and dozens more.</li></ul>
+<p>Instead of tuning the weights of these rules by hand, there is a method called <strong>Texel tuning</strong>. The idea is lovely: take a million positions and know who won each game. Then adjust the weights so that whenever the evaluation says &quot;White is better&quot;, White actually tends to have won. Over a million positions, 83 parameters changed and the error went from 0.08230 to 0.08148. A small but honest improvement.</p>
+<p>But however long the list of rules gets, it hits a wall. In chess, the answer to &quot;why?&quot; rarely fits into a rule.</p>
+<h2 id="a-brain-that-learns-from-its-own-games">A brain that learns from its own games</h2>
+<p>Nearly every strong engine today evaluates positions with a small neural network. It is called <strong>NNUE</strong>: an efficiently updatable neural network.</p>
+<p>The &quot;efficiently updatable&quot; part is the secret. A move only moves one or two pieces. So instead of computing the first layer from scratch every time, you subtract the contribution of the pieces that moved and add the new one. Vezir compared this against a full recomputation on 23,077 positions and got exactly the same answer every time. That became my second sacred count after perft.</p>
+<p>Vezir’s network is small:</p>
+<ul><li>768 inputs per side: 12 piece types × 64 squares.</li><li>They feed into a 256-neuron &quot;accumulator&quot;.</li><li>The two sides' accumulators are put side by side, pass through a simple activation and collapse into a single number: the score.</li></ul>
+<p>The weights are stored as 16-bit integers and computed with WebAssembly SIMD in the browser.</p>
+<p>So what does the network learn from? I didn’t want to use anyone else’s data. Vezir played against himself. 5,000 nodes per move, each game starting with 8 or 9 random opening moves so the games don’t copy each other. Quiet positions were filtered out and each one was labelled with the engine’s score and the game result. 4.3 million positions for the first network. I wrote the trainer myself, in C as well.</p>
+<p>I trained it. The loss went down. The graphs were beautiful. I plugged the network into the engine and played it against the old handcrafted evaluation.</p>
+<p>It lost.</p>
+<p>I trained it a few more times with different settings. It lost every time: <strong>−70 Elo</strong> at best, <strong>−142 Elo</strong> at worst.</p>
+<h2 id="when-something-should-win-but-loses">When something should win but loses</h2>
+<p>I’ll admit I argued with myself a bit here. Every strong engine in the world had switched to NNUE and gained a lot of Elo. Mine was losing to a list of handwritten rules. I questioned everything: is the network too small? Too little data? Wrong learning rate? Does it need mirror symmetry?</p>
+<p>The answer was none of those. The answer was much more boring.</p>
+<p>When you train a network you give it a target: &quot;predict this number for this position&quot;. My target was a blend of two things:</p>
+<pre><code>target = λ · sigmoid(engine_score / 400) + (1 − λ) · game_result</code></pre>
+<p>I was mixing the engine’s score with the game result. Reasonable on paper. The problem: my handcrafted evaluation’s scores did not live on the <code>sigmoid(score / 400)</code> scale. I had already found the scaling constant during Texel tuning. It was called K and its value was <strong>2.6</strong>. The right conversion was <code>sigmoid(2.6 · score / 400)</code>.</p>
+<p>So I was handing the network two weights measured on two different scales, adding them together and saying &quot;learn this&quot;. Kilograms in one pan of the scale, pounds in the other. The network did its best and learned a world somewhere in between that resembled neither.</p>
+<p>The fix was one line. I made the target consistent and adjusted the scale at inference to match (400 / 2.6 ≈ 154). Same data, same network, same trainer:</p>
+<blockquote><p>From −142 Elo to <strong>+115 ± 55 Elo</strong>.</p></blockquote>
+<p>A longer overnight test confirmed it: <strong>+105.7 ± 39.1</strong> over 210 games. I laughed out loud when I found it. The thing I had been agonising over as &quot;network architecture&quot; was a scaling constant.</p>
+<p>The lesson from this became the rule for everything I did afterwards: <strong>when something should obviously win but loses, check the units, scales and signs first.</strong> The problem is almost never in the cool part. It is always in the boring plumbing.</p>
+<h2 id="lower-loss-weaker-engine">Lower loss, weaker engine</h2>
+<p>There was one more lesson, and that one almost fooled me.</p>
+<p>In the next experiment I gave the network mirror symmetry. The idea: flipping the board left to right doesn’t change chess (castling aside, but that’s another story), so let the network know that from the start. The new network had <strong>lower loss</strong> on the validation data. On paper it was better.</p>
+<p>In games it lost <strong>−113 ± 47 Elo</strong> to the plain network.</p>
+<p>With that amount of data, the network had drifted into memorising. A loss curve is a hint, not a verdict. Games give the verdict. This idea now rests in the graveyard that is the topic of the next post.</p>
+<h2 id="the-second-network-and-beyond">The second network and beyond</h2>
+<p>What came next was less dramatic and more fun. My Windows desktop kept generating data at night with Vezir playing himself. The second network was trained on 8.02 million positions, validation loss went from 0.01414 to 0.00826, and it was accepted against the first network in a sequential test (SPRT) with <strong>+68 ± 29 Elo</strong> over 317 games. The bot on Lichess plays with this network now.</p>
+<p>To see where the network is weak, I picked 5,000 puzzles from Lichess’s open puzzle database and gave Vezir 100 thousand nodes on each. The second network solved 93.5% of them. Nearly flawless on mates and forks. But 76% on zugzwang, around 78% in queen endgames. So Vezir knows how to attack but not how to wait, how to recognise the moments where &quot;doing nothing is the best move&quot;. A flaw worthy of a pasha.</p>
+<p>That’s why the data for the third network is already collected: more than 143 million positions, more than a third of them endgame positions with ten pieces or fewer. Net 3 will be trained and, like everything else, measured in games first. If it wins, you’ll see it here. If it loses, you’ll see that too, because:</p>
+<h2 id="what-s-next">What’s next?</h2>
+<p>The next post is my favourite in this blog: the graveyard of ideas that didn’t work. Techniques that look great on paper and win Elo in strong engines, but came out zero or negative in mine. Each with its own turbaned tombstone.</p>
+<p>Vezir is open source: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+  </article>
+  <nav class="pager">
+    <a class="prev" href="../../en/posts/i-couldnt-download-stockfish.html"><span>Previous plate</span>I couldn’t download Stockfish, so I wrote my own engine</a>
+    <a class="next" href="../../en/posts/graveyard-of-ideas.html"><span>Next plate</span>The graveyard of ideas that didn’t work</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir is an open source chess engine. It runs as WebAssembly in the browser and as C on the desktop.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Source code on GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>

@@ -34,7 +34,7 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 | İş | Durum | Ne yapılacak |
 |---|---|---|
 | **PR #2** (`claude/project-thread-nc4vxb`): oyun sonu mesajı, aynı anda iki oyun, tablo beraberliğinde pasif oyun | **6 Ara'da main'e birleştirildi** | Yeni Windows paketi bu main'den derlendi (yeni TM dahil), kullanıcının kurması gerekiyor. |
-| **PR #1** (`claude/project-thread-khl20u`): blog sitesi `docs/` + ilk yazı (TR + EN) | Açık | Birleştirince GitHub Pages: Settings → Pages → `main` / `/docs` → https://yagiz-tyl.github.io/vezir/ |
+| **PR #1** (`claude/project-thread-khl20u`): eski blog sitesi | Açık, yerine yenisi yapıldı (7 Ara, `claude/project-thread-9u9v9h`) | Yeni blog birleşince PR #1 kapatılabilir. GitHub Pages: Settings → Pages → `main` / `/docs` → https://yagiz-tyl.github.io/vezir/ |
 | **50 hamle / beraberliğe yakın oyun sonu ölçeklemesi** (`DRAWISH_SCALE`, `RULE50_SCALE`, search.h, varsayılan KAPALI) | Kod PR #2 dalında (3b2259d, d69bbdf). İkisi birlikte 760 oyunda −9 ± 19 Elo; yalnız `RULE50_SCALE` 760 oyunda −4 ± 18 (üstünken beraberlik %22 → %16,5 ama puan kazancı yok) | İkisi de kapalı kalsın. Daha uzun süre kontrolünde yeniden denenebilir. Düşük öncelik. |
 | **TM eski vs yeni maçı** | **BİTTİ 6 Ara: yeni +159 ± 49 Elo** (Mac'te, Linux VM içinde UCI, 1+0.1, 140 oyun, +76 −16 =48, SPRT [0,10] KABUL; yeni oyun sonunda ~1,9 sn, eski ~3,5 sn bırakıyor; süreden kayıp yok) | Varsayılan artık `new` (botta `BOT_TM`, UCI'de `TimeManager`). Eskisi: `BOT_TM=old`. Maç aracı: Mac `~/Desktop/Vezir-UCI/tm-maci/` (`uci-match.mjs`, `parca.sh`). |
 | **Mac UCI motoru** | GitHub Actions hazır | İndirme: https://github.com/Yagiz-Tyl/vezir/releases/download/mac-uci/Vezir-UCI-Mac.zip (her `cengine/**` push'unda otomatik güncellenir, `.github/workflows/mac-uci.yml`). Runner'da doğrulandı, kullanıcının Mac'inde henüz denenmedi. |
@@ -42,7 +42,7 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 | **Windows UCI .exe** (`vezir-uci-windows.zip`) | Kullanıcı çalıştığını teyit etmedi | Sor. |
 | **Son Windows paketi kuruldu mu?** | Teyit yok | Kurulum: zip'teki `Chess Bot` içeriğini mevcut `Masaüstü\vezir-windows\Chess Bot` klasörünün üstüne kopyala, botu yeniden başlat. |
 | **Net 3 (üçüncü NNUE ağı)** | Planlandı | §4'e bak. |
-| **Blog / maskot** | Kapaklar Canva'da hazır, indirilmedi | §6'ya bak. |
+| **Blog** | Yeni blog hazır (5 yazı TR+EN, kodla çizilmiş kapaklar) | §6'ya bak. Lichess'e yazıları kullanıcı yapıştıracak. |
 
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
@@ -83,10 +83,13 @@ Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme ge
 
 ## 6. Blog sitesi ve maskot
 
-- Site `docs/` içinde düz HTML/CSS (derleme yok), PR #1'de. TR ana sayfa `docs/index.html`, yazılar `docs/yazilar/`, İngilizce `docs/en/`. İznik paleti (kobalt #1d4fa3, turkuaz, mercan kırmızısı, altın #e0a63c), Playfair Display + Inter. Tofiks'in blogundan ilham, ama onun köpek maskotu ve görünümü kopyalanmayacak.
-- İlk yazı: "Satranç motoru nasıl yapılır?" / "How to build a chess engine". Sıradakiler: NNUE geçişi ve ölçek hatası; "tutmayan fikirler".
-- Maskot: Osmanlı veziri, kullanıcı **minyatür stilini** seçti. SVG maskot logo/favicon olarak kalıyor. Canva'da hazır kapaklar (kullanıcının indirip yüklemesi gerek): ilk yazı `MAHc3K0j0es`, NNUE yazısı `MAHc3GT6EtA`, "tutmayan fikirler" `MAHc3AjfaRQ`. Diğer taslaklar: sevimli vektör `MAHc3B-AmFw`, yarı mekanik `MAHc3Dtu-OE`.
-- **Sitede Claude adı geçmeyecek.**
+- **7 Ara 2026: blog baştan yapıldı** (Yağız PR #1'deki blogu beğenmedi: görünüm ve kapaklar "AI elinden çıkmış gibi" duruyordu). Yeni blog **"Vezir'in Divanı"**, ayrıntı `blog/BENIOKU.md`.
+- Kaynak `blog/tr/*.md` + `blog/en/*.md`, üretici `node blog/site.js` → `docs/` (GitHub Pages) ve `blog/lichess/<dil>/` (Lichess'e yapıştırmalık: başlık, giriş, kapak, gövde).
+- Ton: likeawizard'ın (Tofiks) Lichess blogu gibi birinci tekil şahıs, kendiyle dalga geçen, hikâyeli; her sayı ölçülmüş sonuçtan. Seri: I Doğuş (Stockfish'i indiremeyince), II NNUE ölçek hatası (K=2,6), III Tutmayan fikirler mezarlığı, IV Bot bir fare tıklamasıyla dondu, V Süre yönetimi +159.
+- Kapaklar kodla çizilir (`blog/kapak-kaynak/`, tasarım felsefesi "Divan Geometrisi"): İznik paleti, kâğıt dokusu, tezhip çerçeve, her kapakta tek fikir ve tek sayı. Maskot **Vezir Paşa**: satranç taşı gövdeli, kallavi sarıklı, bıyıklı. TR ve EN (`-en`) sürümleri var.
+- Site: lacivert "gece divanı" + kâğıt okuma yüzeyi, Gloock + Crimson Pro (OFL, kendi sunucumuzdan).
+- PR #1'deki eski blog ve Canva kapakları artık kullanılmıyor.
+- **Sitede ve yazılarda Claude adı geçmeyecek.** Bot hesabının adı da bu yüzden yazılarda geçmiyor (kullanıcıya soruldu).
 
 ## 7. Rakip araştırması (özet)
 

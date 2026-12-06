@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>+159 Elo without teaching it anything | The Vizier’s Divan</title>
+<meta name="description" content="I didn’t add a single piece of chess knowledge to Vezir. I just taught him to look at his clock. The biggest gain in this blog came from an hourglass.">
+<meta property="og:title" content="+159 Elo without teaching it anything | The Vizier’s Divan">
+<meta property="og:description" content="I didn’t add a single piece of chess knowledge to Vezir. I just taught him to look at his clock. The biggest gain in this blog came from an hourglass.">
+<meta property="og:image" content="../../assets/kapaklar/05-kum-saati-en.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">Skip to content</a>
+<header class="bar">
+  <a class="mark" href="../../en/">The Vizier’s Divan</a>
+  <nav>
+    <a href="../../en/#levhalar">Posts</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Code</a>
+    <a href="../../" lang="tr" hreflang="tr">Türkçe</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Plate V</p>
+    <h1>+159 Elo without teaching it anything</h1>
+    <p class="sum">I didn’t add a single piece of chess knowledge to Vezir. I just taught him to look at his clock. The biggest gain in this blog came from an hourglass.</p>
+    <p class="meta">December 7, 2026, 4 min read</p>
+  </header>
+  <figure class="cover"><img src="../../assets/kapaklar/05-kum-saati-en.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>At the end of the last post I confessed something: in each of Vezir’s last five losses on Lichess, the critical mistake was made with about two minutes on his clock. No time trouble. He had plenty of time to think, and he didn’t.</p>
+<p>There was something else. When games ended, Vezir always had time left on his clock. In the games he won and in the games he lost. As if he had somewhere to be afterwards.</p>
+<p>For a chess engine, unused time is depth thrown in the bin. This post is the story of getting that time back.</p>
+<h2 id="how-long-should-you-think-about-a-move">How long should you think about a move?</h2>
+<p>On every move the engine asks itself: &quot;how much time should I spend on this one?&quot; Two minutes left, a two-second increment, move 30. How many more moves will be played? You don’t know. You guess.</p>
+<p>Vezir’s old rule was simple:</p>
+<pre><code>time = remaining / estimated_moves_left + 0.75 · increment − overhead
+(but never more than 10% of the remaining time)</code></pre>
+<p>And the moment that time ran out, the search was <strong>cut</strong>. Right then. Like a knife.</p>
+<p>Reasonable on paper. The problem was hidden in &quot;right then&quot;.</p>
+<h2 id="half-finished-thoughts">Half-finished thoughts</h2>
+<p>Chess engines think with <strong>iterative deepening</strong>. First they look 1 move deep, then 2, then 3, then 10, 15, 20. Each iteration takes roughly two to three times as long as the previous one. And every time an iteration finishes, you have a reliable &quot;best move&quot; in hand.</p>
+<p>Now picture this: Vezir has 1 second for this move. He finishes depth 17 in 0.6 seconds. He starts depth 18. Depth 18 will probably take 1.5 seconds. The second runs out, the search is cut, and the 0.4 seconds of work done on depth 18 <strong>goes in the bin</strong>, because you can’t trust the result of a half-finished iteration.</p>
+<p>So on every move Vezir was starting work he couldn’t finish, and then throwing it away. Every single move. And the time left on his clock at the end of the game was a safety margin that never got used.</p>
+<h2 id="two-lines-on-the-hourglass">Two lines on the hourglass</h2>
+<p>The fix is two limits: a <strong>soft</strong> one and a <strong>hard</strong> one.</p>
+<p>The <strong>soft limit</strong> says: &quot;if this much time has passed when an iteration finishes, don’t start a new one.&quot; Don’t start what you can’t finish. Play the best move you have so far.</p>
+<p>The <strong>hard limit</strong> says: &quot;never go past this, whatever happens.&quot; But the hard limit is much longer than the soft one. So an iteration that started just before the soft limit and is about to finish can comfortably finish.</p>
+<p>Vezir’s new plan:</p>
+<pre><code>soft = remaining / estimated_moves_left + 0.8 · increment − overhead
+hard = at most 2.5 · soft, and never more than 25% of the remaining time</code></pre>
+<p>Picture two lines on the glass of an hourglass. When the sand passes the soft line, Vezir doesn’t start anything new. The hard line is only there to cut an iteration that started and ran long.</p>
+<p>The idea isn’t mine. Strong engines like Radiance use their clocks almost to the last second this way. I just adapted it for Vezir.</p>
+<h2 id="the-match">The match</h2>
+<p>The rule as always: nothing unmeasured goes into the engine.</p>
+<p>I played the old and the new time management against each other on my Mac. The time control was deliberately short: <strong>1 minute + 0.1 second increment.</strong> The more time management matters, the more visible it is at short time controls. The test was an SPRT set up with the question &quot;does this change gain 0 Elo or 10?&quot;, so I was hoping for a modest gain.</p>
+<p>After 140 games the test stopped by itself:</p>
+<div class="table"><table><thead><tr><th>1+0.1, 140 games</th><th></th></tr></thead><tbody><tr><td>New won</td><td>76</td></tr><tr><td>Old won</td><td>16</td></tr><tr><td>Draws</td><td>48</td></tr><tr><td>Elo difference</td><td><strong>+159 ± 49</strong></td></tr><tr><td>Verdict</td><td><strong>ACCEPTED</strong></td></tr></tbody></table></div>
+<p>Not a single new chess idea. Same evaluation, same search, same neural network. Vezir only learned <strong>not to start work he can’t finish</strong> and <strong>not to abandon work he can finish</strong>.</p>
+<p>I checked one more thing, because the first thing an engine that uses its clock more aggressively does is lose on time. Losses on time: <strong>zero.</strong> The new version finishes games with about 1.9 seconds on the clock, the old one with 3.5. That 1.6-second difference turned into 159 Elo over 140 games.</p>
+<h2 id="to-be-honest">To be honest</h2>
+<p>1+0.1 is a very fast time control. The bot on Lichess plays 3+2; there every move gets much more time and the share of half-finished iterations is smaller. So the real gain on Lichess will most likely be less than 159. How much less, I’ll find out from the bot’s games and write about it here.</p>
+<p>But the lesson doesn’t depend on the time control: <strong>sometimes the way to make an engine stronger isn’t to teach it more, but to let it use what it already knows.</strong></p>
+<h2 id="the-series-takes-a-break-here">The series takes a break here</h2>
+<p>That’s five plates: Vezir’s birth, the scaling bug, the graveyard, the frozen bot and the hourglass. What’s waiting on the table right now:</p>
+<ul><li><strong>The third neural network.</strong> 143 million positions of data are ready, a third of them endgames. Will that 76% zugzwang weakness get better?</li><li><strong>Futility and SEE pruning.</strong> Two techniques that strong engines have and Vezir doesn’t. Will they go to the graveyard or to the divan?</li><li><strong>Rust.</strong> One day. Maybe.</li></ul>
+<p>Whichever finishes first gets the next plate. Win or lose.</p>
+<p>Vezir is open source: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+  </article>
+  <nav class="pager">
+    <a class="prev" href="../../en/posts/bot-froze-on-a-mouse-click.html"><span>Previous plate</span>My bot froze because of a mouse click</a>
+    <a class="next" href="../../en/#levhalar"><span>All plates</span>The plates</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir is an open source chess engine. It runs as WebAssembly in the browser and as C on the desktop.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Source code on GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>
