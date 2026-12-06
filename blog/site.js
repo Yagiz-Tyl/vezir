@@ -156,12 +156,12 @@ ${image ? `<meta property="og:image" content="${rel}assets/kapaklar/${image}"><m
 <body class="${cls}">
 <a class="skip" href="#icerik">${t.lang === 'tr' ? 'İçeriğe geç' : 'Skip to content'}</a>
 <header class="bar">
-  <a class="mark" href="${rel}${t.lang === 'tr' ? '' : 'en/'}">${t.site}</a>
+  <a class="mark" href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html">${t.site}</a>
   <nav>
-    <a href="${rel}${t.lang === 'tr' ? '' : 'en/'}#levhalar">${t.nav.posts}</a>
+    <a href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#levhalar">${t.nav.posts}</a>
     <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">${t.nav.bot}</a>
     <a href="${REPO}" rel="noopener">${t.nav.code}</a>
-    <a href="${rel}${t.lang === 'tr' ? 'en/' : ''}" lang="${t.other}" hreflang="${t.other}">${t.otherLabel}</a>
+    <a href="${rel}${t.lang === 'tr' ? 'en/' : ''}index.html" lang="${t.other}" hreflang="${t.other}">${t.otherLabel}</a>
   </nav>
 </header>
 ${body}
@@ -224,7 +224,7 @@ ${markdown(p.body, t)}
   </article>
   <nav class="pager">
     ${prev ? `<a class="prev" href="${postHref(t, prev, rel)}"><span>${t.prev}</span>${prev.baslik}</a>` : '<span></span>'}
-    ${next ? `<a class="next" href="${postHref(t, next, rel)}"><span>${t.next}</span>${next.baslik}</a>` : `<a class="next" href="${rel}${t.lang === 'tr' ? '' : 'en/'}#levhalar"><span>${t.back}</span>${t.listTitle}</a>`}
+    ${next ? `<a class="next" href="${postHref(t, next, rel)}"><span>${t.next}</span>${next.baslik}</a>` : `<a class="next" href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#levhalar"><span>${t.back}</span>${t.listTitle}</a>`}
   </nav>
 </main>`;
   return layout({ t, title: `${p.baslik} | ${t.site}`, desc: p.ozet, body, rel, cls: 'post', image: p.kapak });
