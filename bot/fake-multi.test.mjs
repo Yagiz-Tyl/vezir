@@ -42,7 +42,7 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 const child = spawn(process.execPath, [path.join(here, 'lichess-bot.mjs')], {
-  env: { ...process.env, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${port}`, BOT_MAX_GAMES: '2', BOT_LOG_TXT: LOGTXT, BOT_LOG: path.join(here, '.test-multi.jsonl'), BOT_PGN: path.join(here, '.test-multi.pgn') },
+  env: { ...process.env, BOT_TM: 'old' /* sabit süre: paralellik ölçümü yumuşak sınır oynaklığından etkilenmesin */, LICHESS_TOKEN: TOKEN, LICHESS_URL: `http://127.0.0.1:${port}`, BOT_MAX_GAMES: '2', BOT_LOG_TXT: LOGTXT, BOT_LOG: path.join(here, '.test-multi.jsonl'), BOT_PGN: path.join(here, '.test-multi.pgn') },
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 let out = '';
@@ -54,7 +54,7 @@ let ok = 0, n = 0;
 const check = (c, msg) => { n++; if (c) { ok++; console.log('✔ ' + msg); } else console.log('✘ ' + msg); };
 check(Object.keys(posted).length === 2, 'iki oyunda da hamle gönderildi');
 const gap = Math.abs((posted.oyunA ?? 0) - (posted.oyunB ?? 0));
-const think = (out.match(/ (\d+)ms,/) ?? [])[1];
+const think = (out.match(/ (\d+)(?:\/\d+)?ms,/) ?? [])[1]; // yeni TM: "yumuşak/sert ms"
 check(gap < Number(think ?? 1000) / 2, `oyunlar paralel düşündü (hamleler arası ${gap} ms, düşünme ${think} ms)`);
 check(!/ana iş parçacığında/.test(out), 'motor worker\'da çalıştı (geri dönüş yok)');
 check(!out.includes(TOKEN), 'jeton çıktıda görünmüyor');
