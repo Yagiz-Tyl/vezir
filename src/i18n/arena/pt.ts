@@ -156,6 +156,8 @@ export const pt: ArenaMessages = {
     black: 'Pretas',
     toMove: 'A jogar',
     analysisTitle: 'Análise',
+    moves: 'Lances',
+    tapTip: 'Toque numa peça para ver para onde ela pode ir.',
   },
   coach: {
     firstMove: 'Faça um lance. O treinador comentará cada um brevemente.',

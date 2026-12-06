@@ -13,6 +13,8 @@ import {
 } from '../puzzle/puzzles.ts';
 import { loadPuzzles, type PuzzleData } from '../puzzle/data.ts';
 import { Game } from '../state/game.ts';
+import { coachService } from '../coach/coachService.ts';
+import { pvSan } from '../coach/ruleCoach.ts';
 import { puzzleStore } from '../state/progress.ts';
 import { useSettings } from '../state/settings.ts';
 import { useEngine } from '../state/useAnalysis.ts';
@@ -270,6 +272,16 @@ export function PuzzleScreen({ onBack, onAnalyze, settingsState, dailyRequest }:
                 : A.puzzle.findBlack;
 
   const finished = pstate === 'solved' || pstate === 'shown';
+  // Çözülünce ya da çözüm gösterilince: anahtar hamlenin neden işe yaradığını tek-iki cümleyle anlat
+  const lesson = useMemo(() => {
+    if (!finished || !puzzle) return null;
+    try {
+      const e = coachService.quick({ fen: puzzle.fen, bestUci: puzzle.moves[0], pv: puzzle.moves, score: { cp: 0 }, noScore: true, lang });
+      return e ? { san: pvSan(puzzle.fen, [puzzle.moves[0]])[0] ?? puzzle.moves[0], text: e.text } : null;
+    } catch {
+      return null;
+    }
+  }, [finished, puzzle, lang]);
   const title = kind === 'daily' ? T.puzzleDaily : themeFilter ? T.themes[themeFilter] : T.puzzleMore;
   return (
     <div className="app play puzzle-screen" onPointerDown={() => sfx.unlock()}>
@@ -326,6 +338,11 @@ export function PuzzleScreen({ onBack, onAnalyze, settingsState, dailyRequest }:
           </div>
         </div>
         <div className="panel">
+          {lesson && (
+            <p className="coach-text puzzle-lesson" data-testid="puzzle-lesson">
+              <span className="san-chip small">{lesson.san}</span> {lesson.text}
+            </p>
+          )}
           {finished && puzzle && (
             <div className="row-gap result-row">
               <button className="btn" onClick={() => next()} data-testid="puzzle-next">{T.puzzleNext}</button>
@@ -345,10 +362,10 @@ export function PuzzleScreen({ onBack, onAnalyze, settingsState, dailyRequest }:
             </button>
           </div>
           <p className="muted small puzzle-stats">
-            {T.solvedCount(progress.solved.length)} · {T.bestStreak(progress.bestStreak)}
+            {progress.solved.length > 0 && <>{T.solvedCount(progress.solved.length)} · {T.bestStreak(progress.bestStreak)}</>}
             {kind === 'practice' && daily && !dailyDone && (
               <>
-                {' · '}
+                {progress.solved.length > 0 && ' · '}
                 <button className="link-btn" onClick={() => setLevel(level)} data-testid="back-daily">{T.puzzleDaily}</button>
               </>
             )}

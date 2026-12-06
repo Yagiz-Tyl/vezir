@@ -96,6 +96,7 @@ export function SettingsSheet(p: Props) {
           ))}
         </div>
         <p className="muted small">{t.depthNote}</p>
+        {(!p.engine || p.engine.kind !== 'builtin' || p.engine.noteKey) && (
         <p className="muted small">
           {p.engine
             ? t.engineLine(
@@ -106,6 +107,7 @@ export function SettingsSheet(p: Props) {
               ? t.engineFailed(p.engineError)
               : `${t.enginePreparing}…`}
         </p>
+        )}
       </section>
 
       <section className="set-group">
@@ -118,6 +120,7 @@ export function SettingsSheet(p: Props) {
             </button>
           ))}
         </div>
+        <h4 className="set-sub">{A.treasury.pieces}</h4>
         <div className="themes" role="group" aria-label={A.treasury.pieces}>
           {PIECES.filter((ps) => isUnlocked(ps.unlock, unlockCtx)).map((ps) => (
             <button key={ps.id} className={`theme${p.settings.pieceSet === ps.id ? ' on' : ''}`} onClick={() => p.update({ pieceSet: ps.id })} aria-pressed={p.settings.pieceSet === ps.id} data-testid={`pieces-${ps.id}`}>

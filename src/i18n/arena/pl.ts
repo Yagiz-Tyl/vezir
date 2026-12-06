@@ -161,6 +161,8 @@ export const pl: ArenaMessages = {
     black: 'Czarne',
     toMove: 'Na ruchu',
     analysisTitle: 'Analiza',
+    moves: 'Ruchy',
+    tapTip: 'Dotknij bierki, aby zobaczyć, dokąd może pójść.',
   },
   coach: {
     firstMove: 'Wykonaj ruch. Trener krótko skomentuje każdy z nich.',

@@ -80,6 +80,8 @@ export interface ArenaMessages {
     black: string;
     toMove: string;
     analysisTitle: string;
+    moves: string;
+    tapTip: string;
   };
   coach: {
     firstMove: string;

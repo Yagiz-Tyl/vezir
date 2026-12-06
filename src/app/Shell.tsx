@@ -1,6 +1,7 @@
 // Uygulama kabuğu: açılışta ana sayfa (mod seçimi); oradan bota karşı oyun, bulmaca, analiz ve hazineye gidilir.
 // Açılan ekranlar bağlı kalır, böylece ana sayfaya dönünce oyun, bulmaca ve analiz kaybolmaz; yalnız görünen ekran
 // motoru kullanır. Tarayıcının/telefonun geri hareketi ana sayfaya döner. Ayarlar ve dil burada tutulur.
+import { hasSavedGame } from '../play/savedGame.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseUciMove } from '../chess/notation.ts';
 import { langInfo, resolveLang } from '../i18n/index.ts';
@@ -64,7 +65,7 @@ export function Shell() {
   const [route, setRoute] = useState<Route>('home');
   const [visited, setVisited] = useState<ReadonlySet<Route>>(() => new Set());
   const [analysisGame, setAnalysisGame] = useState<{ game: Game; key: number } | null>(null);
-  const [botLive, setBotLive] = useState(false);
+  const [botLive, setBotLive] = useState(hasSavedGame);
   const [puzzleReq, setPuzzleReq] = useState(0);
 
   useEffect(() => {

@@ -30,7 +30,7 @@ export const de: Messages = {
     pieceLabel: (w, t) => `${w ? 'Weiß' : 'Schwarz'}${fem(t) ? 'e' : 'er'} ${N[t]}`,
     promotion: 'Umwandlung',
     pawnRankError: 'Bauern dürfen nicht auf die 1. oder 8. Reihe gestellt werden.',
-    askNoKey: 'Der Zug bleibt gleich; nur die Erklärung wird ausführlicher. Füge in den Einstellungen einen API-Schlüssel hinzu, damit Claude den Zug natürlicher erklärt.',
+    askNoKey: 'Der Zug bleibt gleich; nur die Erklärung wird ausführlicher. Füge in den Einstellungen einen API-Schlüssel hinzu, damit eine KI den Zug natürlicher erklärt.',
     askFailed: 'Der KI-Kommentar konnte nicht geladen werden; die ausführliche regelbasierte Erklärung wird angezeigt.',
     bookFallbackName: 'Eröffnungsbuch',
     fenErrors: {
@@ -109,7 +109,7 @@ export const de: Messages = {
     copyFailed: 'Kopieren in die Zwischenablage fehlgeschlagen; markiere den Text und kopiere ihn von Hand.',
     aiTitle: 'KI-Trainer (optional)',
     aiIntro:
-      'Der Trainer funktioniert auch ohne Schlüssel vollständig: Die Erklärungen entstehen regelbasiert auf deinem Gerät. Mit Schlüssel lässt die Schaltfläche „KI-Trainer“ Claude den Zug der Engine natürlicher erklären. Den Zug wählt immer die Engine.',
+      'Der Trainer funktioniert auch ohne Schlüssel vollständig: Die Erklärungen entstehen regelbasiert auf deinem Gerät. Mit Schlüssel lässt die Schaltfläche „KI-Trainer“ eine KI den Zug der Engine natürlicher erklären. Den Zug wählt immer die Engine.',
     apiKeyPlaceholder: 'Anthropic-API-Schlüssel (sk-ant-…)',
     apiKeyAria: 'API-Schlüssel',
     rememberKey: 'Schlüssel auf diesem Gerät merken',

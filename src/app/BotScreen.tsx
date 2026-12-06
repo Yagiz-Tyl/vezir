@@ -1,6 +1,6 @@
 // Bota karşı oyun: Osmanlı sarayından 15 rakip (portre, kısa tanıtım, konuşma), renk ve süre seçimi; saat;
 // süreye duyarlı bot; aşamalı ipucu (koç açıklamalı); yenilen botlar işaretlenir, ödüller hazineye eklenir.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { parseUciMove } from '../chess/notation.ts';
 import { BISHOP, BLACK, KING, KNIGHT, moveFlags, moveTo, WHITE, type Color, type GameStatus } from '../chess/types.ts';
 import { getBook } from '../book/book.ts';
@@ -13,6 +13,7 @@ import { newChatMemory, nextLine, pickEvent, type ChatMemory } from '../bots/cha
 import { chooseMove, humanDelayMs, lineValue, searchLimits } from '../play/botLevel.ts';
 import { messages, resolveLang } from '../i18n/index.ts';
 import type { BotKey, LineEvent } from '../i18n/arena/types.ts';
+import { clearSavedGame, loadSavedGame, saveGame } from '../play/savedGame.ts';
 import { ChessClock, formatClock, isTimed, moveBudgetMs, TC_GROUPS, TIME_CONTROLS, timeControlById } from '../play/timeControl.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import { Game, type MoveResult } from '../state/game.ts';
@@ -27,6 +28,7 @@ import { rewardsOfBot } from '../ui/cosmetics.ts';
 import { IconBulb, IconCheck, IconFlag, IconFlip, IconPlus, IconUndo } from '../ui/icons.tsx';
 import { PieceSvg } from '../ui/pieces.tsx';
 import { captured, PlayerStrip } from '../ui/PlayerStrip.tsx';
+import { MoveList } from '../ui/MoveList.tsx';
 import { Portrait } from '../ui/Portrait.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
 
@@ -111,22 +113,29 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   const pickId = progress.last;
   const picked = botById(pickId);
 
-  const [game, setGame] = useState(() => new Game());
-  const [phase, setPhase] = useState<'pick' | 'play'>('pick');
-  const [human, setHuman] = useState<Color>(WHITE);
-  const [opp, setOpp] = useState<BotDef>(picked);
-  const clockRef = useRef(new ChessClock(timeControlById(cfg.tc)));
+  // Yarım kalmış oyun (sayfa yenilendi / uygulama kapandı) varsa kaldığı yerden sürer
+  const [restored] = useState(loadSavedGame);
+  const [game, setGame] = useState(() => restored?.game ?? new Game());
+  const [phase, setPhase] = useState<'pick' | 'play'>(restored ? 'play' : 'pick');
+  const [human, setHuman] = useState<Color>(restored ? (restored.saved.human as Color) : WHITE);
+  const [opp, setOpp] = useState<BotDef>(() => (restored ? botById(restored.saved.bot) : picked));
+  const clockRef = useRef<ChessClock>(null as unknown as ChessClock);
+  if (!clockRef.current) {
+    const c = new ChessClock(timeControlById(restored?.saved.tc ?? cfg.tc));
+    if (restored) c.restore(restored.saved.left, null, 0);
+    clockRef.current = c;
+  }
   const [seed, setSeed] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [firstWin, setFirstWin] = useState(false);
-  const [flipped, setFlipped] = useState(false);
+  const [flipped, setFlipped] = useState(() => restored?.saved.human === BLACK);
   const [now, setNow] = useState(() => performance.now());
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const [botThinking, setBotThinking] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
   const [hintLoading, setHintLoading] = useState(false);
-  const [hintsUsed, setHintsUsed] = useState(0);
+  const [hintsUsed, setHintsUsed] = useState(restored?.saved.hintsUsed ?? 0);
   const [confirmResign, setConfirmResign] = useState(false);
   const [speech, setSpeech] = useState<Speech | null>(null);
   const chat = useRef<ChatMemory>(newChatMemory());
@@ -157,6 +166,35 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
 
   useEffect(() => onLiveChange(live), [live, onLiveChange]);
 
+  // Süren oyunu her hamlede ve sayfa kapanırken kaydet; bitince/bırakınca sil
+  const persist = useCallback(() => {
+    const c = clockRef.current;
+    const n = performance.now();
+    const ctx = game.context;
+    saveGame({
+      bot: opp.id,
+      human: human as 0 | 1,
+      tc: c.tc.id,
+      startFen: ctx.startFen,
+      moves: ctx.moves,
+      left: isTimed(c.tc) ? [c.timeLeft(WHITE, n), c.timeLeft(BLACK, n)] : [0, 0],
+      hintsUsed,
+    });
+  }, [game, opp.id, human, hintsUsed]);
+  useEffect(() => {
+    if (live) persist();
+  }, [live, persist, game.moveCount]);
+  useEffect(() => {
+    if (!live) return undefined;
+    const onHide = () => persist();
+    window.addEventListener('pagehide', onHide);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', onHide);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [live, persist]);
+
   // --- Konuşma balonu ---
   const say = useCallback(
     (ev: LineEvent | 'greet', ply: number) => {
@@ -173,7 +211,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   }, [speech]);
 
   // Başka ekrana geçince saat durur, dönünce kaldığı yerden devam eder.
-  const pausedSide = useRef<Color | null>(null);
+  const pausedSide = useRef<Color | null>(restored && isTimed(clockRef.current.tc) && restored.saved.moves.length > 0 ? restored.game.pos.turn : null);
   useEffect(() => {
     const c = clockRef.current;
     const n = performance.now();
@@ -192,6 +230,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
     (o: Outcome) => {
       clock.stop(performance.now());
       manager?.stop();
+      clearSavedGame();
       setOutcome(o);
       setBotThinking(false);
       setHint(null);
@@ -330,6 +369,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
 
   const toPick = useCallback(() => {
     manager?.stop();
+    clearSavedGame();
     clock.stop(performance.now());
     setBotThinking(false);
     setHint(null);
@@ -394,12 +434,15 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   // --- Görünüm ---
   const clockText = (c: Color) => (timed ? formatClock(clock.timeLeft(c, live ? now : performance.now())) : null);
   const low = (c: Color) => timed && clock.timeLeft(c, now) < 10_000;
+  const moves = game.moveList;
+  // İlk birkaç oyunda yeni başlayanlara taşların nasıl oynandığını hatırlat
+  const newbie = Object.values(botStore.get().records).reduce((n, r) => n + r.played, 0) < 3;
   const caps = (c: Color) => captured(input.pieces, c as 0 | 1);
   const topColor = (flipped ? WHITE : BLACK) as Color;
   const botColor = bot;
 
-  const botStrip = (
-    <div className="strip-wrap">
+  const botStrip = (below: boolean) => (
+    <div className={`strip-wrap${below ? ' below' : ''}`}>
       <PlayerStrip
         avatar={<Portrait spec={opp.portrait} size={44} />}
         name={<span className="who">{oppName}</span>}
@@ -552,6 +595,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   const rw = rewardsOfBot(opp.id);
   const resultCard = outcome && (
     <div className={`result-veil ${outcome.kind}`} data-testid="bot-result" aria-live="polite">
+      {outcome.kind === 'win' && <Burst big={firstWin} />}
       <div className="result-card">
         <div className="result-portrait">
           <Portrait spec={opp.portrait} size={84} beaten={outcome.kind === 'win'} />
@@ -588,7 +632,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
       <AppBar onBack={onBack} title={<span className="appbar-sub">{A.bots.tcGroups[clock.tc.group]} · {tcLabel}</span>} onSettings={() => setSettingsOpen(true)} />
       <main className="stage">
         <div className="board-box">
-          {topColor === bot ? botStrip : youStrip}
+          {topColor === bot ? botStrip(false) : youStrip}
           <div className="board-frame">
             <Board
               pieces={input.pieces}
@@ -610,10 +654,11 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
               {resultCard}
             </Board>
           </div>
-          {topColor === bot ? youStrip : botStrip}
+          {topColor === bot ? youStrip : botStrip(true)}
         </div>
         <div className="panel">
-          {(hintLoading || hintView || (timed && game.moveCount === 0 && live)) && (
+          <MoveList sans={moves.sans} firstPly={moves.firstPly} count={moves.sans.length} label={A.board.moves} />
+          {(hintLoading || hintView || (game.moveCount === 0 && live && (timed || newbie))) && (
             <section className="hint-line" data-testid="bot-status" aria-live="polite">
               {hintLoading && <p className="coach-text muted">{T.hintLoading}</p>}
               {hintView?.step === 1 && <p className="coach-text" data-testid="hint-text">{T.hintPiece}</p>}
@@ -622,7 +667,9 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
                   <span className="san-chip small" data-testid="hint-san">{hintView.san}</span> {hintView.expl?.text ?? ''}
                 </p>
               )}
-              {!hintLoading && !hintView && <p className="coach-text muted">{T.waitingFirst}</p>}
+              {!hintLoading && !hintView && (
+                <p className="coach-text muted">{newbie ? (timed ? `${A.board.tapTip} ${T.waitingFirst}` : A.board.tapTip) : T.waitingFirst}</p>
+              )}
             </section>
           )}
           <nav className="controls" aria-label={T.modes.bot}>
@@ -650,6 +697,21 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
         </div>
       </main>
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} engine={engine.status} engineError={engine.error} fen={fen} />
+    </div>
+  );
+}
+
+/** Zafer anında altın yıldız patlaması (yalnız CSS; hareket azaltma tercihinde gizlenir). */
+const BURST = Array.from({ length: 22 }, (_, i) => {
+  const a = (i / 22) * 360 + (i % 2 ? 7 : -5);
+  return { a, d: 90 + ((i * 37) % 70), s: 0.6 + ((i * 13) % 7) / 10, delay: (i % 5) * 0.04 };
+});
+function Burst({ big }: { big: boolean }) {
+  return (
+    <div className={`burst${big ? ' big' : ''}`} aria-hidden="true">
+      {BURST.map((b, i) => (
+        <i key={i} style={{ '--a': `${b.a}deg`, '--d': `${b.d}px`, '--s': b.s, '--delay': `${b.delay}s` } as CSSProperties} />
+      ))}
     </div>
   );
 }

@@ -21,7 +21,7 @@ export const zh: Messages = {
     pieceLabel: (w, t) => `${w ? '白' : '黑'}${N[t]}`,
     promotion: '升变',
     pawnRankError: '兵不能放在第 1 或第 8 横排。',
-    askNoKey: '着法不变，只是解释更详细。在设置中添加 API 密钥，可让 Claude 给出更自然的讲解。',
+    askNoKey: '着法不变，只是解释更详细。在设置中添加 API 密钥，可让 AI 给出更自然的讲解。',
     askFailed: '无法获取 AI 评论，显示基于规则的详细解释。',
     bookFallbackName: '开局库',
     fenErrors: {
@@ -99,7 +99,7 @@ export const zh: Messages = {
     fenLoaded: '局面已载入。',
     copyFailed: '无法复制到剪贴板，请手动选中文字复制。',
     aiTitle: 'AI 教练（可选）',
-    aiIntro: '没有密钥教练也能完整使用：讲解在你的设备上按规则生成。填入密钥后，“问 AI 教练”按钮会让 Claude 更自然地讲解引擎的着法。着法始终由引擎选择。',
+    aiIntro: '没有密钥教练也能完整使用：讲解在你的设备上按规则生成。填入密钥后，“问 AI 教练”按钮会让 AI 更自然地讲解引擎的着法。着法始终由引擎选择。',
     apiKeyPlaceholder: 'Anthropic API 密钥（sk-ant-…）',
     apiKeyAria: 'API 密钥',
     rememberKey: '在此设备上记住密钥',

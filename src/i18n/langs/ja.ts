@@ -21,7 +21,7 @@ export const ja: Messages = {
     pieceLabel: (w, t) => `${w ? '白' : '黒'}の${N[t]}`,
     promotion: 'プロモーション',
     pawnRankError: 'ポーンは 1 段目と 8 段目には置けません。',
-    askNoKey: '指し手は変わらず、解説だけが詳しくなります。設定で API キーを追加すると、Claude がより自然に解説します。',
+    askNoKey: '指し手は変わらず、解説だけが詳しくなります。設定で API キーを追加すると、AI がより自然に解説します。',
     askFailed: 'AI のコメントを取得できなかったため、ルールに基づく詳しい解説を表示しています。',
     bookFallbackName: 'オープニングブック',
     fenErrors: {
@@ -99,7 +99,7 @@ export const ja: Messages = {
     fenLoaded: '局面を読み込みました。',
     copyFailed: 'クリップボードにコピーできませんでした。テキストを選択して手動でコピーしてください。',
     aiTitle: 'AI コーチ（任意）',
-    aiIntro: 'キーがなくてもコーチはすべて使えます。解説は端末上でルールに基づいて作られます。キーを入れると「AI コーチに聞く」ボタンで、エンジンの指し手を Claude がより自然に解説します。指し手を選ぶのは常にエンジンです。',
+    aiIntro: 'キーがなくてもコーチはすべて使えます。解説は端末上でルールに基づいて作られます。キーを入れると「AI コーチに聞く」ボタンで、エンジンの指し手を AI がより自然に解説します。指し手を選ぶのは常にエンジンです。',
     apiKeyPlaceholder: 'Anthropic API キー（sk-ant-…）',
     apiKeyAria: 'API キー',
     rememberKey: 'この端末にキーを保存する',

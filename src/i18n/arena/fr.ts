@@ -156,6 +156,8 @@ export const fr: ArenaMessages = {
     black: 'Noirs',
     toMove: 'Au trait',
     analysisTitle: 'Analyse',
+    moves: 'Coups',
+    tapTip: 'Touche une pièce pour voir où elle peut aller.',
   },
   coach: {
     firstMove: 'Joue un coup. Le coach commentera brièvement chacun d’eux.',

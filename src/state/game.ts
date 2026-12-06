@@ -52,6 +52,7 @@ export class Game {
   private keys: string[] = [];
   private startFen: string = START_FEN;
   private ucis: string[] = [];
+  private sans: string[] = [];
   private legalCache: number[] | null = null;
 
   constructor(fen: string = START_FEN) {
@@ -73,6 +74,7 @@ export class Game {
     this.keys = [this.pos.key()];
     this.startFen = fen;
     this.ucis = [];
+    this.sans = [];
     this.legalCache = null;
     return null;
   }
@@ -96,6 +98,13 @@ export class Game {
   /** Motora verilecek oyun geçmişi: başlangıç FEN'i + oynanan UCI hamleleri (tekrar bilgisi için). */
   get context(): { startFen: string; moves: string[] } {
     return { startFen: this.startFen, moves: [...this.ucis] };
+  }
+
+  /** Hamle listesi (SAN) ve ilk hamlenin yarım hamle numarası (0 = beyazın 1. hamlesi). */
+  get moveList(): { sans: readonly string[]; firstPly: number } {
+    const parts = this.startFen.split(' ');
+    const full = Math.max(1, Number(parts[5]) || 1);
+    return { sans: this.sans, firstPly: (full - 1) * 2 + (parts[1] === 'b' ? 1 : 0) };
   }
 
   /** Başlangıçtan bu yana görülen tüm pozisyonlar (açılış adı için). */
@@ -174,6 +183,7 @@ export class Game {
     this.lastSan = san;
     this.keys.push(pos.key());
     this.ucis.push(moveToUci(m));
+    this.sans.push(san);
     this.legalCache = null;
 
     return {
@@ -198,6 +208,7 @@ export class Game {
     this.lastSan = snap.lastSan;
     this.keys.pop();
     this.ucis.pop();
+    this.sans.pop();
     this.legalCache = null;
     return true;
   }

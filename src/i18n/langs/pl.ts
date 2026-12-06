@@ -30,7 +30,7 @@ export const pl: Messages = {
     pieceLabel: (w, t) => `${PIECES[t]} ${w ? 'biał' : 'czarn'}${fem(t) ? 'a' : 'y'}`,
     promotion: 'Promocja',
     pawnRankError: 'Pionów nie można stawiać na 1. ani 8. linii.',
-    askNoKey: 'Ruch pozostaje ten sam; rozszerza się tylko wyjaśnienie. Dodaj klucz API w Ustawieniach, aby Claude tłumaczył ruch bardziej naturalnie.',
+    askNoKey: 'Ruch pozostaje ten sam; rozszerza się tylko wyjaśnienie. Dodaj klucz API w Ustawieniach, aby AI tłumaczyła ruch bardziej naturalnie.',
     askFailed: 'Nie udało się pobrać komentarza AI; wyświetlane jest szczegółowe wyjaśnienie oparte na regułach.',
     bookFallbackName: 'Książka debiutowa',
     fenErrors: {
@@ -109,7 +109,7 @@ export const pl: Messages = {
     copyFailed: 'Nie udało się skopiować do schowka; zaznacz tekst i skopiuj go ręcznie.',
     aiTitle: 'Trener AI (opcjonalnie)',
     aiIntro:
-      'Trener działa w pełni bez klucza: wyjaśnienia powstają na twoim urządzeniu na podstawie reguł. Z kluczem przycisk „Trener AI” sprawia, że Claude objaśnia ruch silnika bardziej naturalnie. Ruch zawsze wybiera silnik.',
+      'Trener działa w pełni bez klucza: wyjaśnienia powstają na twoim urządzeniu na podstawie reguł. Z kluczem przycisk „Trener AI” sprawia, że AI objaśnia ruch silnika bardziej naturalnie. Ruch zawsze wybiera silnik.',
     apiKeyPlaceholder: 'Klucz API Anthropic (sk-ant-…)',
     apiKeyAria: 'Klucz API',
     rememberKey: 'Zapamiętaj klucz na tym urządzeniu',

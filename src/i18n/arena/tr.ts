@@ -156,6 +156,8 @@ export const tr: ArenaMessages = {
     black: 'Siyah',
     toMove: 'Hamle sırası',
     analysisTitle: 'Analiz',
+    moves: 'Hamleler',
+    tapTip: 'Bir taşa dokun, gidebileceği kareler görünsün.',
   },
   coach: {
     firstMove: 'Bir hamle yap; koç her hamleden sonra kısaca yorumlasın.',

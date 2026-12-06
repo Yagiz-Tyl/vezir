@@ -21,6 +21,7 @@ import { AppBar } from '../ui/AppBar.tsx';
 import { captured, PlayerStrip } from '../ui/PlayerStrip.tsx';
 import { PieceSvg } from '../ui/pieces.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
+import { MoveList } from '../ui/MoveList.tsx';
 import { langInfo, messages, openingName, resolveLang, type Lang } from '../i18n/index.ts';
 import { LangContext } from '../i18n/react.tsx';
 
@@ -570,6 +571,9 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
         </div>
 
         <div className="panel">
+          {mode !== 'edit' && (
+            <MoveList sans={game.moveList.sans} firstPly={game.moveList.firstPly} count={game.moveList.sans.length} label={A.board.moves} />
+          )}
           {mode === 'edit' ? (
             <EditorPanel
               tool={tool}

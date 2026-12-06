@@ -156,6 +156,8 @@ export const zh: ArenaMessages = {
     black: '黑方',
     toMove: '轮到走棋',
     analysisTitle: '分析',
+    moves: '着法',
+    tapTip: '点一下棋子，就能看到它可以走到哪里。',
   },
   coach: {
     firstMove: '走一步棋，教练会在每步之后简短点评。',

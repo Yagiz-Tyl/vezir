@@ -565,42 +565,53 @@ select:focus-visible {
   margin-left: 8px;
 }
 
-/* Bot konuşma balonu */
+/* Bot konuşma balonu: şeridin üstünde, portrenin yanında; tahtayı asla örtmez.
+   Uzun cümlede yukarı doğru büyür (üst çubuğun üstüne taşar, tahtaya değil). */
 .speech {
   position: absolute;
   left: 58px;
-  right: 92px;
-  top: 46px;
-  padding: 8px 12px;
-  border-radius: 4px 14px 14px 14px;
+  right: 100px;
+  bottom: 6px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
   background: #fbf4e4;
   color: #2a1d10;
-  font-size: 14px;
-  line-height: 1.35;
-  font-weight: 560;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(217, 164, 65, 0.5);
   animation: speechIn 0.32s var(--ease) both, speechOut 0.4s ease-in 3.8s both;
   pointer-events: none;
+  transform-origin: left center;
 }
 .speech::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: -7px;
-  border: 7px solid transparent;
-  border-left-color: #fbf4e4;
-  border-bottom-width: 0;
+  left: -6px;
+  top: 50%;
+  margin-top: -6px;
+  border: 6px solid transparent;
+  border-left-width: 0;
+  border-right-color: #fbf4e4;
 }
 @keyframes speechIn {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.96);
+    transform: translateX(-8px) scale(0.94);
   }
 }
 @keyframes speechOut {
   to {
     opacity: 0;
-    transform: translateY(-4px);
+    transform: translateX(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech {
+    animation: speechOut 0.01s linear 4.2s both;
   }
 }
 
@@ -1483,7 +1494,8 @@ select:focus-visible {
 }
 .vault.on {
   border-color: var(--gold);
-  background: rgba(217, 164, 65, 0.08);
+  background: linear-gradient(160deg, rgba(217, 164, 65, 0.2), rgba(217, 164, 65, 0.04) 60%), var(--card);
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.12);
 }
 .vault.locked .vault-swatch,
 .vault.locked .vault-pieces {
@@ -1578,5 +1590,174 @@ select:focus-visible {
   .solved-badge,
   .flash {
     animation: none;
+  }
+}
+
+/* ---------- Hamle listesi ---------- */
+.movelist {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  font: 600 14px/1.5 var(--font);
+  font-variant-numeric: tabular-nums;
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+}
+.movelist::-webkit-scrollbar {
+  display: none;
+}
+.movelist .mv-no {
+  color: var(--text-3);
+  font-weight: 500;
+  font-size: 12.5px;
+  margin-left: 6px;
+}
+.movelist .mv-no:first-child {
+  margin-left: 10px;
+}
+.movelist .mv {
+  color: var(--text-2);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.movelist .mv.last {
+  color: #141b2c;
+  background: var(--gold);
+}
+.movelist.empty {
+  color: var(--text-3);
+  font-weight: 500;
+}
+/* Tahtanın altındaki şeritte bot konuşursa balon aşağı doğru açılır (tahtayı örtmez) */
+.strip-wrap.below .speech {
+  bottom: auto;
+  top: 6px;
+}
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .movelist {
+    flex-wrap: wrap;
+    white-space: normal;
+    max-height: 220px;
+    overflow-y: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+    align-content: flex-start;
+  }
+}
+
+/* ---------- Masaüstü: bot seçimi iki sütun ---------- */
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .app.pick {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-areas:
+      'bar bar'
+      'roster options'
+      'detail options'
+      'detail cta';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+    padding-bottom: 32px;
+  }
+  .app.pick > .appbar {
+    grid-area: bar;
+  }
+  .app.pick > .roster-grid {
+    grid-area: roster;
+    gap: 10px 8px;
+  }
+  .app.pick > .bot-detail {
+    grid-area: detail;
+  }
+  .app.pick > .options {
+    grid-area: options;
+    position: sticky;
+    top: 12px;
+  }
+  .app.pick > .sticky-cta {
+    grid-area: cta;
+    position: static;
+    padding: 16px 0 0;
+    background: none;
+  }
+  .app.pick .roster-card .portrait {
+    max-width: 96px;
+  }
+}
+
+/* ---------- Zafer patlaması ---------- */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.burst i {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--gold-2, #f2cd6b);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  opacity: 0;
+  transform: rotate(var(--a)) translateY(0) scale(var(--s));
+  animation: burstOut 1.1s var(--ease) var(--delay) both;
+}
+.burst i:nth-child(3n) {
+  background: var(--accent-2);
+}
+.burst i:nth-child(5n) {
+  background: #fbf4e4;
+}
+.burst.big i {
+  animation-duration: 1.5s;
+}
+@keyframes burstOut {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.2);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(var(--s)) rotate(160deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+}
+
+.puzzle-lesson {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(47, 180, 166, 0.08);
+  border: 1px solid rgba(47, 180, 166, 0.25);
+  animation: lessonIn 0.35s var(--ease) both;
+}
+@keyframes lessonIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }

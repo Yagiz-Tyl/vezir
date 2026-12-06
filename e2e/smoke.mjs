@@ -263,7 +263,7 @@ async function run(label, viewport, touch) {
   await page.locator('[data-testid=btn-ask]').click();
   await page.waitForFunction(() => !document.querySelector('[data-testid=btn-ask]')?.disabled, null, { timeout: 30000 });
   const note = await page.locator('.ask-note').innerText().catch(() => '');
-  check('AI Koça Sor anahtarsız da tamamlanır', note.includes('API'), note);
+  check('AI Koça Sor anahtarsız da tamamlanır', note.includes('anahtar'), note);
   await page.screenshot({ path: `${SHOTS}/${label}-11-koca-sor.png` });
 
   // Dil: Almancaya geç, arayüz ve koç değişsin; "Otomatik" ile cihaz diline (tr-TR) dön

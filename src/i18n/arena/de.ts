@@ -156,6 +156,8 @@ export const de: ArenaMessages = {
     black: 'Schwarz',
     toMove: 'Am Zug',
     analysisTitle: 'Analyse',
+    moves: 'Züge',
+    tapTip: 'Tippe auf eine Figur, um zu sehen, wohin sie ziehen kann.',
   },
   coach: {
     firstMove: 'Mach einen Zug. Der Trainer kommentiert jeden Zug kurz.',

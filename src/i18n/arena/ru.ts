@@ -166,6 +166,8 @@ export const ru: ArenaMessages = {
     black: 'Чёрные',
     toMove: 'Ход',
     analysisTitle: 'Анализ',
+    moves: 'Ходы',
+    tapTip: 'Нажми на фигуру, чтобы увидеть, куда она может пойти.',
   },
   coach: {
     firstMove: 'Сделай ход. Тренер коротко прокомментирует каждый.',

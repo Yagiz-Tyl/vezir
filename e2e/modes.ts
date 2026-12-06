@@ -120,6 +120,16 @@ async function run(label: string, viewport: { width: number; height: number }, t
   const secs = (t: string) => { const [m, x] = t.split(':'); return Number(m) * 60 + Number(x); };
   check('başka ekrandayken saat durur', secs(clockBefore) - secs(clockAfter) <= 1, `${clockBefore} → ${clockAfter}`);
 
+  // Sayfa yenilense de oyun kaldığı yerden sürer
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-testid=screen-home]');
+  check('yenilemeden sonra ana ekran süren oyunu gösterir', /Oyuna dön/.test(await page.locator('[data-testid=home-play-btn]').innerText()));
+  await page.locator('[data-testid=home-play-btn]').click();
+  await page.waitForSelector(S + '[data-testid=clock-you]');
+  await page.waitForTimeout(300);
+  const piecesReload = await page.locator(S + '.piece:not(.ghost)').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')).sort().join(','));
+  check('yenilemeden sonra taşlar ve hamle listesi yerinde', piecesReload === piecesAfter && (await page.locator(S + '[data-testid=movelist] .mv').count()) >= 2);
+
   // Teslim ol (iki basış)
   await page.locator(S + '[data-testid=btn-resign]').click();
   check('teslim onay ister', (await page.locator(S + '[data-testid=bot-result]').count()) === 0);

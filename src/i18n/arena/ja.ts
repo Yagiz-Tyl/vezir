@@ -156,6 +156,8 @@ export const ja: ArenaMessages = {
     black: '黒',
     toMove: '手番',
     analysisTitle: '解析',
+    moves: '棋譜',
+    tapTip: '駒をタップすると、動ける場所が表示されます。',
   },
   coach: {
     firstMove: '一手指してください。コーチが一手ごとに短くコメントします。',

@@ -156,6 +156,8 @@ export const nl: ArenaMessages = {
     black: 'Zwart',
     toMove: 'Aan zet',
     analysisTitle: 'Analyse',
+    moves: 'Zetten',
+    tapTip: 'Tik op een stuk om te zien waar het heen kan.',
   },
   coach: {
     firstMove: 'Doe een zet. De coach geeft na elke zet kort commentaar.',

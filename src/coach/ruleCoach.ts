@@ -53,7 +53,7 @@ export function evalSentence(score: Score, lang?: Lang): string | null {
   if (cp >= 600) return e.won;
   if (cp >= 250) return e.clear;
   if (cp >= 80) return e.slight;
-  if (cp > -80) return e.equal;
+  if (cp > -80) return null; // denge bilgisi bir şey katmıyor (kullanıcı "pozisyon dengede" yorumlarını istemedi)
   if (cp > -250) return e.slightBehind;
   if (cp > -600) return e.hard;
   return e.lost;

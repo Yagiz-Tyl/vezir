@@ -73,3 +73,36 @@ test('süre modları: her grupta en az bir mod, bilinmeyen kimlik 3+2', () => {
   assert.ok(TIME_CONTROLS.length >= 10);
   assert.equal(timeControlById('yok').id, '3+2');
 });
+
+test('kayıtlı bot oyunu: geçerli kayıt yeniden kurulur, bozuk/bitmiş kayıt reddedilir', async () => {
+  const { parseSavedGame } = await import('../src/play/savedGame.ts');
+  const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+  const ok = parseSavedGame({ bot: 'kadi', human: 0, tc: '3+2', startFen: START, moves: ['e2e4', 'e7e5', 'g1f3'], left: [170000, 175000], hintsUsed: 1 });
+  assert.ok(ok);
+  assert.equal(ok!.game.moveCount, 3);
+  assert.deepEqual(ok!.game.moveList.sans, ['e4', 'e5', 'Nf3']);
+  assert.equal(parseSavedGame({ bot: 'yok', human: 0, tc: '3+2', startFen: START, moves: [], left: [1, 1] }), null);
+  assert.equal(parseSavedGame({ bot: 'kadi', human: 0, tc: '3+2', startFen: START, moves: ['e2e5'], left: [1, 1] }), null);
+  // Bitmiş oyun (çoban matı) geri yüklenmez
+  const mate = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'];
+  assert.equal(parseSavedGame({ bot: 'kadi', human: 0, tc: '3+2', startFen: START, moves: mate, left: [1, 1] }), null);
+  assert.equal(parseSavedGame('çöp'), null);
+});
+
+test('hamle listesi: taş simgeleri ve siyahla başlayan konumda numara', async () => {
+  const { figurine } = await import('../src/ui/MoveList.tsx');
+  assert.equal(figurine('Nf3'), '♞f3');
+  assert.equal(figurine('exd8=Q+'), 'exd8=♛+');
+  assert.equal(figurine('O-O'), 'O-O');
+  const { Game } = await import('../src/state/game.ts');
+  const g = new Game('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+  assert.equal(g.moveList.firstPly, 1);
+});
+
+test('uygulama metinlerinde Claude adı geçmez', async () => {
+  const { messages } = await import('../src/i18n/index.ts');
+  for (const id of ['tr', 'en', 'de', 'fr', 'es', 'it', 'pt', 'nl', 'pl', 'ru', 'zh', 'ja'] as const) {
+    const flat = JSON.stringify(messages(id), (_, v) => (typeof v === 'function' ? String(v) : v));
+    assert.doesNotMatch(flat, /Claude/, id);
+  }
+});
