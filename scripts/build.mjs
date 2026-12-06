@@ -71,6 +71,8 @@ const workerOptions = {
   entryPoints: [path.join(root, 'src/engine/builtin.worker.ts')],
   outfile: path.join(dist, 'assets/engine.worker.js'),
   format: 'iife',
+  // Motor modülündeki Node iş parçacığı yolu (yalnız bot/Node) tarayıcı paketine girmesin.
+  external: ['node:worker_threads', 'worker_threads'],
 };
 
 function finalize() {

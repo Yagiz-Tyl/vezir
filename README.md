@@ -56,6 +56,9 @@ Geliştirirken: `npm run dev` (izleme + yerel sunucu).
 | Açılış kitabı | ~85 satır, açılış adıyla (İspanyol, Sicilya, Fransız, Vezir Gambiti, Hint savunmaları, İngiliz, Réti…). Her yeni oyun farklı tohumla başlar → her oyun aynı açılışla başlamaz; oyun içinde seçim sabit kalır. Ayarlar'dan kapatılabilir. Kitap satırları motorla çapraz doğrulandı (`tools/bookcheck.ts`) |
 | Koç kartı | "En İyi Hamle & Koç Yorumu": SAN hamle, skor, 2 cümlelik açıklama, alternatif, ana hat |
 | AI Koça Sor | **Hamleyi asla değiştirmez.** Uygulamanın kendisi koçtur; bu düğme yalnızca aynı hamle için daha uzun, öğretici açıklama verir (beklenen devam, rakibin en iyi cevabı, faz ipuçları, açılış bilgisi). API anahtarı varsa Claude'un kısa yorumu eklenir |
+| Bota karşı | Renk, seviye (Kolay, Orta, Zor, Tam güç) ve süre (1+0, 3+2, 5+0, 10+5, süresiz). Satranç saati, süre bitimi (rakipte mat edecek taş yoksa beraberlik), teslim, süresizde geri alma, oyunu "Analizde aç". Bot düşünme süresini kendi saatine göre ayarlar (Lichess botunun süre planı); zayıf seviyeler düğüm sınırı ve kontrollü çok hatlı seçimle oynar (`tools/seviye-maci.ts` ile sıralama doğrulandı) |
+| İpucu | İlk basışta oynanacak taş, ikinci basışta hamle ok ve koç açıklamasıyla |
+| Günlük bulmaca | Kolay (<1300) / Orta (1300–1899) / Zor (1900+), her seviyede herkese aynı günlük bulmaca, seri sayacı, yanlışta tekrar dene, ipucu, çözümü göster, alıştırma modu. 4980 bulmaca [Lichess açık bulmaca veritabanından](https://database.lichess.org/#puzzles) (CC0), çevrimdışı (`tools/bulmaca-uygulama.ts`) |
 | Tahta Düzenle | Taş paleti, silgi, sürükleyerek taşıma, dışarı sürükleyip silme, temizle/başlangıç, hamle sırası ve rok hakları |
 | Gelişmiş | FEN yapıştır/kopyala, derinlik ön ayarları (Hızlı/Dengeli/Derin), ses ve titreşim, tema |
 | His | Web Audio ile sentezlenmiş sesler (dosya yok), `navigator.vibrate` titreşimi |
@@ -120,6 +123,8 @@ npx tsx tools/mirrortest.ts /tmp/appflow/main_0.json # renk simetrisi
 tools/bundle-engine.sh src /tmp/cur.mjs && tools/match.sh /tmp/eski.mjs /tmp/cur.mjs test --nodes 15000 --rounds 4  # sürüm maçı
 npx tsx tools/texel.ts --every 2 --init params.json oyunlar*.json   # değerlendirme ayarı
 npm run build && npm run e2e         # mobil, küçük telefon ve masaüstü görünümünde uçtan uca (Playwright + Chrome)
+npm run e2e:modes                    # bota karşı oyun, saat, ipucu ve günlük bulmaca uçtan uca
+npx tsx tools/seviye-maci.ts 20 300  # bot seviyeleri birbirine karşı (Kolay < Orta < Zor < Tam)
 node e2e/uci.mjs        # sahte UCI motoruyla Stockfish yolu
 ```
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Position } from '../chess/position.ts';
 import { formatLine } from '../chess/notation.ts';
 import { BLACK, KING, PAWN, START_FEN, WHITE, from64, moveFlags, moveFrom, movePromo, moveTo, type GameStatus } from '../chess/types.ts';
@@ -48,8 +48,8 @@ interface CoachState {
   final: boolean;
 }
 
-export function App() {
-  const [game] = useState(() => new Game());
+export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame?: Game } = {}) {
+  const [game] = useState(() => initialGame ?? new Game());
   // Oyun başına çeşitlilik tohumu: aynı oyunda kitap kararı sabit, yeni oyunda farklı açılış
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
@@ -491,6 +491,7 @@ export function App() {
           <IconSettings />
         </button>
       </header>
+      {modeBar}
 
       <EvalBar cp={barCp} label={barLabel} thinking={thinking} />
 

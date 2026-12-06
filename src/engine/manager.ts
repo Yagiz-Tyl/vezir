@@ -248,6 +248,33 @@ export class EngineManager {
     return { cancelled: true, bestmove: null, id, main: null };
   }
 
+  /**
+   * Bota karşı oyun: tek arama, istenen sayıda hat (ana analiz akışından bağımsız; çalışan analizi iptal eder).
+   * İptal edilirse null döner.
+   */
+  async searchLines(
+    ctx: AnalysisContext,
+    lim: { movetimeMs: number; maxNodes?: number; multipv: number },
+  ): Promise<EngineInfo[] | null> {
+    const id = ++this.seq;
+    const alive = () => id === this.seq;
+    if (this.backendDead) await this.fallbackToBuiltin();
+    if (!alive()) return null;
+    const best = new Map<number, EngineInfo>();
+    const r = await this.backend.search(
+      { id, fen: ctx.fen, startFen: ctx.startFen, moves: ctx.moves, depth: 60, movetimeMs: lim.movetimeMs, maxNodes: lim.maxNodes, multipv: lim.multipv },
+      (info) => {
+        if (!alive()) return;
+        const prev = best.get(info.multipv);
+        if (!prev || info.depth >= prev.depth) best.set(info.multipv, info);
+      },
+    );
+    if (r.cancelled || !alive()) return null;
+    const lines = this.finalLines(best, r.bestmove);
+    if (!lines.length && r.bestmove) return [{ id, depth: 0, multipv: 1, score: { cp: 0 }, pv: [r.bestmove], nodes: 0, nps: 0, timeMs: 0 }];
+    return lines;
+  }
+
   /** Her hat için en derin bilgi; ana hat, motorun bildirdiği en iyi hamleyle tutarlı olmalıdır. */
   private finalLines(best: Map<number, EngineInfo>, bestmove: string | null): EngineInfo[] {
     const lines = [...best.values()].sort((a, b) => a.multipv - b.multipv);
