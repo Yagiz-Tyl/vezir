@@ -1,0 +1,122 @@
+# Devir notu (6 Aralık 2026)
+
+Bu dosya, Vezir'i eski Claude projesinden (bilgisayara bağlanamayan, yükseltilmiş proje) **Mac'teki Claude masaüstü uygulamasında açılan yeni projeye** taşımak için yazıldı. Yeni projedeki Claude: önce bunu baştan sona oku, sonra `notlar/` klasörüne bak. Eski uzun sohbetleri yeniden okumaya gerek yok.
+
+## 0. Kullanıcı ve çalışma şekli
+
+- Kullanıcı Yağız. **Gündelik Türkçe** konuş, kısa ve net. Teknik ayrıntıyı ancak sorarsa aç.
+- **Doğrudan `main`'e commit/push etmek yerleşik pratik**, sorun yok. Büyük ya da riskli değişikliklerde PR da açılabilir (aşağıda açık iki PR var).
+- **Blog sitesinde (docs/) ve yazılarda projenin Claude ile yapıldığı yazmayacak.** (5 Aralık'ta kaldırıldı.)
+- Motor kuralı: **her değişiklik maçla ölçülür**, ölçülemeyen değişiklik motora girmez. Son karar SPRT ile.
+- Kullanıcı hızlı ilerlemek, uygulamayı yayınlayıp para kazanmak ya da en azından GitHub'da CV için göstermek istiyor.
+- Uygulama Claude'a / herhangi bir AI servisine **bağımlı olmamalı**: hamleyi cihazdaki motor seçer, koç yalnız açıklar, hamleyi asla değiştirmez. AI koç ileride ücretli (Pro) olabilir.
+- İsim: şimdilik **Vezir**. Satışa başlanınca **Hamlebaz** adına geçiş ve alan adı düşünülüyor (aklında tut).
+- Motor C'de; kullanıcı aslında Rust istemişti (ortamda Rust hedefleri indirilemedi). İleride Rust'a geçiş aklında tutulacak.
+- Kullanıcının bilgisayarları:
+  - **Windows 10 masaüstü (i5 11. nesil):** Lichess botu, gece testleri ve veri üretimi burada çalışır, geceleri açık kalabilir.
+  - **Mac (Apple M3):** yerel motor maçları (Cute Chess / BanksiaGUI) için. Yeni proje bu Mac'e bağlanacak.
+- Eski projede hesabın "güvenilir cihaz" koruması yüzünden bilgisayara bağlanılamıyordu; taşınmanın sebebi bu.
+
+## 1. Hatırlanması istenen işler (Pazar, 6 Aralık 2026)
+
+Kullanıcı bunları özellikle hatırlatmamı istedi:
+
+1. **Çoklu dil (i18n) bitirilecek:** tr/en/de/fr hazır, kalan diller yapılacak.
+2. **Günlük bulmaca** özelliği.
+3. **Bota karşı oyun + ipucu düğmesi:** mantıklı bir hamle önerip *neden* iyi olduğunu açıklayan.
+4. **Uygulamada süre modları** (ör. 3+2, 1+0 bullet). Hızlı modlarda motor daha hızlı cevap vermeli: sabit düşünme süresi yerine süreye duyarlı hamle bütçesi.
+5. **Süre kontrolüne göre bot ayarı:** Lichess'te gerçek maçlar 3+2'de kalsın; bullet 1+0 ve diğer modlar Mac'te Cute Chess/Banksia ile test edilip ayarlansın. Bot şu an yalnız 3+2 davet ediyor (`BOT_AUTO_MINUTES` / `BOT_AUTO_INC`).
+
+Kullanıcı döndüğünde ilk iş: yeni `bot-gunluk.txt` ve süre yönetimi (TM) maç sonucu var mı diye sor, sonra yukarıdaki Pazar işlerine geç.
+
+## 2. Açık işler (şu anki durum)
+
+| İş | Durum | Ne yapılacak |
+|---|---|---|
+| **PR #2** (`claude/project-thread-nc4vxb`): oyun sonu mesajı, aynı anda iki oyun, tablo beraberliğinde pasif oyun | Açık, birleştirilmeyi bekliyor | Kullanıcı onaylarsa `main`'e birleştir. Paket bu daldan 6 Ara 09:48 UTC'de derlendi (bkz. §5). |
+| **PR #1** (`claude/project-thread-khl20u`): blog sitesi `docs/` + ilk yazı (TR + EN) | Açık | Birleştirince GitHub Pages: Settings → Pages → `main` / `/docs` → https://yagiz-tyl.github.io/vezir/ |
+| **50 hamle / beraberliğe yakın oyun sonu ölçeklemesi** (`DRAWISH_SCALE`, `RULE50_SCALE`, search.h, varsayılan KAPALI) | Eski projenin bulutunda test edildi: 700 oyunda ±0 Elo, üstünken kazanmaya çevirme iyileşmedi | Pakete girmedi. Kod git'te olmayabilir; gerekirse sıfırdan yazılır. Düşük öncelik. |
+| **TM eski vs yeni maçı** (Mac'te, UCI, 1+0.1, 500 tur) | Bekliyor | Yeni kazanırsa botta `BOT_TM` varsayılanını `new` yap (`bot/lichess-bot.ts`, `TIME_MODE`) ve paketi yeniden derle. |
+| **Mac UCI motoru** | GitHub Actions hazır | İndirme: https://github.com/Yagiz-Tyl/vezir/releases/download/mac-uci/Vezir-UCI-Mac.zip (her `cengine/**` push'unda otomatik güncellenir, `.github/workflows/mac-uci.yml`). Runner'da doğrulandı, kullanıcının Mac'inde henüz denenmedi. |
+| **BanksiaGUI / Cute Chess kurulumu (Mac)** | Yapılmadı | Yeni proje Mac'e bağlanınca: zip'i indir, `~/Desktop/Vezir-UCI`'ye aç, `xattr -dr com.apple.quarantine`, `chmod +x`, `printf 'uci\nisready\nquit\n' \| vezir-uci` ile "readyok" kontrol et. BanksiaGUI: https://banksiagui.com/download ("Apple Silicon" sürümü), `/Applications`'a aç, quarantine kaldır, motoru ekle. Sonra TM maçı. |
+| **Windows UCI .exe** (`vezir-uci-windows.zip`) | Kullanıcı çalıştığını teyit etmedi | Sor. |
+| **Son Windows paketi kuruldu mu?** | Teyit yok | Kurulum: zip'teki `Chess Bot` içeriğini mevcut `Masaüstü\vezir-windows\Chess Bot` klasörünün üstüne kopyala, botu yeniden başlat. |
+| **Net 3 (üçüncü NNUE ağı)** | Planlandı | §4'e bak. |
+| **Blog / maskot** | Kapaklar Canva'da hazır, indirilmedi | §6'ya bak. |
+
+## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
+
+1. **Süre yönetimi** (motor saatin yaklaşık yarısını kullanmadan bitiriyor; oyunları ~1:30 kala bitiriyor). Yumuşak/sert sınır kodu var (`48e3ec8`, `BOT_TM=new`), TM maçı bekleniyor.
+2. **Tam SEE budaması.**
+3. **Net 3** (oyun sonu / zugzwang verisi ağırlıklı, 30–50 M konum).
+4. **Futility budaması SPRT'si** (ileri futility bizde yok).
+5. Sonra: geçer piyon hamlelerinde LMR yok SPRT'si, 50 hamle değerlendirme ölçeklemesi SPRT'si, 512 gizli + SCReLU denemesi (WASM hızı kontrol edilmeli).
+6. CCRL'ye başvuru daha sonra, motor güçlenince. Kullanıcının önceliği: önce UCI / yerel maçlar.
+
+Fikirler (yapılmadı): botun WASM yerine yerel exe ile oynaması (yerel 2,27 M nps, WASM 1,5 M); Lichess bot takımlarına katılmak (jetonda `team:write` yok, web sitesinden katılınabilir: lichess-bots, lichess-bot-championships, darkonbot); bot için süre rotasyonu (2+1 / 3+2 / 10+5).
+
+Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme geçmişi (corr-history, −5,6 ± 9,1), geçmiş budaması, tekil uzatma, aspirasyon 15, LMR 1,75 / 2,25, güçlü NMP, aynalı (HM) ağ 4,3 M veriyle (−113), çoklu hamle ponder (hesapta tek hamleden kötü).
+
+## 4. Motor ve ölçüm sonuçları
+
+- Motor: C → WebAssembly (libc'siz, clang + wasm-ld) ve yerel (gcc). Kaynak `cengine/`. Perft birebir.
+- C/WASM motoru JS motoruna karşı **+253 ± 47**; NNUE el yapımına karşı **+115 ± 55** (150 ms gece testinde +105,7 ± 39,1 KABUL); Lazy SMP 2 iş parçacığı **+83**.
+- **Net 2** (`cengine/nets/cv-nnue-2.nnue`, 8,02 M konum) net 1'e karşı **SPRT KABUL +68 ± 29**, 317 oyun. Bot ve bulmaca testi net 2 kullanıyor.
+- Ağ mimarisi: (768×kova → 256) × 2 → CReLU → 1, int16 (QA 255, QB 64). **Eğitimde `SK=2.6` şart** (Texel K uyumu; hedef `sigmoid(2,6·puan/400)`, çıkarımda `NNUE_SCALE=154`). Ayrıntı: `notlar/kararlar-ve-durum.md`.
+- Eğitim: `gcc -O3 -march=native -ffast-math cengine/train.c -lpthread -lm -o train` → `SK=2.6 LR=0.003 ./train ag.nnue 30 0.75 veri*.bin`. Aday modül için masaüstündeki `motorlar/cv-nnue.mjs` WASM'ini kullan (`make-module.mjs desk.wasm ag.nnue aday.mjs`).
+- **Net 3 planı:** Windows'ta geceleri `Veri-Uret-Baslat.bat` ile veri üret (net 2 etiketli), hedef 30–50 M konum, oyun sonu / zugzwang ağırlıklı. Sonra eğitim → SPRT net 2'ye karşı. Mac M3 eğitim için de iyi bir yer.
+- **Bulmaca testi** (5000 Lichess bulmacası, 100 bin düğüm): net 2 **%93,5**, net 1 %92,6. Zayıf temalar: zugzwang %76, vezir oyun sonu ~%78, sessiz hamle ~%80, piyon oyun sonu ~%82. Mat ve çatal ~%97–100.
+- Rakiplerle karşılaştırma (eski sürüm, 30 Kas–1 Ara): eubos'a 1,5/11, likeawizard-bot'a 1/6; kayıplar = eşit açılıştan sonra orta oyunda yavaş kayma.
+- Lichess: 1 Ara gecesi Stockfish seviye 8'e karşı ilk iki galibiyet; blitz ≈2283.
+
+## 5. Lichess botu
+
+- Hesap **CLAUDE_BOT-1** (BOT hesabı). Windows masaüstünde, klasör `Masaüstü\vezir-windows\Chess Bot`. **Bot aynı anda yalnız bir bilgisayarda çalışmalı.**
+- Bağlantı OAuth PKCE, jeton `.lichess-token` dosyasında (git'te değil, asla commit etme; kapsamı yalnız `bot:play`).
+- Ayarlar: 1 oyun × 4 iş parçacığı, 512 MB hash, otomatik davet 3+2 puanlı, saatte 30 / günde 180 davet sınırı, ponder, oyun sonu tablosu (7 taş, Lichess tablebase), usta oyunlarından açılış, sohbet komutları (!help, !eval, !engine, !github), QuickEdit kapalı (konsola tıklayınca donmasın).
+- Günlük `bot-gunluk.txt` (tam günlük), `bot-gecmis.pgn` (başlangıçta son 30 oyun), `bot-oyunlar.jsonl` / `bot-oyunlar.pgn`.
+- Lichess sınırları: bota davet 25/dk ve 200/gün; botlar arası günde en çok 100 oyun (gelenler dahil).
+- **6 Aralık bulguları (PR #2):** Lichess botların link içeren sohbet mesajlarını sessizce siler (GG mesajı artık "GitHub: Yagiz-Tyl/vezir"); 30 sn cevapsız davet geri çekilmiyordu → iki oyun aynı anda başlıyordu (artık `/api/challenge/{id}/cancel`); tablo "beraberlik" deyince motorsuz ilk hamle oynanıyordu (artık motor seçiyor, yalnız kaybettiren hamleler dışlanıyor); tablo galibiyetinde dtm 50 hamle kuralını aşacaksa dtz.
+- 5 Aralık düzeltmeleri (main'de): tek hamlede mat önce oynanır, tablo mat bayrağı, tekrardan kaçınma (`d16103e`); aramada yetersiz materyal beraberlik (`0bdf0b4`).
+- Paket derleme: `tools/make-windows-package.sh` (esbuild gerekir). `baslat.ps1` modları: bot, gece, veri, bulmaca, topla (analiz toplama), analiz (kayıp analizi).
+- Teşhis için kullanıcıdan `bot-gunluk.txt` iste; günlükte bizim hamle, değerlendirme (dNN cp), TB/ponder kaynağı yazar, yeniden başlatmalarda "olarak bağlanıldı".
+
+## 6. Blog sitesi ve maskot
+
+- Site `docs/` içinde düz HTML/CSS (derleme yok), PR #1'de. TR ana sayfa `docs/index.html`, yazılar `docs/yazilar/`, İngilizce `docs/en/`. İznik paleti (kobalt #1d4fa3, turkuaz, mercan kırmızısı, altın #e0a63c), Playfair Display + Inter. Tofiks'in blogundan ilham, ama onun köpek maskotu ve görünümü kopyalanmayacak.
+- İlk yazı: "Satranç motoru nasıl yapılır?" / "How to build a chess engine". Sıradakiler: NNUE geçişi ve ölçek hatası; "tutmayan fikirler".
+- Maskot: Osmanlı veziri, kullanıcı **minyatür stilini** seçti. SVG maskot logo/favicon olarak kalıyor. Canva'da hazır kapaklar (kullanıcının indirip yüklemesi gerek): ilk yazı `MAHc3K0j0es`, NNUE yazısı `MAHc3GT6EtA`, "tutmayan fikirler" `MAHc3AjfaRQ`. Diğer taslaklar: sevimli vektör `MAHc3B-AmFw`, yarı mekanik `MAHc3Dtu-OE`.
+- **Sitede Claude adı geçmeyecek.**
+
+## 7. Rakip araştırması (özet)
+
+- **Tofiks** (likeawizard-bot): yalnız el yapımı değerlendirme, Texel ayarlı.
+- **Eubos**: ~2800 CCRL, büyük veriyle Bullet ile eğitilmiş küçük NNUE, futility budaması var.
+- **Radiance** (Zig, GPL): gücü NNUE'den geliyor ((768→512)×2→1 SCReLU, ~6 M kendi kendine oyun); araması bizimkinden basit. TM: sert sınır = min(0,95·kalan, kalan/30 + artış), saatini tam kullanıyor. Geçer piyon hamleleri LMR'de azaltılmıyor. 96. hamleden sonra TT kesmeleri kapalı (50 hamle körlüğüne karşı).
+- Ana fark: **eğitim verimiz az**. Net 3 ve daha büyük veri öncelikli.
+
+## 8. Uygulama (PWA)
+
+- React 19 + TypeScript PWA, esbuild ile paketlenir; ileride Capacitor ile mağaza paketi. Lisans GPL-3.0-or-later; Pro kolaylık ve ekstra özelliklerle satılacak.
+- Cihazda motor (C/WASM, WASM yoksa JS'e düşer) + kural tabanlı Türkçe koç; tamamen çevrimdışı.
+- Koç prompt'u: `notlar/koc-prompt.md`. İlk mimari tasarım (Flutter dönemi, artık güncel değil): `notlar/mimari-tasarim.md`.
+- Yol haritası: Faz 1 motor gücü → Faz 2 yayın hazırlığı (barındırma, HTTPS, `npm audit`, gizlilik politikası, telefon testleri, Capacitor/Android) → Faz 3 gelir (abonelik, mağaza satın alma, kendi LLM vekil sunucumuz) → Faz 4 Stockfish'i yeniden değerlendirme, bot için 7/24 sunucu.
+- Testler: `npm test` (birim), `npm run typecheck`, `npm run e2e`, `npm run bot:test` (sahte Lichess sunucusu testleri). Derleme: `npm run build`, bot: `npm run bot:build`.
+
+## 9. Git'te olmayan büyük dosyalar
+
+Eski projenin paylaşılan klasöründe duruyorlar, git'e girmiyorlar (`.gitignore`). Kullanıcı ne yapmalı:
+
+| Dosya | Boyut | Ne yap |
+|---|---|---|
+| `veri-202612012029-0..4.bin` (5 dosya) | ~950 MB toplam | Net 2'nin eğitim verisi (8 M konum). Zaten Windows'ta `veri/` klasöründe olmalı. Orada yoksa eski projeden indir ve sakla; net 3 eğitiminde yeni veriyle birleştirilecek. |
+| `bot/vezir-windows.zip` | 4,7 MB | En son Windows bot paketi (PR #2 dalından). Henüz kurulmadıysa indir ve kur. Kodu git'ten yeniden derlenebilir. |
+| `bot/vezir-uci-windows.zip` | 0,5 MB | Windows UCI motoru + Cute Chess rehberi. Git'ten yeniden derlenebilir; indirmek isteğe bağlı. |
+| `bot-oyunlar.pgn` | 0,46 MB | Botun oyunları; Windows'taki bot klasöründe de var. İsteğe bağlı. |
+| `.lichess-token` | — | Yalnız Windows bot klasöründe. Asla git'e ya da sohbete koyma. |
+
+## 10. Yeni ortam notları
+
+- Bulut oturumunda lichess.org'a erişim yoktu (proxy). Mac'e bağlı yeni projede bu değişebilir.
+- Windows .exe derlemek için `mingw-w64` gerekir; paket derlemek için esbuild.
+- Mac'te `tools/Mac-UCI-Derle.command` yerel derler (Xcode komut satırı araçları gerekir; kullanıcıda yoktu, o yüzden GitHub Actions eklendi).
