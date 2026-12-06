@@ -1,0 +1,54 @@
+# Mac (Apple Silicon) gece maçı paketi: Vezir + Lichess'te karşılaştığımız açık kaynak rakip motorlar + fastchess.
+# Sonuç: "gece-maci" sürümüne Gece-Maci-Mac.tar.gz olarak yüklenir (ayrıca derleme günlüğü ve deneme maçı özeti).
+name: Mac gece maçı paketi
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/gece-maci/**', '.github/workflows/gece-maci-mac.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+          cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Radiance kaynağı ve Zig sürümü
+        id: zigv
+        run: |
+          mkdir -p _work && git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/ppipelin/radiance _work/radiance || true
+          v=$(grep -Eo 'minimum_zig_version *= *"[^"]+"' _work/radiance/build.zig.zon 2>/dev/null | grep -Eo '[0-9][^"]*' || true)
+          echo "zig sürümü: ${v:-latest}"
+          echo "v=${v:-latest}" >> "$GITHUB_OUTPUT"
+      - uses: mlugg/setup-zig@v2
+        continue-on-error: true
+        with:
+          version: ${{ steps.zigv.outputs.v }}
+      - name: Motorları derle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/gece-maci/build-mac.sh
+      - name: Deneme maçı (her rakiple 2 kısa oyun)
+        run: |
+          cd Gece-Maci
+          TEST=1 CONC=3 ./baslat.sh 2>&1 | tail -40 | tee ../deneme-maci.txt
+          mv oyunlar/*.pgn ../deneme-maci.pgn 2>/dev/null || true
+          rm -rf oyunlar/*
+      - name: Paketle ve sürüme yükle
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar czf Gece-Maci-Mac.tar.gz Gece-Maci
+          ls -la Gece-Maci-Mac.tar.gz
+          cp Gece-Maci/derleme-gunlugu.txt derleme-gunlugu.txt || true
+          gh release view gece-maci >/dev/null 2>&1 || gh release create gece-maci --target "$GITHUB_SHA" --title "Mac gece maçı paketi" --notes "Vezir'e karşı gece maçı için Mac (Apple Silicon) paketi: rakip motorlar + fastchess. Kurulum OKU.txt'de."
+          for f in Gece-Maci-Mac.tar.gz derleme-gunlugu.txt deneme-maci.txt deneme-maci.pgn; do if [ -f "$f" ]; then gh release upload gece-maci "$f" --clobber; fi; done
