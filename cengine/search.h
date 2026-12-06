@@ -130,11 +130,51 @@ static inline int evaluate(Pos *p) {
   if (nnue_on) return nnue_eval_acc(p->acc.v, p->side);
   return hce_eval(p);
 }
+// Deneme (varsayılan kapalı). 6 Aralık kendi kendine maç, 60 ms/hamle, tam geçmiş, gerçek kurallar:
+//   DRAWISH_SCALE + RULE50_SCALE birlikte: 760 oyun, -9 ± 19 Elo, üstünken beraberlik artmış → kapalı.
+//   Yalnız RULE50_SCALE: 760 oyun, -4 ± 18 Elo (nötr); üstünken beraberlik %22 → %16.5 ama puana yansımadı → kapalı.
+//   Açmak için: EXTRA="-DRULE50_SCALE=1" cengine/build.sh ...  (daha uzun süreli maçta yeniden denenebilir)
+#ifndef DRAWISH_SCALE
+#define DRAWISH_SCALE 0
+#endif
+#ifndef RULE50_SCALE
+#define RULE50_SCALE 0
+#endif
+// Ağın bilmediği beraberliğe yakın oyun sonları: üstün tarafın değerlendirmesi kısılır (64 = olduğu gibi).
+// - Zıt renkli filler, başka taş yok: 1/2 (piyon farkı çoğu zaman yetmez)
+// - Üstün tarafın piyonu yok ve taş üstünlüğü en çok bir hafif taş kadar (KR-KN, KR-KB, KQ-KR+hafif...): 1/8
+// - Üstün tarafın piyonu yok, yalnız iki atı var: 0'a yakın
+static int drawish_scale(const Pos *p, int v) {
+  int strong = (v > 0) == (p->side == WHITE) ? WHITE : BLACK, weak = strong ^ 1;
+  static const int VAL[7] = { 0, 100, 320, 330, 500, 950, 0 };
+  int npm[2] = { 0, 0 };
+  for (int c = 0; c < 2; c++) for (int t = KNIGHT; t <= QUEEN; t++) npm[c] += VAL[t] * popcnt(p->bb[PC(t, c)]);
+  U64 sp_ = p->bb[PC(PAWN, strong)];
+  if (!sp_) {
+    if (npm[strong] - npm[weak] <= 350) return 8;
+    if (npm[strong] == 2 * VAL[KNIGHT] && popcnt(p->bb[PC(KNIGHT, strong)]) == 2 && !p->bb[PC(PAWN, weak)]) return 2;
+  }
+  const U64 DARK = 0xAA55AA55AA55AA55ULL;
+  U64 wb = p->bb[PC(BISHOP, WHITE)], bb_ = p->bb[PC(BISHOP, BLACK)];
+  if (npm[WHITE] == VAL[BISHOP] && npm[BLACK] == VAL[BISHOP] && popcnt(wb) == 1 && popcnt(bb_) == 1 && !(wb & DARK) != !(bb_ & DARK)) return 32;
+  return 64;
+}
 static inline int eval_cached(Pos *p) {
   int i = (int)(p->key & 0xffff);
-  if (ec_key[i] == p->key) return ec_val[i];
-  int v = evaluate(p);
-  ec_key[i] = p->key; ec_val[i] = (i16)v;
+  int v;
+  if (ec_key[i] == p->key) v = ec_val[i];
+  else {
+    v = evaluate(p);
+#if DRAWISH_SCALE
+    if (v) v = v * drawish_scale(p, v) / 64;
+#endif
+    ec_key[i] = p->key; ec_val[i] = (i16)v;
+  }
+#if RULE50_SCALE
+  // 50 hamle kuralı yaklaştıkça değerlendirme sıfıra doğru çekilir: kazançlı konumda boş dolaşmak yerine
+  // piyon sürmeyi / taş almayı (sayacı sıfırlayan hamleleri) tercih etsin.
+  if (p->half > 8) v = v * (220 - p->half) / 212;
+#endif
   return v;
 }
 

@@ -157,9 +157,9 @@ export function thinkTime(remainingMs: number, incMs: number, ply: number, overh
 /**
  * Süre planı. "old": tek sınır (thinkTime, arama tam o anda kesilir). "new": yumuşak + sert sınır; yumuşak sınır
  * geçince yeni iterasyona başlanmaz, sert sınır yalnız uzayan son iterasyonu keser (daha çok süre, daha az yarım iterasyon).
- * BOT_TM ile seçilir (varsayılan old; Cute Chess eski/yeni testi geçince new yapılacak).
+ * BOT_TM ile seçilir (varsayılan new: 6 Ara 2026 UCI maçı 1+0.1, 140 oyun, +159 ± 49 Elo, SPRT KABUL; BOT_TM=old eskisi).
  */
-export const TIME_MODE = process.env.BOT_TM === 'new' ? 'new' : 'old';
+export const TIME_MODE = process.env.BOT_TM === 'old' ? 'old' : 'new';
 export function timePlan(remainingMs: number, incMs: number, ply: number, overheadMs = 300, mode = TIME_MODE): { soft: number; hard: number } {
   if (mode !== 'new') return { soft: 0, hard: thinkTime(remainingMs, incMs, ply, overheadMs) };
   const movesLeft = Math.max(20, 35 - Math.floor(ply / 5));
@@ -197,8 +197,14 @@ export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : (hasNet() ? 
 // ------------------------------------------------------------------ Sohbet komutları
 // Rakip ya da izleyiciler oyun sohbetine "!komut" yazınca bot kısa bir cevap verir; başka hiçbir zaman yazmaz (selam hariç).
 export const REPO_URL = 'https://github.com/Yagiz-Tyl/vezir';
-/** Oyun sonu mesajı (Lichess sohbeti en çok 140 karakter). */
-export const GOODBYE = 'GG, thanks for the game! Vezir is a brand-new engine made in Turkey. Team & tournament invites welcome! github.com/Yagiz-Tyl/vezir';
+// Lichess, BOT hesaplarının link içeren sohbet satırlarını sessizce atar (lila ChatApi: `if user.isBot then !hasLinks`).
+// API yine 200 döner, mesaj görünmez. Bu yüzden sohbette link yerine "GitHub: kullanıcı/depo" yazılır.
+export const REPO_TEXT = 'GitHub: Yagiz-Tyl/vezir';
+/** lila RawHtml.urlPattern ile aynı: http(s):// ya da .com/.org/.edu biten alan adı link sayılır. */
+const LILA_URL = /\b[a-z](?:ttp(?<=http)s?:\/\/\w|(?<![/@.-].)(?:\w{1,15}\.){1,3}(?:com|org|edu)(?![\w~$&*+=#@%]))/i;
+export const hasLichessLink = (text: string): boolean => LILA_URL.test(text);
+/** Oyun sonu mesajı (Lichess sohbeti en çok 140 karakter, link olmamalı). */
+export const GOODBYE = 'GG, thanks for the game! Vezir is a brand-new engine made in Turkey. Team & tournament invites welcome! ' + REPO_TEXT;
 export interface ChatCtx { engine: string; version: string; evalCp?: number | string; depth?: number; source?: string }
 /** "!komut" için cevap metni (bilinmeyen komut ya da komut değilse null). Dışa açık: testler için. */
 export function chatReply(text: string, ctx: ChatCtx): string | null {
@@ -215,8 +221,8 @@ export function chatReply(text: string, ctx: ChatCtx): string | null {
     return `Eval (from my side): ${txt}${ctx.depth ? `, depth ${ctx.depth}` : ''}.`;
   }
   if (cmd === 'engine' || cmd === 'motor' || cmd === 'info' || cmd === 'name')
-    return `${ctx.version}. Own engine written from scratch in C/WebAssembly (${ctx.engine}), made in Turkey. ${REPO_URL}`;
-  if (cmd === 'github' || cmd === 'source' || cmd === 'kod') return `Source code (GPL-3.0): ${REPO_URL}`;
+    return `${ctx.version}. Own engine written from scratch in C/WebAssembly (${ctx.engine}), made in Turkey. ${REPO_TEXT}`;
+  if (cmd === 'github' || cmd === 'source' || cmd === 'kod') return `Source code (GPL-3.0): ${REPO_TEXT}`;
   return null;
 }
 
@@ -371,7 +377,11 @@ async function playGame(gameId: string): Promise<void> {
       const result = st.winner ? (st.winner === (myColor === 0 ? 'white' : 'black') ? 'galibiyet' : 'mağlubiyet') : 'beraberlik';
       stopPonder();
       log(`oyun ${gameId} bitti: ${st.status} → ${result}${ponderTries ? ` (ponder isabeti şimdiye dek ${ponderHits}/${ponderTries})` : ''}`);
-      if (st.status !== 'aborted' && st.status !== 'noStart') void api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: GOODBYE }).catch(() => {});
+      if (st.status !== 'aborted' && st.status !== 'noStart') {
+        void api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: GOODBYE })
+          .then((r) => { if (!r.ok) log(`oyun ${gameId}: oyun sonu mesajı gönderilemedi (HTTP ${r.status})`); })
+          .catch((e) => log(`oyun ${gameId}: oyun sonu mesajı gönderilemedi: ${(e as Error).message}`));
+      }
       try { appendFileSync(LOG_FILE, JSON.stringify({ gameId, at: new Date().toISOString(), color: myColor === 0 ? 'white' : 'black', ...names, status: st.status, winner: st.winner ?? null, result }) + '\n'); } catch { /* yok say */ }
       void (async () => {
         await sleep(3000); // Lichess oyunu kaydetsin
@@ -446,25 +456,32 @@ async function playGame(gameId: string): Promise<void> {
       ? await explorerMove(moves, myColor === 0, seededRandom(seed + moves.length * 7919), TOKEN, Math.min(1500, remaining / 30), log)
       : null;
     const bp = fromPonder || tb || ex ? null : startFen === START_FEN ? book.pick(pos, seed) : null;
-    if (tb && legalNow.includes(tb.uci)) {
+    // Tablo "beraberlik" diyorsa hamleyi tablodan körü körüne almak yerine motor, kaybettiren hamleler dışlanarak
+    // arar: rakibin hata yapma şansı en yüksek hamleyi seçer, tekrardan kaçınır, süre baskısında contempt'i kullanır.
+    // (2026-12-05 id4TBrbY: +2 üstünken tablo konumuna girince listedeki ilk beraberlik hamlesi oynanıp berabere kalındı.)
+    const tbDraw = !!tb && !mateNow && tb.outcome === 'beraberlik';
+    const tbLosing = tbDraw ? (tb!.losing ?? []).filter((u) => legalNow.includes(u)) : [];
+    if (tb && !tbDraw && legalNow.includes(tb.uci)) {
       uci = tb.uci;
       info = mateNow ? 'tek hamlede mat' : `oyun sonu tablosu: ${tb.outcome}${tb.detail ? ', ' + tb.detail : ''}`;
     } else if (ex && legalNow.includes(ex)) {
       uci = ex;
       info = 'usta oyunları';
-    } else if (fromPonder) {
+    } else if (fromPonder && fromPonder.bestmove && !tbLosing.includes(fromPonder.bestmove)) {
       searched = fromPonder;
       uci = fromPonder.bestmove;
-      info = `ponder isabeti, d${fromPonder.depth} ${fromPonder.cp}, ek ${Date.now() - turnStart}ms`;
+      info = `ponder isabeti, d${fromPonder.depth} ${fromPonder.cp}, ek ${Date.now() - turnStart}ms${tbDraw ? ', tablo: beraberlik' : ''}`;
     } else if (bp) { uci = bp.uci; info = 'kitap'; }
     else {
       const plan = timePlan(remaining, inc, moves.length, overhead);
       const ms = plan.hard;
-      const out = await engine.search({ fen: startFen, moves, ms, soft: plan.soft, contempt });
+      const exclude = tbLosing.length && tbLosing.length < legalNow.length ? tbLosing : undefined;
+      const out = await engine.search({ fen: startFen, moves, ms, soft: plan.soft, contempt, ...(exclude ? { exclude } : {}) });
       if (out.error) log(`oyun ${gameId}: motor hatası: ${out.error}`);
       searched = out;
       uci = out.bestmove;
-      info = `d${out.depth} ${out.cp} ${plan.soft ? `${plan.soft}/` : ''}${ms}ms`;
+      info = `d${out.depth} ${out.cp} ${plan.soft ? `${plan.soft}/` : ''}${ms}ms${tbDraw ? ', tablo: beraberlik' : ''}`;
+      if (tbDraw && (!uci || tbLosing.includes(uci))) { uci = tb!.uci; searched = null; info = `oyun sonu tablosu: beraberlik${tb!.detail ? ', ' + tb!.detail : ''}`; }
     }
     lastEval = searched ? { cp: searched.cp, depth: searched.depth } : { source: mateNow && uci === mateNow ? 'a mate in one' : tb && uci === tb.uci ? 'the endgame tablebase' : ex && uci === ex ? 'the masters opening explorer' : 'my opening book' };
     if (!uci) return;
@@ -525,10 +542,25 @@ async function playGame(gameId: string): Promise<void> {
 }
 
 // ------------------------------------------------------------------ Meydan okumalar
+// Kabul edilmiş ama gameStart'ı henüz gelmemiş davetler: yer ayrılmış sayılır (yoksa bu arada ikinci bir oyun başlar).
+const acceptedAt = new Map<string, number>();
+const ACCEPT_HOLD_MS = 20_000;
+/** Dolu yer sayısı: süren oyunlar + kabul edilip başlamayı bekleyen davetler. */
+function slotsUsed(now = Date.now()): number {
+  for (const [id, at] of acceptedAt) if (now - at > ACCEPT_HOLD_MS) acceptedAt.delete(id);
+  return active.size + acceptedAt.size;
+}
+/** Gönderdiğimiz daveti Lichess'te de geri çek (yalnız unutmak yetmez: karşı bot sonradan kabul edip ikinci oyunu başlatır). */
+function cancelPending(why: string): void {
+  if (!pending) return;
+  const p = pending; pending = null;
+  if (p.id) void api('POST', `/api/challenge/${encodeURIComponent(p.id)}/cancel`, undefined, { essential: false }).catch(() => {});
+  log(`${p.target} daveti geri çekildi (${why})`);
+}
 function declineReason(c: Record<string, any>): string | null {
   if (c.variant?.key !== 'standard') return 'standard';
   if (!SPEEDS.has(c.speed)) return c.speed === 'correspondence' ? 'timeControl' : 'tooFast';
-  if (active.size >= MAX_GAMES) return 'later';
+  if (slotsUsed() >= MAX_GAMES) return 'later';
   return null;
 }
 
@@ -541,8 +573,12 @@ async function onEvent(e: Record<string, any>): Promise<void> {
       log(`meydan okuma ${c.id} (${c.challenger?.name}, ${c.speed}) reddedildi: ${reason}`);
       await api('POST', `/api/challenge/${c.id}/decline`, { reason });
     } else {
+      // Gelen davet önceliklidir: bekleyen kendi davetimiz varsa geri çekilir (iki oyun aynı anda başlamasın)
+      if (pending && slotsUsed() + 1 >= MAX_GAMES) cancelPending('gelen davet kabul edildi');
+      acceptedAt.set(c.id, Date.now());
       log(`meydan okuma ${c.id} (${c.challenger?.name}, ${c.speed}, ${c.rated ? 'puanlı' : 'puansız'}) kabul edildi`);
-      await api('POST', `/api/challenge/${c.id}/accept`);
+      const r = await api('POST', `/api/challenge/${c.id}/accept`);
+      if (!r.ok) acceptedAt.delete(c.id);
     }
   } else if (e.type === 'challengeDeclined' || e.type === 'challengeCanceled') {
     const c = e.challenge;
@@ -552,9 +588,14 @@ async function onEvent(e: Record<string, any>): Promise<void> {
       pending = null;
     }
   } else if (e.type === 'gameStart') {
-    pending = null;
     const id = e.game?.gameId ?? e.game?.id;
-    if (id && !active.has(id)) { log(`oyun başladı: ${id}`); void playGame(id); }
+    // Lichess'te davetin kimliği oyunun kimliği olur
+    if (pending && (!id || id === pending.id || e.game?.opponent?.id === pending.target)) pending = null;
+    if (id) acceptedAt.delete(id);
+    if (id && !active.has(id)) {
+      if (active.size >= MAX_GAMES) log(`uyarı: zaten ${active.size} oyun sürerken ${id} başladı (eşzamanlı oyun sınırı ${MAX_GAMES})`);
+      log(`oyun başladı: ${id}`); void playGame(id);
+    }
   }
 }
 
@@ -565,6 +606,8 @@ const AUTO = flag('auto');
 const AUTO_MIN = Number(process.env.BOT_AUTO_MINUTES ?? 3);
 const AUTO_INC = Number(process.env.BOT_AUTO_INC ?? 2);
 const AUTO_GAP_MS = Number(process.env.BOT_AUTO_GAP_MS ?? 60_000);
+// Gönderilen davete bu süre içinde cevap gelmezse davet Lichess'te geri çekilir
+const PENDING_MS = Number(process.env.BOT_PENDING_MS ?? 30_000);
 let myRating = 1500;
 let ratingWindow = 250;
 let pending: { id: string; target: string; at: number } | null = null;
@@ -609,9 +652,9 @@ async function autoTick(): Promise<void> {
 async function autoTickInner(): Promise<void> {
   const now = Date.now();
   if (now < autoPausedUntil || now < pausedUntil) return;
-  if (active.size >= MAX_GAMES) return;
-  if (pending && now - pending.at < 30_000) return;
-  if (pending) { declinedAt.set(pending.target, now); pending = null; } // cevapsız kaldı
+  if (slotsUsed(now) >= MAX_GAMES) { if (pending) cancelPending('yer doldu'); return; }
+  if (pending && now - pending.at < PENDING_MS) return;
+  if (pending) { declinedAt.set(pending.target, now); cancelPending(`${Math.round(PENDING_MS / 1000)} sn cevap gelmedi`); } // cevapsız kaldı
   if (now - lastChallengeAt < AUTO_GAP_MS) return;
   const budget = inviteBudget(sentInvites, now);
   if (!budget.ok) {

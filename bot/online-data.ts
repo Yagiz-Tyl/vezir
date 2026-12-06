@@ -35,7 +35,11 @@ export function tbEligible(fen: string): boolean {
 const PREF = ['loss', 'maybe-loss', 'blessed-loss', 'draw', 'cursed-win', 'maybe-win', 'win', 'unknown'];
 
 export interface TbMove { uci: string; category: string; dtz: number | null; dtm: number | null; checkmate?: boolean }
-export interface TbPick { uci: string; outcome: 'kazanç' | 'beraberlik' | 'kayıp' | 'belirsiz'; detail: string }
+export interface TbPick {
+  uci: string; outcome: 'kazanç' | 'beraberlik' | 'kayıp' | 'belirsiz'; detail: string;
+  /** Beraberliği bozup kaybettiren hamleler (beraberlikte motor bunları dışlayarak arar). */
+  losing?: string[];
+}
 
 /**
  * Tablo cevabından en iyi hamle: kazançta en hızlı ilerleyen, kayıpta en uzun direnen, beraberlikte motorun tercihi.
@@ -43,10 +47,11 @@ export interface TbPick { uci: string; outcome: 'kazanç' | 'beraberlik' | 'kay�
  * Not: Lichess mat eden hamlenin dtm'sini boş (null) döndürebiliyor; bu yüzden önce `checkmate` bayrağına bakılır.
  * (2026-12-05 simpleEval maçı: mat 1 hamledeyken bot hep "mat 2" hamlesini seçip üçlü tekrarla berabere kaldı.)
  */
-export function pickTbMove(moves: TbMove[], engineChoice?: string | null, avoid: string[] = []): TbPick | null {
+export function pickTbMove(moves: TbMove[], engineChoice?: string | null, avoid: string[] = [], halfmove = 0): TbPick | null {
   if (!moves?.length) return null;
   const mate = moves.find((m) => m.checkmate);
   if (mate) return { uci: mate.uci, outcome: 'kazanç', detail: 'mat' };
+  const losing = moves.filter((m) => m.category === 'win' || m.category === 'maybe-win').map((m) => m.uci);
   const rank = (m: TbMove) => { const i = PREF.indexOf(m.category); return i < 0 ? PREF.length : i; };
   const bestRank = Math.min(...moves.map(rank));
   const all = moves.filter((m) => rank(m) === bestRank);
@@ -56,8 +61,13 @@ export function pickTbMove(moves: TbMove[], engineChoice?: string | null, avoid:
   const abs = (x: number | null) => (x == null ? 1e9 : Math.abs(x));
   let pick: TbMove;
   if (cat === 'loss' || cat === 'maybe-loss') {
-    // Kazanç: önce mat mesafesi (varsa), sonra 50 hamle sayacını sıfırlayan en kısa yol
-    pick = [...group].sort((a, b) => abs(a.dtm) - abs(b.dtm) || abs(a.dtz) - abs(b.dtz))[0];
+    // Kazanç: mat mesafesi (dtm) 50 hamle kuralını bilmez. Mat sayaç dolmadan kesin geliyorsa en kısa mat;
+    // değilse (ya da dtm yoksa) sayacı sıfırlayan en kısa yol (dtz), yoksa kazanç 50 hamleden berabere biter.
+    const byDtm = (a: TbMove, b: TbMove) => abs(a.dtm) - abs(b.dtm) || abs(a.dtz) - abs(b.dtz);
+    const byDtz = (a: TbMove, b: TbMove) => abs(a.dtz) - abs(b.dtz) || abs(a.dtm) - abs(b.dtm);
+    const fastest = [...group].sort(byDtm)[0];
+    const mateInTime = fastest.dtm != null && halfmove + Math.abs(fastest.dtm) < 96;
+    pick = mateInTime ? fastest : [...group].sort(byDtz)[0];
   } else if (cat === 'draw' || cat === 'blessed-loss' || cat === 'cursed-win') {
     pick = group.find((m) => m.uci === engineChoice) ?? group[0];
   } else {
@@ -66,7 +76,7 @@ export function pickTbMove(moves: TbMove[], engineChoice?: string | null, avoid:
   }
   const outcome = cat === 'loss' || cat === 'maybe-loss' ? 'kazanç' : cat === 'win' || cat === 'maybe-win' ? 'kayıp' : cat === 'unknown' ? 'belirsiz' : 'beraberlik';
   const detail = pick.dtm != null ? `mat ${Math.abs(pick.dtm)} yarım hamlede` : pick.dtz != null ? `dtz ${Math.abs(pick.dtz)}` : '';
-  return { uci: pick.uci, outcome, detail };
+  return { uci: pick.uci, outcome, detail, ...(outcome === 'beraberlik' ? { losing } : {}) };
 }
 
 /** Oyun sonu tablosundan hamle (≤7 taş). Erişilemezse null. */
@@ -76,7 +86,7 @@ export async function tablebaseMove(fen: string, timeoutMs = 1500, engineChoice?
     const { status, json } = await getJson(`${TB_URL}/standard?fen=${encodeURIComponent(fen)}`, timeoutMs);
     if (status === 429) { pause('tb', 60_000); return null; }
     if (!json) return null;
-    return pickTbMove(json.moves ?? [], engineChoice, avoid);
+    return pickTbMove(json.moves ?? [], engineChoice, avoid, Number(fen.split(' ')[4]) || 0);
   } catch { return null; }
 }
 
