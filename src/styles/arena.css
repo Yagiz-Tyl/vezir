@@ -164,6 +164,16 @@ select:focus-visible {
   gap: 10px;
 }
 
+/* Tahta düzenlerken telefonda tahta ve taş paleti aynı ekrana sığsın: oyuncu şeritleri gizlenir, tahta küçülür */
+@media (max-width: 879px) {
+  .app.editing {
+    --board: min(calc(100vw - 2 * var(--pad)), max(240px, calc(100dvh - 420px)));
+  }
+  .app.editing .board-box > .pstrip {
+    display: none;
+  }
+}
+
 /* Analiz ekranı: tahtanın solunda dikey değerlendirme çubuğu */
 .board-row {
   display: grid;
@@ -428,7 +438,8 @@ select:focus-visible {
 
 .strip-wrap {
   position: relative;
-  z-index: 3;
+  /* konuşma balonu sonuç perdesinin (9) üstünde kalsın: botun son sözü okunur */
+  z-index: 12;
 }
 .pstrip {
   display: flex;

@@ -1,4 +1,4 @@
-// Uçtan uca: mod seçici, bota karşı oyun (saat, bot cevabı, ipucu, teslim), günlük bulmaca (doğru/yanlış, seri).
+// Uçtan uca: açılış ekranı, bot seçimi ve oyun (saat, bot cevabı, ipucu, teslim), günlük bulmaca, temalar.
 // Çalıştırma: npm run build && npm run e2e:modes   (SHOTS=klasör ile ekran görüntüsü dizini)
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -42,8 +42,7 @@ async function run(label: string, viewport: { width: number; height: number }, t
   page.on('console', (m: any) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e: any) => errors.push(String(e)));
   await page.goto(base, { waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-testid=board]');
-
+  await page.waitForSelector('[data-testid=screen-home]');
   const sqXY = async (name: string, flipped = false) => {
     const b = await page.locator(S + '[data-testid=board]').boundingBox();
     const file = name.charCodeAt(0) - 97;
@@ -59,29 +58,37 @@ async function run(label: string, viewport: { width: number; height: number }, t
   };
   const pieceAt = (sq: string) => page.locator(S + `.piece:not(.ghost)[data-sq=${sq}]`).getAttribute('data-piece', { timeout: 500 }).catch(() => null);
   const count = () => page.locator(S + '.piece:not(.ghost)').count();
+  const yourTurn = () => page.waitForFunction(() => !!document.querySelector('.screen:not([hidden]) .your-turn'), null, { timeout: 20000 });
 
-  check('mod seçici görünür (3 mod)', (await page.locator(S + '.modebar button').count()) === 3);
+  // ---------------- Açılış ekranı ----------------
+  check('açılışta mod seçim ekranı (bot, bulmaca, analiz, hazine)', (await page.locator('[data-testid=home-play-btn]').count()) === 1 && (await page.locator('[data-testid=home-puzzle]').count()) === 1 && (await page.locator('[data-testid=home-analysis]').count()) === 1 && (await page.locator('[data-testid=home-treasury]').count()) === 1);
+  check('15 bot portresi listelenir', (await page.locator('[data-testid^=home-bot-]').count()) === 15);
+  await page.screenshot({ path: `${SHOTS}/${label}-0-acilis.png` });
 
   // ---------------- Bota karşı ----------------
-  await page.locator(S + '[data-testid=mode-bot]').click();
-  await page.waitForSelector('[data-testid=bot-setup]');
+  await page.locator('[data-testid=home-play-btn]').click();
+  await page.waitForSelector(S + '[data-testid=bot-setup]');
+  check('bot seçim ekranında 15 bot', (await page.locator(S + '.roster-grid [data-testid^=bot-]').count()) === 15);
+  await page.locator(S + '[data-testid=bot-acemi]').click();
+  check('seçilen botun adı görünür', (await page.locator(S + '[data-testid=bot-name]').innerText()).length > 1);
   await page.locator(S + '[data-testid=color-w]').click();
-  await page.locator(S + '[data-testid=level-kolay]').click();
+  check('süre modları: 10 ve üzeri seçenek', (await page.locator(S + '[data-testid^=tc-]').count()) >= 10);
   await page.locator(S + '[data-testid="tc-1+0"]').click();
-  await page.screenshot({ path: `${SHOTS}/${label}-bot-1-kurulum.png` });
   await page.waitForFunction(() => !(document.querySelector('.screen:not([hidden]) [data-testid=bot-start]') as HTMLButtonElement)?.disabled, null, { timeout: 15000 });
+  await page.screenshot({ path: `${SHOTS}/${label}-bot-0-secim.png` });
   await page.locator(S + '[data-testid=bot-start]').click();
   await page.waitForSelector('[data-testid=clock-you]');
   check('saatler 1:00 ile başlar', (await page.locator(S + '[data-testid=clock-you]').innerText()) === '1:00' && (await page.locator(S + '[data-testid=clock-bot]').innerText()) === '1:00');
   check('süreli oyunda geri al kapalı', await page.locator(S + '[data-testid=btn-takeback]').isDisabled());
+  check('bot oyun başında selam verir', (await page.locator(S + '[data-testid=bot-speech]').count()) === 1);
 
   await tap('e2');
   await tap('e4');
   await page.waitForTimeout(300);
   check('oyuncu e2-e4 oynar', (await pieceAt('e4')) === 'wP');
-  await page.waitForFunction(() => document.querySelectorAll('.screen:not([hidden]) .piece.b, .piece:not(.ghost)').length > 0 && document.querySelector('.screen:not([hidden]) [data-testid=bot-status] .eyebrow')?.textContent === 'Sıra sende', null, { timeout: 15000 });
-  const blackMoved = (await page.locator(S + '.piece:not(.ghost)[data-piece^=b]').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')))).some((s: string) => !/[78]$/.test(s));
-  check('bot cevap verir', blackMoved);
+  await page.waitForFunction(() => [...document.querySelectorAll('.screen:not([hidden]) .piece:not(.ghost)[data-piece^=b]')].some((e) => !/[78]$/.test(e.getAttribute('data-sq') ?? '')), null, { timeout: 15000 });
+  await yourTurn();
+  check('bot cevap verir, sıra göstergesi oyuncuda', true);
   const botClock = await page.locator(S + '[data-testid=clock-bot]').innerText();
   check('bot saati akmış (ya da hızlı oynamış)', /^0:5\d|^1:00$/.test(botClock), botClock);
   await page.waitForTimeout(1200);
@@ -98,18 +105,20 @@ async function run(label: string, viewport: { width: number; height: number }, t
   check('ipucu 2: hamle ve koç açıklaması', hintText.length > 20 && (await page.locator(S + '.arrow-best').count()) === 1, (await page.locator(S + '[data-testid=hint-san]').innerText()) + ' · ' + hintText.slice(0, 80));
   await page.screenshot({ path: `${SHOTS}/${label}-bot-2-ipucu.png` });
 
-  // Mod değiştirip dönünce oyun ve saat korunur (başka moddayken saat durur)
+  // Ana ekrana dönüp gelince oyun ve saat korunur (başka ekrandayken saat durur)
   const piecesBefore = await page.locator(S + '.piece:not(.ghost)').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')).sort().join(','));
   const clockBefore = await page.locator(S + '[data-testid=clock-you]').innerText();
-  await page.locator(S + '[data-testid=mode-puzzle]').click();
+  await page.locator(S + '[data-testid=btn-back]').click();
+  await page.waitForSelector('[data-testid=screen-home]');
   await page.waitForTimeout(2500);
-  await page.locator(S + '[data-testid=mode-bot]').click();
+  check('ana ekran süren oyunu gösterir', /Oyuna dön/.test(await page.locator('[data-testid=home-play-btn]').innerText()));
+  await page.locator('[data-testid=home-play-btn]').click();
   await page.waitForTimeout(150);
   const piecesAfter = await page.locator(S + '.piece:not(.ghost)').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')).sort().join(','));
   const clockAfter = await page.locator(S + '[data-testid=clock-you]').innerText();
-  check('mod değişince bot oyunu korunur', piecesBefore === piecesAfter && (await page.locator(S + '[data-testid=bot-status]').count()) === 1);
+  check('ekran değişince bot oyunu korunur', piecesBefore === piecesAfter && (await page.locator(S + '[data-testid=bot-status]').count()) === 1);
   const secs = (t: string) => { const [m, x] = t.split(':'); return Number(m) * 60 + Number(x); };
-  check('başka moddayken saat durur', secs(clockBefore) - secs(clockAfter) <= 1, `${clockBefore} → ${clockAfter}`);
+  check('başka ekrandayken saat durur', secs(clockBefore) - secs(clockAfter) <= 1, `${clockBefore} → ${clockAfter}`);
 
   // Teslim ol (iki basış)
   await page.locator(S + '[data-testid=btn-resign]').click();
@@ -119,19 +128,21 @@ async function run(label: string, viewport: { width: number; height: number }, t
   check('teslim sonrası sonuç: Kaybettin', (await page.locator(S + '[data-testid=bot-result] .end-title').innerText()) === 'Kaybettin');
   await page.screenshot({ path: `${SHOTS}/${label}-bot-3-sonuc.png` });
 
-  // Süresiz + siyah: bot ilk hamleyi yapar, geri al çalışır
-  await page.locator(S + '[data-testid=btn-new]').click();
+  // Süresiz + siyah, en güçlü bot: bot ilk hamleyi yapar, geri al çalışır
+  await page.locator(S + '[data-testid=bot-other]').click();
+  await page.waitForSelector(S + '[data-testid=bot-setup]');
+  await page.locator(S + '[data-testid=bot-sultan]').click();
   await page.locator(S + '[data-testid=color-b]').click();
-  await page.locator(S + '[data-testid=level-tam]').click();
   await page.locator(S + '[data-testid=tc-none]').click();
   await page.locator(S + '[data-testid=bot-start]').click();
-  await page.waitForFunction(() => document.querySelector('.screen:not([hidden]) [data-testid=bot-status] .eyebrow')?.textContent === 'Sıra sende', null, { timeout: 20000 });
-  check('siyahla oynarken tahta çevrilir ve saat gösterilmez', (await page.locator(S + '[data-testid=clock-you]').count()) === 0);
-  const whiteMoved = (await page.locator(S + '.piece:not(.ghost)[data-piece^=w]').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')))).some((s: string) => !/[12]$/.test(s));
-  check('bot beyazla ilk hamleyi yapar', whiteMoved);
+  await page.waitForFunction(() => [...document.querySelectorAll('.screen:not([hidden]) .piece:not(.ghost)[data-piece^=w]')].some((e) => !/[12]$/.test(e.getAttribute('data-sq') ?? '')), null, { timeout: 20000 });
+  await yourTurn();
+  check('süresiz oyunda saat gösterilmez', (await page.locator(S + '[data-testid=clock-you]').count()) === 0);
   await tap('g8', true);
   await tap('f6', true);
-  await page.waitForFunction(() => document.querySelector('.screen:not([hidden]) [data-testid=bot-status] .eyebrow')?.textContent === 'Sıra sende' && !!document.querySelector('.screen:not([hidden]) .piece[data-sq=f6]'), null, { timeout: 20000 });
+  await page.waitForFunction(() => !!document.querySelector('.screen:not([hidden]) .piece[data-sq=f6]'), null, { timeout: 5000 });
+  await page.waitForTimeout(300);
+  await yourTurn();
   check('takeback etkin (süresiz)', !(await page.locator(S + '[data-testid=btn-takeback]').isDisabled()));
   await page.locator(S + '[data-testid=btn-takeback]').click();
   await page.waitForTimeout(400);
@@ -142,13 +153,16 @@ async function run(label: string, viewport: { width: number; height: number }, t
   await page.locator(S + '[data-testid=btn-resign]').click();
   await page.locator(S + '[data-testid=btn-resign]').click();
   await page.locator(S + '[data-testid=bot-analyze]').click();
-  await page.waitForSelector('[data-testid=btn-undo]');
-  check('"Analizde aç" oyunu analiz ekranına taşır', !(await page.locator(S + '[data-testid=btn-undo]').isDisabled()) && (await page.locator(S + '[data-testid=mode-analysis]').getAttribute('aria-selected')) === 'true');
+  await page.waitForSelector(S + '[data-testid=btn-undo]');
+  check('"Analizde aç" oyunu analiz ekranına taşır', !(await page.locator(S + '[data-testid=btn-undo]').isDisabled()) && (await page.locator(S + '[data-testid=strip-white]').count()) === 1);
+  await page.locator(S + '[data-testid=btn-back]').click();
+  await page.waitForSelector('[data-testid=screen-home]');
 
   // ---------------- Bulmaca ----------------
-  await page.locator(S + '[data-testid=mode-puzzle]').click();
+  await page.locator('[data-testid=home-puzzle]').click();
+  await page.waitForSelector(S + '[data-testid=puzzle-head]');
   await page.locator(S + '[data-testid=plevel-kolay]').click();
-  await page.waitForFunction(() => (document.querySelector('.screen:not([hidden]) [data-testid=puzzle-msg]')?.textContent ?? '').includes('en iyi hamleyi bul'), null, { timeout: 10000 });
+  await page.waitForFunction(() => /hamleyi bul/.test(document.querySelector('.screen:not([hidden]) [data-testid=puzzle-msg]')?.textContent ?? ''), null, { timeout: 10000 });
   const list = puzzles.kolay;
   const p = list[dailyIndex(list.length, dayNumber(new Date()), 'kolay')];
   const flipped = p.fen.split(' ')[1] === 'b';
@@ -156,10 +170,9 @@ async function run(label: string, viewport: { width: number; height: number }, t
   await page.waitForFunction((n: number) => document.querySelectorAll('.screen:not([hidden]) .piece:not(.ghost)').length === n, want, { timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(300);
   check('günün kolay bulmacası açılır', (await count()) === want, p.id);
+  check('tema etiketi gösterilir', (await page.locator(S + '[data-testid=puzzle-head] .ptag').count()) >= 1);
   await page.screenshot({ path: `${SHOTS}/${label}-puz-1-gunluk.png` });
 
-  // Yanlış hamle: çözüm dışı ilk yasal hamleyi bulmak zor; ipucu taşını yanlış kareye oynatmayı dene
-  // Doğru çözüm
   for (let i = 0; i < p.moves.length; i += 2) {
     const u = p.moves[i];
     await tap(u.slice(0, 2), flipped);
@@ -167,30 +180,37 @@ async function run(label: string, viewport: { width: number; height: number }, t
     if (u.length > 4) await page.locator(S + `[data-testid=promo-${u[4]}]`).click();
     await page.waitForTimeout(i + 1 < p.moves.length ? 900 : 300);
   }
-  await page.waitForFunction(() => (document.querySelector('.screen:not([hidden]) [data-testid=puzzle-msg]')?.textContent ?? '').includes('çözüldü'), null, { timeout: 5000 }).catch(() => {});
+  await page.waitForSelector(S + '[data-testid=solved-badge]', { timeout: 5000 }).catch(() => {});
   const msg = await page.locator(S + '[data-testid=puzzle-msg]').innerText();
-  check('bulmaca çözülür', msg.includes('çözüldü'), msg);
-  check('seri 1 gün olur', (await page.locator(S + '[data-testid=streak]').innerText()).includes('1 günlük seri'));
+  check('bulmaca çözülür', (await page.locator(S + '[data-testid=solved-badge]').count()) === 1 && msg.includes('çözüldü'), msg);
+  check('seri 1 gün olur', (await page.locator(S + '[data-testid=streak]').innerText()).trim() === '1');
   await page.screenshot({ path: `${SHOTS}/${label}-puz-2-cozuldu.png` });
 
-  // Alıştırma: sıradaki, çözümü göster
+  // Alıştırma: sıradaki, ipucu, çözümü göster
   await page.locator(S + '[data-testid=puzzle-next]').click();
   await page.waitForTimeout(300);
-  check('alıştırma bulmacası açılır', (await page.locator(S + '[data-testid=puzzle-card] .eyebrow').textContent()).includes('Alıştırma'));
+  check('alıştırma bulmacası açılır', (await page.locator(S + '.appbar-sub').innerText()).includes('Alıştırma'));
   await page.locator(S + '[data-testid=btn-hint]').click();
   check('bulmaca ipucu taş seçer', (await page.locator(S + '.target-dot').count()) > 0);
   await page.locator(S + '[data-testid=btn-solution]').click();
   await page.waitForTimeout(800);
   check('çözüm gösterilir', (await page.locator(S + '[data-testid=puzzle-msg]').innerText()).includes('Çözüm gösterildi'));
-  await page.locator(S + '[data-testid=plevel-zor]').click();
-  await page.waitForTimeout(300);
-  check('zor seviyeye geçilir, seri korunur', (await page.locator(S + '[data-testid=puzzle-card] .eyebrow').textContent()).includes('Zor') && (await page.locator(S + '[data-testid=streak]').innerText()).includes('1 günlük'));
-  await page.screenshot({ path: `${SHOTS}/${label}-puz-3-zor.png` });
 
-  // Yenileme sonrası mod ve ilerleme korunur
+  // Temaya göre çalışma
+  await page.locator(S + '[data-testid=btn-themes]').click();
+  await page.waitForSelector('[data-testid=theme-grid]');
+  const themeBtns = page.locator('[data-testid=theme-grid] [data-testid^=theme-]:not([data-testid=theme-mixed])');
+  check('tema listesi dolu', (await themeBtns.count()) >= 4);
+  await page.screenshot({ path: `${SHOTS}/${label}-puz-3-temalar.png` });
+  const label0 = (await themeBtns.first().locator('.ptag').innerText()).trim();
+  await themeBtns.first().click();
+  await page.waitForTimeout(500);
+  check('seçilen temadan bulmaca gelir', (await page.locator(S + '.appbar-sub').innerText()).trim() === label0 && (await page.locator(S + '[data-testid=puzzle-head]').innerText()).includes(label0), label0);
+
+  // Yenileme: ana ekranla açılır, seri korunur
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-testid=puzzle-card]');
-  check('yenilemede mod ve seri korunur', (await page.locator(S + '[data-testid=streak]').innerText()).includes('1 günlük'));
+  await page.waitForSelector('[data-testid=screen-home]');
+  check('yenilemede ana ekran açılır, seri korunur', (await page.locator('[data-testid=home-streak]').innerText()).includes('1'));
 
   // Dil: İngilizce seçilince yeni ekranlar da İngilizce
   await page.evaluate(() => {
@@ -199,8 +219,8 @@ async function run(label: string, viewport: { width: number; height: number }, t
     localStorage.setItem(k, JSON.stringify({ ...v, lang: 'en' }));
   });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForSelector(S + '[data-testid=puzzle-card]');
-  check('İngilizce: mod seçici ve bulmaca metinleri çevrilir', (await page.locator(S + '[data-testid=mode-bot]').innerText()) === 'Play bot' && (await page.locator(S + '[data-testid=streak]').innerText()).includes('1 day streak'));
+  await page.waitForSelector('[data-testid=screen-home]');
+  check('İngilizce: ana ekran çevrilir', (await page.locator('[data-testid=home-play-btn]').innerText()).includes('Play a bot'));
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   check('yatay taşma yok', overflow <= 0, `x=${overflow}`);

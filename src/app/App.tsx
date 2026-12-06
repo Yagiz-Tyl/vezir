@@ -507,7 +507,7 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
 
   return (
     <LangContext.Provider value={lang}>
-    <div className="app" onPointerDown={() => sfx.unlock()}>
+    <div className={`app${mode === 'edit' ? ' editing' : ''}`} onPointerDown={() => sfx.unlock()}>
       <AppBar
         onBack={onBack}
         title={<span className="appbar-sub">{mode === 'edit' ? t.editingBoard : A.board.analysisTitle}</span>}
@@ -601,7 +601,7 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
               askNote={note}
               fromBook={!!bookPick}
               opening={openingInfo}
-              idle={atStart}
+              idle={atStart && !note && !asking}
             />
           )}
 

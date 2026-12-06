@@ -52,6 +52,17 @@ const SAMPLE: Record<string, unknown[][]> = {
   materialBehind: [[1], [3], [9]],
   bookDetail: [['Sicilian Defense', 'B20', ['d4', 'c4']], ['Sicilian Defense', 'B20', []]],
   openingOver: [['Sicilian Defense']],
+  // Yeni arayüz (arena)
+  treasurySub: [[5, 15], [0, 15]],
+  conquered: [[0, 15], [1, 15], [3, 15], [15, 15]],
+  rating: [[1300]],
+  record: [[0, 0, 1], [1, 1, 2], [3, 0, 5], [12, 2, 22]],
+  challenge: [['X']],
+  firstWin: [['X']],
+  taskBot: [['X']],
+  taskPuzzles: [[1], [3], [5], [22], [25]],
+  taskStreak: [[1], [3], [5], [22]],
+  count: [[1], [3], [5], [22], [25]],
   // Bota karşı oyun ve bulmaca
   botName: [['Easy']],
   hintsUsed: [[0], [1], [2], [5], [22]],

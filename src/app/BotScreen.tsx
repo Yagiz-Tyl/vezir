@@ -195,6 +195,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
       setOutcome(o);
       setBotThinking(false);
       setHint(null);
+      setConfirmResign(false);
       sfx.end();
       haptics.end();
       const before = botStore.get();

@@ -151,7 +151,7 @@ export const Board = memo(function Board(props: Props) {
   function onPointerDown(e: RPointerEvent<HTMLDivElement>): void {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Terfi seçici gibi üst katmanlar kendi tıklamalarını almalı (işaretçiyi yakalama).
-    if ((e.target as Element).closest('.promo')) return;
+    if ((e.target as Element).closest('.promo, .result-veil, button')) return;
     const idx = squareAt(e.clientX, e.clientY);
     if (idx < 0) return;
     const piece = pieces.find((p) => p.idx === idx);
