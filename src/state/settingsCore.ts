@@ -1,9 +1,12 @@
 // Ayarların saf kısmı (React'ten bağımsız; testlenebilir): türler, varsayılanlar, doğrulama, depolama.
 import type { Strength } from '../engine/manager.ts';
+import { isLang, type Lang } from '../i18n/index.ts';
 
 export type BoardTheme = 'arduvaz' | 'ahsap' | 'zumrut';
 
 export interface Settings {
+  /** Arayüz ve koç dili; 'auto' = cihaz dili (desteklenmiyorsa İngilizce) */
+  lang: Lang | 'auto';
   strength: Strength;
   boardTheme: BoardTheme;
   arrows: boolean;
@@ -21,6 +24,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  lang: 'auto',
   strength: 'balanced',
   boardTheme: 'arduvaz',
   arrows: true,
@@ -55,6 +59,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const src = raw as Record<string, unknown>;
   const r: Record<string, unknown> = {};
   for (const k of Object.keys(src)) r[k] = src[k];
+  if (r.lang === 'auto' || isLang(r.lang)) out.lang = r.lang as Lang | 'auto';
   if (typeof r.strength === 'string' && (STRENGTHS as readonly string[]).includes(r.strength)) out.strength = r.strength as Strength;
   if (typeof r.boardTheme === 'string' && (THEMES as readonly string[]).includes(r.boardTheme)) out.boardTheme = r.boardTheme as BoardTheme;
   for (const k of BOOL_KEYS) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;

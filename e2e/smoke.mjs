@@ -32,7 +32,7 @@ const browser = await chromium.launch({
 
 async function run(label, viewport, touch) {
   console.log(`\n▶ ${label} ${viewport.width}x${viewport.height}`);
-  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2 });
+  const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 2, locale: 'tr-TR' });
   await ctx.addInitScript(() => {
     try {
       localStorage.setItem('chess-vision/settings/v1', JSON.stringify({ strength: 'fast' }));
@@ -256,6 +256,28 @@ async function run(label, viewport, touch) {
   const note = await page.locator('.ask-note').innerText().catch(() => '');
   check('AI Koça Sor anahtarsız da tamamlanır', note.includes('API'), note);
   await page.screenshot({ path: `${SHOTS}/${label}-11-koca-sor.png` });
+
+  // Dil: Almancaya geç, arayüz ve koç değişsin; "Otomatik" ile cihaz diline (tr-TR) dön
+  {
+    const trCoach = await page.locator('[data-testid=coach-text]').innerText();
+    await page.locator('[data-testid=btn-settings]').click();
+    await page.locator('[data-testid=lang-select]').selectOption('de');
+    await page.waitForTimeout(300);
+    check('dil seçimi: ayarlar başlığı Almanca', (await page.locator('.sheet-root').getAttribute('aria-label')) === 'Einstellungen');
+    check('dil seçimi: <html lang> güncellenir', (await page.evaluate(() => document.documentElement.lang)) === 'de');
+    await page.screenshot({ path: `${SHOTS}/${label}-12-dil.png` });
+    await page.locator('[data-testid=sheet-close]').click();
+    await page.waitForTimeout(400);
+    const deCoach = await page.locator('[data-testid=coach-text]').innerText();
+    check('dil seçimi: koç yorumu Almanca', deCoach !== trCoach && !/[ığş]/.test(deCoach), deCoach);
+    check('dil seçimi: düğmeler Almanca', (await page.locator('[data-testid=btn-undo]').getAttribute('aria-label')) === 'Zug zurücknehmen');
+    await page.locator('[data-testid=btn-settings]').click();
+    await page.locator('[data-testid=lang-select]').selectOption('auto');
+    await page.waitForTimeout(300);
+    check('dil seçimi: otomatik = cihaz dili (Türkçe)', (await page.locator('.sheet-root').getAttribute('aria-label')) === 'Ayarlar');
+    await page.locator('[data-testid=sheet-close]').click();
+    await page.waitForTimeout(400);
+  }
 
   // Taşma / kayma denetimi
   const overflow = await page.evaluate(() => ({

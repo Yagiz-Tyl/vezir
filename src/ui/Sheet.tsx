@@ -1,6 +1,7 @@
 // Alttan açılan, sürükleyerek kapatılabilen genel panel.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { IconClose } from './icons.tsx';
+import { useT } from '../i18n/react.tsx';
 
 interface Props {
   title: string;
@@ -10,6 +11,7 @@ interface Props {
 }
 
 export function Sheet({ title, open, onClose, children }: Props) {
+  const tr = useT();
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(false);
   const startY = useRef<number | null>(null);
@@ -66,7 +68,7 @@ export function Sheet({ title, open, onClose, children }: Props) {
         </div>
         <header className="sheet-head">
           <h2>{title}</h2>
-          <button className="icon-btn" onClick={onClose} aria-label="Kapat" data-testid="sheet-close">
+          <button className="icon-btn" onClick={onClose} aria-label={tr.close} data-testid="sheet-close">
             <IconClose />
           </button>
         </header>

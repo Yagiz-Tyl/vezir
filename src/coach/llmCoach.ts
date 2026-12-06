@@ -1,5 +1,5 @@
 // Opsiyonel LLM koç servisi. Hamleyi LLM seçmez: Stockfish/motor hamleyi ve skoru verir,
-// LLM yalnızca doğrulanmış gerçekleri 2-3 cümlelik Türkçe bir açıklamaya çevirir.
+// LLM yalnızca doğrulanmış gerçekleri seçili dilde 2-3 cümlelik bir açıklamaya çevirir.
 // Prompt, Project'teki koc-prompt.md (v2) ile aynıdır.
 //
 // GÜVENLİK NOTU: Anahtar kullanıcının kendi cihazında (localStorage) tutulur ve istek doğrudan
@@ -13,6 +13,7 @@ import type { CoachExplanation, CoachInput } from './ruleCoach.ts';
 import { TR, evalSentence } from './ruleCoach.ts';
 import { analyzeMove, type MoveFacts } from './facts.ts';
 import { whiteCp } from '../engine/types.ts';
+import { langInfo, type Lang } from '../i18n/index.ts';
 
 export const DEFAULT_MODEL = 'claude-haiku-5-5';
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -32,6 +33,20 @@ Doğruluk kuralları:
 - Değerlendirme sıradaki taraf (oyuncu) açısındandır. Pozisyon kötüyse dürüst ama cesaret verici ol; olmayan bir avantajı abartma.
 
 Çıktı biçimi: Türkçe, yalnızca düz metin. Başlık, madde işareti, markdown ve emoji kullanma. Oyuncuya doğrudan "sen" diye hitap et. 3 cümleyi aşma.`;
+
+/**
+ * Seçili dile göre sistem prompt'u: Türkçede koc-prompt.md ile birebir aynıdır; diğer dillerde yalnızca
+ * çıktı dili ve hitap satırı değişir (gerçekler Türkçe verilir, model cevabı istenen dilde yazar).
+ */
+export function systemPrompt(lang: Lang = 'tr'): string {
+  if (lang === 'tr') return SYSTEM_PROMPT;
+  const name = langInfo(lang).english;
+  return SYSTEM_PROMPT.replace(
+    'Çıktı biçimi: Türkçe, yalnızca düz metin. Başlık, madde işareti, markdown ve emoji kullanma. Oyuncuya doğrudan "sen" diye hitap et. 3 cümleyi aşma.',
+    `Çıktı dili: ${name}. Cevabın tamamını ${name} dilinde yaz (write the whole answer in ${name}); hamleleri SAN gösterimiyle bırak. ` +
+      'Çıktı biçimi: yalnızca düz metin. Başlık, madde işareti, markdown ve emoji kullanma. Oyuncuya doğrudan, samimi ikinci tekil şahısla hitap et. 3 cümleyi aşma.',
+  );
+}
 
 function materialLabel(cp: number): string {
   if (Math.abs(cp) < 80) return 'eşit';
@@ -99,7 +114,7 @@ export function validateCoachText(text: string): string | null {
   const t = text.trim().replace(/\s+/g, ' ');
   if (!t || t.length > 600) return null;
   if (/[#*_`>]|^\s*-\s|^\s*\d+\.\s/m.test(t)) return null;
-  const sentences = t.split(/(?<=[.!?])\s+/).filter(Boolean);
+  const sentences = t.split(/(?<=[.!?])\s+|(?<=[。！？])/).filter(Boolean);
   if (sentences.length > 3) return null;
   return t;
 }
@@ -137,7 +152,7 @@ export async function explainWithLlm(
         model: cfg.model || DEFAULT_MODEL,
         max_tokens: 220,
         temperature: 0.3,
-        system: SYSTEM_PROMPT,
+        system: systemPrompt(input.lang),
         messages: [{ role: 'user', content: buildUserPrompt(input, facts, parsed.position) }],
       }),
     });

@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent, 
 import type { PieceView } from '../state/game.ts';
 import type { BoardTheme } from '../state/settings.ts';
 import { PieceSvg } from './pieces.tsx';
+import { useT } from '../i18n/react.tsx';
 
 export interface ArrowSpec {
   from: number;
@@ -87,6 +88,7 @@ interface Press {
 
 export const Board = memo(function Board(props: Props) {
   const { pieces, flipped, theme, coords, lastMove, checkSq, selected, targets, arrows, editing, children } = props;
+  const tr = useT();
   const ref = useRef<HTMLDivElement>(null);
   const press = useRef<Press | null>(null);
   const [drag, setDrag] = useState<{ id: number; x: number; y: number } | null>(null);
@@ -248,7 +250,7 @@ export const Board = memo(function Board(props: Props) {
       data-theme={theme}
       data-testid="board"
       role="application"
-      aria-label="Satranç tahtası"
+      aria-label={tr.chessboard}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

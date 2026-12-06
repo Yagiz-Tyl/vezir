@@ -21,7 +21,7 @@ Bu dosya, Vezir'i eski Claude projesinden (bilgisayara bağlanamayan, yükseltil
 
 Kullanıcı bunları özellikle hatırlatmamı istedi:
 
-1. **Çoklu dil (i18n) bitirilecek:** tr/en/de/fr hazır, kalan diller yapılacak.
+1. ~~**Çoklu dil (i18n)**~~ **Bitti (6 Ara):** 12 dil (tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja), arayüz + kural tabanlı koç + AI koç çıktı dili. Ayrıntı §8.
 2. **Günlük bulmaca** özelliği.
 3. **Bota karşı oyun + ipucu düğmesi:** mantıklı bir hamle önerip *neden* iyi olduğunu açıklayan.
 4. **Uygulamada süre modları** (ör. 3+2, 1+0 bullet). Hızlı modlarda motor daha hızlı cevap vermeli: sabit düşünme süresi yerine süreye duyarlı hamle bütçesi.
@@ -99,6 +99,8 @@ Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme ge
 
 - React 19 + TypeScript PWA, esbuild ile paketlenir; ileride Capacitor ile mağaza paketi. Lisans GPL-3.0-or-later; Pro kolaylık ve ekstra özelliklerle satılacak.
 - Cihazda motor (C/WASM, WASM yoksa JS'e düşer) + kural tabanlı Türkçe koç; tamamen çevrimdışı.
+- **Çoklu dil (6 Ara 2026, main'de):** 12 dil: tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja. Ayarlar → Dil (varsayılan "Otomatik" = cihaz dili, desteklenmiyorsa İngilizce; ayar `lang`). Metinler `src/i18n/langs/<dil>.ts` (arayüz `ui` + koç cümle kalıpları `coach`, taş adları her dilin kendi çekimiyle), kayıt `src/i18n/index.ts`, React bağlamı `src/i18n/react.tsx`. Açılış adları kitapta Türkçe; diğer dillerde uluslararası (İngilizce) ad (`src/i18n/openings.ts`, Lichess de böyle yapıyor). AI koç: Türkçe prompt aynen kalır, diğer dillerde yalnız "Çıktı dili" satırı eklenir (`systemPrompt(lang)`). Yeni dil: bir dosya + `LANGS`/`TABLE` kaydı + `Lang` türü; `tests/i18n.test.ts` yapı, boş metin, Türkçe kalıntı ve 3 cümle sınırını otomatik denetler. Eski sohbette yapılan tr/en/de/fr çalışması hiç GitHub'a gönderilmemişti, bu yüzden sıfırdan yazıldı. Ana dili konuşan biri çevirileri gözden geçirmedi (özellikle pl, ru, zh, ja).
+- Derleme notu: tarayıcı paketi `node:*` içe aktarımlarını dışarıda bırakır (`scripts/build.mjs`, `external`); motor modülündeki Node'a özgü SMP yolu yüzünden `npm run build` aksi halde kırılıyordu.
 - Koç prompt'u: `notlar/koc-prompt.md`. İlk mimari tasarım (Flutter dönemi, artık güncel değil): `notlar/mimari-tasarim.md`.
 - Yol haritası: Faz 1 motor gücü → Faz 2 yayın hazırlığı (barındırma, HTTPS, `npm audit`, gizlilik politikası, telefon testleri, Capacitor/Android) → Faz 3 gelir (abonelik, mağaza satın alma, kendi LLM vekil sunucumuz) → Faz 4 Stockfish'i yeniden değerlendirme, bot için 7/24 sunucu.
 - Testler: `npm test` (birim), `npm run typecheck`, `npm run e2e`, `npm run bot:test` (sahte Lichess sunucusu testleri). Derleme: `npm run build`, bot: `npm run bot:build`.

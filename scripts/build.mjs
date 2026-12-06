@@ -56,6 +56,8 @@ const common = {
   logLevel: 'warning',
   define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"' },
   legalComments: 'none',
+  // Motor modülünün yalnız Node'da (bot, SMP) çalışan yolu tarayıcı paketine girmez.
+  external: ['node:*'],
 };
 
 const appOptions = {

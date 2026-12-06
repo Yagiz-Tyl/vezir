@@ -1,5 +1,6 @@
 // İnce, animasyonlu değerlendirme çubuğu. Beyaz pay soldadır.
 import { memo } from 'react';
+import { useT } from '../i18n/react.tsx';
 
 interface Props {
   /** Beyaz perspektifi, santipiyon (mat için ±30000'e yakın) */
@@ -16,10 +17,11 @@ export function winShare(cp: number): number {
 }
 
 export const EvalBar = memo(function EvalBar({ cp, label, thinking }: Props) {
+  const t = useT();
   const share = cp === null ? 0.5 : winShare(cp);
   const whiteLeads = cp === null ? true : cp >= 0;
   return (
-    <div className={`evalbar${thinking ? ' thinking' : ''}`} data-testid="evalbar" role="img" aria-label={`Değerlendirme ${label}`}>
+    <div className={`evalbar${thinking ? ' thinking' : ''}`} data-testid="evalbar" role="img" aria-label={`${t.evaluation} ${label}`}>
       <div className="evalbar-track">
         <div className="evalbar-white" style={{ width: `${(share * 100).toFixed(2)}%` }} />
         <div className="evalbar-mid" />

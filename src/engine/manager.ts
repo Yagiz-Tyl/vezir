@@ -77,6 +77,8 @@ export interface EngineStatus {
   label: string;
   /** Stockfish aranıp bulunamadıysa nedeni (kullanıcıya ipucu için). */
   note?: string;
+  /** Notun dil bağımsız kodu (arayüz seçili dilde gösterir). */
+  noteKey?: 'sfFailed' | 'sfTimeout';
 }
 
 interface Manifest {
@@ -129,6 +131,7 @@ export class EngineManager {
       label: builtin.label,
       // Stockfish şimdilik rafta: dosyaları yoksa kullanıcıya geliştirici notu gösterilmez.
       note: manifest ? 'Stockfish başlatılamadı, dahili motor kullanılıyor.' : '',
+      noteKey: manifest ? 'sfFailed' : undefined,
     });
     await mgr.calibrate();
     return mgr;
@@ -174,7 +177,7 @@ export class EngineManager {
       await builtin.init();
       this.backend.dispose();
       this.backend = builtin;
-      this.status = { kind: 'builtin', label: builtin.label, note: 'Stockfish yanıt vermedi; dahili motora geçildi.' };
+      this.status = { kind: 'builtin', label: builtin.label, note: 'Stockfish yanıt vermedi; dahili motora geçildi.', noteKey: 'sfTimeout' };
       await this.calibrate();
       this.listeners.forEach((f) => f());
     })();
