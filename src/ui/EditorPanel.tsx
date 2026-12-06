@@ -4,6 +4,7 @@ import { BISHOP, BLACK, KING, KNIGHT, PAWN, QUEEN, ROOK, WHITE } from '../chess/
 import type { Castling } from '../state/editor.ts';
 import { IconCheck, IconClose, IconEraser, IconReset, IconTrash } from './icons.tsx';
 import { PieceSvg } from './pieces.tsx';
+import { useT } from '../i18n/react.tsx';
 
 export type Tool = number | 'erase' | null;
 
@@ -22,21 +23,21 @@ interface Props {
 }
 
 const ORDER = [KING, QUEEN, ROOK, BISHOP, KNIGHT, PAWN];
-const NAMES: Record<number, string> = { [KING]: 'Şah', [QUEEN]: 'Vezir', [ROOK]: 'Kale', [BISHOP]: 'Fil', [KNIGHT]: 'At', [PAWN]: 'Piyon' };
 
 export const EditorPanel = memo(function EditorPanel(p: Props) {
+  const t = useT();
   const row = (color: 0 | 1) => (
-    <div className="palette-row" role="group" aria-label={color === WHITE ? 'Beyaz taşlar' : 'Siyah taşlar'}>
-      {ORDER.map((t) => {
-        const code = t | (color === BLACK ? 8 : 0);
+    <div className="palette-row" role="group" aria-label={color === WHITE ? t.whitePieces : t.blackPieces}>
+      {ORDER.map((pt) => {
+        const code = pt | (color === BLACK ? 8 : 0);
         return (
           <button
             key={code}
             className={`pal${p.tool === code ? ' active' : ''}`}
             onClick={() => p.setTool(p.tool === code ? null : code)}
-            aria-label={`${color === WHITE ? 'Beyaz' : 'Siyah'} ${NAMES[t]}`}
+            aria-label={t.pieceLabel(color === WHITE, pt)}
             aria-pressed={p.tool === code}
-            data-testid={`pal-${color === WHITE ? 'w' : 'b'}${'.PNBRQK'[t]}`}
+            data-testid={`pal-${color === WHITE ? 'w' : 'b'}${'.PNBRQK'[pt]}`}
           >
             <PieceSvg code={code} />
           </button>
@@ -55,37 +56,37 @@ export const EditorPanel = memo(function EditorPanel(p: Props) {
   return (
     <section className="card editor" data-testid="editor-panel">
       <div className="card-head">
-        <span className="eyebrow">Tahta düzenle</span>
+        <span className="eyebrow">{t.editTitle}</span>
         <button className="link-btn" onClick={p.onCancel} data-testid="edit-cancel">
-          <IconClose /> Vazgeç
+          <IconClose /> {t.cancel}
         </button>
       </div>
-      <p className="hint">Bir taş seç, kareye dokun. Taşları sürükleyerek taşı; tahtanın dışına bırakarak sil.</p>
+      <p className="hint">{t.editHint}</p>
       {row(WHITE)}
       {row(BLACK)}
 
       <div className="editor-tools">
         <button className={`tool${p.tool === 'erase' ? ' active' : ''}`} onClick={() => p.setTool(p.tool === 'erase' ? null : 'erase')} aria-pressed={p.tool === 'erase'} data-testid="tool-erase">
-          <IconEraser /> Silgi
+          <IconEraser /> {t.eraser}
         </button>
         <button className="tool" onClick={p.onClear} data-testid="edit-clear">
-          <IconTrash /> Temizle
+          <IconTrash /> {t.clear}
         </button>
         <button className="tool" onClick={p.onStart} data-testid="edit-start">
-          <IconReset /> Başlangıç
+          <IconReset /> {t.startPosition}
         </button>
       </div>
 
       <div className="editor-opts">
-        <div className="seg" role="group" aria-label="Hamle sırası">
-          <button className={p.turn === 'w' ? 'on' : ''} onClick={() => p.setTurn('w')} data-testid="turn-w">Sıra beyazda</button>
-          <button className={p.turn === 'b' ? 'on' : ''} onClick={() => p.setTurn('b')} data-testid="turn-b">Sıra siyahta</button>
+        <div className="seg" role="group" aria-label={t.sideToMove}>
+          <button className={p.turn === 'w' ? 'on' : ''} onClick={() => p.setTurn('w')} data-testid="turn-w">{t.toMove(true)}</button>
+          <button className={p.turn === 'b' ? 'on' : ''} onClick={() => p.setTurn('b')} data-testid="turn-b">{t.toMove(false)}</button>
         </div>
-        <div className="castle-row" role="group" aria-label="Rok hakları">
-          {flag('K', 'B kısa')}
-          {flag('Q', 'B uzun')}
-          {flag('k', 'S kısa')}
-          {flag('q', 'S uzun')}
+        <div className="castle-row" role="group" aria-label={t.castlingRights}>
+          {flag('K', t.castleWK)}
+          {flag('Q', t.castleWQ)}
+          {flag('k', t.castleBK)}
+          {flag('q', t.castleBQ)}
         </div>
       </div>
 
@@ -95,7 +96,7 @@ export const EditorPanel = memo(function EditorPanel(p: Props) {
         </p>
       )}
       <button className="cta" onClick={p.onDone} data-testid="edit-done">
-        <IconCheck /> Pozisyonu analiz et
+        <IconCheck /> {t.analyzePosition}
       </button>
     </section>
   );

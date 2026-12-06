@@ -21,24 +21,24 @@ Bu dosya, Vezir'i eski Claude projesinden (bilgisayara bağlanamayan, yükseltil
 
 Kullanıcı bunları özellikle hatırlatmamı istedi:
 
-1. **Çoklu dil (i18n) bitirilecek:** tr/en/de/fr hazır, kalan diller yapılacak.
+1. ~~**Çoklu dil (i18n)**~~ **Bitti (6 Ara):** 12 dil (tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja), arayüz + kural tabanlı koç + AI koç çıktı dili. Ayrıntı §8.
 2. **Günlük bulmaca** özelliği.
 3. **Bota karşı oyun + ipucu düğmesi:** mantıklı bir hamle önerip *neden* iyi olduğunu açıklayan.
 4. **Uygulamada süre modları** (ör. 3+2, 1+0 bullet). Hızlı modlarda motor daha hızlı cevap vermeli: sabit düşünme süresi yerine süreye duyarlı hamle bütçesi.
 5. **Süre kontrolüne göre bot ayarı:** Lichess'te gerçek maçlar 3+2'de kalsın; bullet 1+0 ve diğer modlar Mac'te Cute Chess/Banksia ile test edilip ayarlansın. Bot şu an yalnız 3+2 davet ediyor (`BOT_AUTO_MINUTES` / `BOT_AUTO_INC`).
 
-Kullanıcı döndüğünde ilk iş: yeni `bot-gunluk.txt` ve süre yönetimi (TM) maç sonucu var mı diye sor, sonra yukarıdaki Pazar işlerine geç.
+6 Ara: TM maçı bitti (yeni kazandı), PR #2 main'de, bot kayıtları incelendi (189 oyun, 112G 42M 35B, blitz 2326; son 5 kaybın kritik hatası saatte 116–129 sn varken). Veri: `veri-202612012029-0..4.bin` = 31,0 M konum (%92,9 benzersiz), Windows'ta 5 × 480 MB dosya daha var → Net 3 verisi yeterli. Uygulama özellikleri ve çoklu dil ayrı işlerde yürüyor.
 
 ## 2. Açık işler (şu anki durum)
 
 | İş | Durum | Ne yapılacak |
 |---|---|---|
-| **PR #2** (`claude/project-thread-nc4vxb`): oyun sonu mesajı, aynı anda iki oyun, tablo beraberliğinde pasif oyun | Açık, birleştirilmeyi bekliyor | Kullanıcı onaylarsa `main`'e birleştir. Paket bu daldan 6 Ara 09:48 UTC'de derlendi (bkz. §5). |
+| **PR #2** (`claude/project-thread-nc4vxb`): oyun sonu mesajı, aynı anda iki oyun, tablo beraberliğinde pasif oyun | **6 Ara'da main'e birleştirildi** | Yeni Windows paketi bu main'den derlendi (yeni TM dahil), kullanıcının kurması gerekiyor. |
 | **PR #1** (`claude/project-thread-khl20u`): blog sitesi `docs/` + ilk yazı (TR + EN) | Açık | Birleştirince GitHub Pages: Settings → Pages → `main` / `/docs` → https://yagiz-tyl.github.io/vezir/ |
 | **50 hamle / beraberliğe yakın oyun sonu ölçeklemesi** (`DRAWISH_SCALE`, `RULE50_SCALE`, search.h, varsayılan KAPALI) | Kod PR #2 dalında (3b2259d, d69bbdf). İkisi birlikte 760 oyunda −9 ± 19 Elo; yalnız `RULE50_SCALE` 760 oyunda −4 ± 18 (üstünken beraberlik %22 → %16,5 ama puan kazancı yok) | İkisi de kapalı kalsın. Daha uzun süre kontrolünde yeniden denenebilir. Düşük öncelik. |
-| **TM eski vs yeni maçı** (Mac'te, UCI, 1+0.1, 500 tur) | Bekliyor | Yeni kazanırsa botta `BOT_TM` varsayılanını `new` yap (`bot/lichess-bot.ts`, `TIME_MODE`) ve paketi yeniden derle. |
+| **TM eski vs yeni maçı** | **BİTTİ 6 Ara: yeni +159 ± 49 Elo** (Mac'te, Linux VM içinde UCI, 1+0.1, 140 oyun, +76 −16 =48, SPRT [0,10] KABUL; yeni oyun sonunda ~1,9 sn, eski ~3,5 sn bırakıyor; süreden kayıp yok) | Varsayılan artık `new` (botta `BOT_TM`, UCI'de `TimeManager`). Eskisi: `BOT_TM=old`. Maç aracı: Mac `~/Desktop/Vezir-UCI/tm-maci/` (`uci-match.mjs`, `parca.sh`). |
 | **Mac UCI motoru** | GitHub Actions hazır | İndirme: https://github.com/Yagiz-Tyl/vezir/releases/download/mac-uci/Vezir-UCI-Mac.zip (her `cengine/**` push'unda otomatik güncellenir, `.github/workflows/mac-uci.yml`). Runner'da doğrulandı, kullanıcının Mac'inde henüz denenmedi. |
-| **BanksiaGUI / Cute Chess kurulumu (Mac)** | Yapılmadı | Yeni proje Mac'e bağlanınca: zip'i indir, `~/Desktop/Vezir-UCI`'ye aç, `xattr -dr com.apple.quarantine`, `chmod +x`, `printf 'uci\nisready\nquit\n' \| vezir-uci` ile "readyok" kontrol et. BanksiaGUI: https://banksiagui.com/download ("Apple Silicon" sürümü), `/Applications`'a aç, quarantine kaldır, motoru ekle. Sonra TM maçı. |
+| **BanksiaGUI (Mac)** | Kuruldu (`/Applications/banksiagui-0.58`), `~/Desktop/Vezir-UCI/vezir-uci` çalışıyor | Claude'un Mac bağlantısı Mac içindeki bir Linux VM'dir (arm64, 4 çekirdek, 3,9 GB; GitHub/PyPI erişimi yok; gcc ve node var). Mac ikili dosyası orada çalışmaz; motor VM'de kaynaktan derlenir. VM'de arka plan süreci çağrı bitince ölür: uzun maçlar ~150 sn'lik parçalarla (`parca.sh`, kaldığı yerden devam eder). |
 | **Windows UCI .exe** (`vezir-uci-windows.zip`) | Kullanıcı çalıştığını teyit etmedi | Sor. |
 | **Son Windows paketi kuruldu mu?** | Teyit yok | Kurulum: zip'teki `Chess Bot` içeriğini mevcut `Masaüstü\vezir-windows\Chess Bot` klasörünün üstüne kopyala, botu yeniden başlat. |
 | **Net 3 (üçüncü NNUE ağı)** | Planlandı | §4'e bak. |
@@ -46,7 +46,7 @@ Kullanıcı döndüğünde ilk iş: yeni `bot-gunluk.txt` ve süre yönetimi (TM
 
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
-1. **Süre yönetimi** (motor saatin yaklaşık yarısını kullanmadan bitiriyor; oyunları ~1:30 kala bitiriyor). Yumuşak/sert sınır kodu var (`48e3ec8`, `BOT_TM=new`), TM maçı bekleniyor.
+1. ~~**Süre yönetimi**~~ — 6 Ara'da KABUL edildi (+159 ± 49 Elo, 1+0.1), varsayılan `new`.
 2. **Tam SEE budaması.**
 3. **Net 3** (oyun sonu / zugzwang verisi ağırlıklı, 30–50 M konum).
 4. **Futility budaması SPRT'si** (ileri futility bizde yok).
@@ -99,7 +99,9 @@ Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme ge
 
 - React 19 + TypeScript PWA, esbuild ile paketlenir; ileride Capacitor ile mağaza paketi. Lisans GPL-3.0-or-later; Pro kolaylık ve ekstra özelliklerle satılacak.
 - Cihazda motor (C/WASM, WASM yoksa JS'e düşer) + kural tabanlı Türkçe koç; tamamen çevrimdışı.
-- **Modlar (6 Ara, dal `claude/project-thread-0mepum`):** üstte Analiz · Bota karşı · Bulmaca seçici (`src/app/Shell.tsx`). Bota karşı: `src/app/BotScreen.tsx`, seviye/seçim `src/play/botLevel.ts`, saat ve süreye duyarlı bütçe `src/play/timeControl.ts` (Lichess botunun "old" süre planının uygulama sürümü), ipucu iki aşamalı (taş → hamle + kural tabanlı koç). Bulmaca: `src/app/PuzzleScreen.tsx`, `src/puzzle/puzzles.ts`, veri `public/bulmaca/bulmacalar.txt` (4980 Lichess bulmacası, `tools/bulmaca-uygulama.ts` ile lichess.json'dan). Seviye sınırları Kolay <1300 / Orta 1300–1899 / Zor 1900+ (kullanıcı seviyeli istedi). Yeni metinler tek dosyada (`src/play/strings.ts`) — i18n gelince oraya taşınacak. Seviye maçı (12'şer oyun): Kolay–Orta %4, Orta–Zor %4, Zor–Tam(200 ms) %0. Açık: modlar arası geçişte süren bot oyunu kaybolur (saklanmıyor); seviyeler henüz insanlara karşı kalibre edilmedi.
+- **Çoklu dil (6 Ara 2026, main'de):** 12 dil: tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja. Ayarlar → Dil (varsayılan "Otomatik" = cihaz dili, desteklenmiyorsa İngilizce; ayar `lang`). Metinler `src/i18n/langs/<dil>.ts` (arayüz `ui` + koç cümle kalıpları `coach`, taş adları her dilin kendi çekimiyle), kayıt `src/i18n/index.ts`, React bağlamı `src/i18n/react.tsx`. Açılış adları kitapta Türkçe; diğer dillerde uluslararası (İngilizce) ad (`src/i18n/openings.ts`, Lichess de böyle yapıyor). AI koç: Türkçe prompt aynen kalır, diğer dillerde yalnız "Çıktı dili" satırı eklenir (`systemPrompt(lang)`). Yeni dil: bir dosya + `LANGS`/`TABLE` kaydı + `Lang` türü; `tests/i18n.test.ts` yapı, boş metin, Türkçe kalıntı ve 3 cümle sınırını otomatik denetler. Eski sohbette yapılan tr/en/de/fr çalışması hiç GitHub'a gönderilmemişti, bu yüzden sıfırdan yazıldı. Ana dili konuşan biri çevirileri gözden geçirmedi (özellikle pl, ru, zh, ja).
+- Derleme notu: tarayıcı paketi `node:*` içe aktarımlarını dışarıda bırakır (`scripts/build.mjs`, `external`); motor modülündeki Node'a özgü SMP yolu yüzünden `npm run build` aksi halde kırılıyordu.
+- **Modlar (6 Ara, dal `claude/project-thread-0mepum`):** üstte Analiz · Bota karşı · Bulmaca seçici (`src/app/Shell.tsx`). Bota karşı: `src/app/BotScreen.tsx`, seviye/seçim `src/play/botLevel.ts`, saat ve süreye duyarlı bütçe `src/play/timeControl.ts` (Lichess botunun "old" süre planının uygulama sürümü), ipucu iki aşamalı (taş → hamle + kural tabanlı koç). Bulmaca: `src/app/PuzzleScreen.tsx`, `src/puzzle/puzzles.ts`, veri `public/bulmaca/bulmacalar.txt` (4980 Lichess bulmacası, `tools/bulmaca-uygulama.ts` ile lichess.json'dan). Seviye sınırları Kolay <1300 / Orta 1300–1899 / Zor 1900+ (kullanıcı seviyeli istedi). Metinleri 12 dilde: `src/i18n/play/<dil>.ts` (`messages(lang).play`). Seviye maçı (12'şer oyun): Kolay–Orta %4, Orta–Zor %4, Zor–Tam(200 ms) %0. Açılan ekranlar bağlı kalır (mod değişince oyun/bulmaca/analiz korunur, başka moddayken bot saati durur, yalnız görünen ekran motoru kullanır); ayarlar ve dil kabukta paylaşılır. Açık: seviyeler henüz insanlara karşı kalibre edilmedi; sayfa yenilenince süren bot oyunu kaybolur.
 - Koç prompt'u: `notlar/koc-prompt.md`. İlk mimari tasarım (Flutter dönemi, artık güncel değil): `notlar/mimari-tasarim.md`.
 - Yol haritası: Faz 1 motor gücü → Faz 2 yayın hazırlığı (barındırma, HTTPS, `npm audit`, gizlilik politikası, telefon testleri, Capacitor/Android) → Faz 3 gelir (abonelik, mağaza satın alma, kendi LLM vekil sunucumuz) → Faz 4 Stockfish'i yeniden değerlendirme, bot için 7/24 sunucu.
 - Testler: `npm test` (birim), `npm run typecheck`, `npm run e2e`, `npm run bot:test` (sahte Lichess sunucusu testleri). Derleme: `npm run build`, bot: `npm run bot:build`.

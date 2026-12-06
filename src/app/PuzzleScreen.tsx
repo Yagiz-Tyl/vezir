@@ -4,7 +4,8 @@ import { parseUciMove } from '../chess/notation.ts';
 import { BLACK, WHITE } from '../chess/types.ts';
 import { sfx } from '../audio/sfx.ts';
 import { haptics } from '../audio/haptics.ts';
-import { THEME_TR, TX } from '../play/strings.ts';
+import { messages, resolveLang } from '../i18n/index.ts';
+import type { ThemeKey } from '../i18n/play/types.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import {
   checkMove, dailyIndex, dayNumber, groupByLevel, loadProgress, nextPractice, parsePuzzles, PUZZLE_LEVELS, recordDaily,
@@ -37,9 +38,14 @@ type PState = 'play' | 'wrong' | 'solved' | 'shown';
 const uciToIdx = (sq: string) => (sq.charCodeAt(1) - 49) * 8 + (sq.charCodeAt(0) - 97);
 const SKIP_THEMES = new Set(['short', 'long', 'veryLong', 'oneMove', 'crushing', 'advantage', 'equality', 'master', 'masterVsMaster', 'superGM', 'mate']);
 
-export function PuzzleScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void }) {
+type SettingsState = ReturnType<typeof useSettings>;
+
+export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void; settingsState: SettingsState }) {
   const engine = useEngine();
-  const [settings, update] = useSettings();
+  const [settings, update] = settingsState;
+  const lang = resolveLang(settings.lang);
+  const T = messages(lang).play;
+  const ui = messages(lang).ui;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [data, setData] = useState<Record<PuzzleLevel, Puzzle[]> | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -210,30 +216,30 @@ export function PuzzleScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAna
   // --- Görünüm ---
   const streak = streakOf(progress.dailyDays, today);
   const dailyDone = !!daily && progress.solved.includes(daily.id);
-  const side = solverWhite ? TX.white : TX.black;
-  const themes = (puzzle?.themes ?? []).filter((t) => !SKIP_THEMES.has(t) && THEME_TR[t]).slice(0, 3);
+  const themeNames = T.themes as Record<string, string>;
+  const themes = (puzzle?.themes ?? []).filter((t): t is ThemeKey => !SKIP_THEMES.has(t) && !!themeNames[t]).slice(0, 3);
   const message = !puzzle
     ? loadError
-      ? TX.puzzleLoadError
-      : TX.puzzleLoading
+      ? T.puzzleLoadError
+      : T.puzzleLoading
     : pstate === 'solved'
       ? kind === 'daily'
-        ? TX.puzzleSolvedDaily
-        : TX.puzzleSolved
+        ? T.puzzleSolvedDaily
+        : T.puzzleSolved
       : pstate === 'shown'
-        ? TX.puzzleShown
+        ? T.puzzleShown
         : pstate === 'wrong'
-          ? TX.puzzleWrong
+          ? T.puzzleWrong
           : hintStep === 1
-            ? TX.hintPiece
+            ? T.hintPiece
             : step > 0
-              ? TX.puzzleGood
-              : TX.puzzleFind(side);
+              ? T.puzzleGood
+              : T.puzzleFind(solverWhite);
 
   const finished = pstate === 'solved' || pstate === 'shown';
   return (
     <div className="app play" onPointerDown={() => sfx.unlock()}>
-      <TopBar subtitle={kind === 'daily' ? TX.puzzleDaily : TX.puzzleMore} engine={engine} onSettings={() => setSettingsOpen(true)} />
+      <TopBar subtitle={kind === 'daily' ? T.puzzleDaily : T.puzzleMore} engine={engine} onSettings={() => setSettingsOpen(true)} />
       {modeBar}
       <main className="stage">
         <div className="board-box">
@@ -256,69 +262,69 @@ export function PuzzleScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAna
           </Board>
         </div>
         <div className="panel">
-          <div className="seg" role="group" aria-label={TX.puzzleLevel}>
+          <div className="seg" role="group" aria-label={T.puzzleLevel}>
             {PUZZLE_LEVELS.map((l) => (
               <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)} data-testid={`plevel-${l}`}>
-                {TX.puzzleLevels[l]}
+                {T.puzzleLevels[l]}
               </button>
             ))}
           </div>
           <section className={`card coach compact puzzle ${pstate}`} data-testid="puzzle-card" aria-live="polite">
             <div className="card-head">
               <span className="eyebrow">
-                {kind === 'daily' ? TX.puzzleDaily : TX.puzzleMore} · {TX.puzzleLevels[level]}
+                {kind === 'daily' ? T.puzzleDaily : T.puzzleMore} · {T.puzzleLevels[level]}
               </span>
               <span className="meta" data-testid="streak">
-                🔥 {TX.streak(streak)}
+                🔥 {T.streak(streak)}
               </span>
             </div>
             <p className="coach-text" data-testid="puzzle-msg">{message}</p>
             {puzzle && (
               <div className="tags">
-                <span className="tag">{TX.puzzleRating(puzzle.rating)}</span>
+                <span className="tag">{T.puzzleRating(puzzle.rating)}</span>
                 {themes.map((t) => (
-                  <span key={t} className="tag">{THEME_TR[t]}</span>
+                  <span key={t} className="tag">{T.themes[t]}</span>
                 ))}
               </div>
             )}
             <div className="card-foot">
               <span className="alt muted">
-                {TX.solvedCount(progress.solved.length)} · {TX.bestStreak(progress.bestStreak)}
+                {T.solvedCount(progress.solved.length)} · {T.bestStreak(progress.bestStreak)}
                 {kind === 'practice' && daily && !dailyDone && (
                   <>
                     {' · '}
-                    <button className="link-btn" onClick={() => setLevel(level)} data-testid="back-daily">{TX.puzzleDaily}</button>
+                    <button className="link-btn" onClick={() => setLevel(level)} data-testid="back-daily">{T.puzzleDaily}</button>
                   </>
                 )}
               </span>
             </div>
             {finished && puzzle && (
               <div className="row-gap">
-                <button className="btn" onClick={next} data-testid="puzzle-next">{TX.puzzleNext}</button>
-                <button className="btn ghost" onClick={() => onAnalyze(puzzle.fen, puzzle.moves)} data-testid="puzzle-analyze">{TX.analyze}</button>
+                <button className="btn" onClick={next} data-testid="puzzle-next">{T.puzzleNext}</button>
+                <button className="btn ghost" onClick={() => onAnalyze(puzzle.fen, puzzle.moves)} data-testid="puzzle-analyze">{T.analyze}</button>
               </div>
             )}
           </section>
-          <nav className="controls" aria-label={TX.modes.puzzle}>
-            <button className="ctl" onClick={() => open(puzzle)} disabled={!puzzle} aria-label={TX.puzzleRetry} data-testid="btn-retry">
+          <nav className="controls" aria-label={T.modes.puzzle}>
+            <button className="ctl" onClick={() => open(puzzle)} disabled={!puzzle} aria-label={T.puzzleRetry} data-testid="btn-retry">
               <IconReset />
-              <span>{TX.puzzleRetry}</span>
+              <span>{T.puzzleRetry}</span>
             </button>
-            <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={TX.flip} data-testid="btn-flip">
+            <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={ui.flip} data-testid="btn-flip">
               <IconFlip />
-              <span>{TX.flip}</span>
+              <span>{ui.flip}</span>
             </button>
-            <button className="ctl primary" onClick={hint} disabled={!canMove || hintStep >= 2} aria-label={TX.hint} data-testid="btn-hint">
+            <button className="ctl primary" onClick={hint} disabled={!canMove || hintStep >= 2} aria-label={T.hint} data-testid="btn-hint">
               <IconBulb />
-              <span>{hintStep === 1 ? TX.hintMore : TX.hint}</span>
+              <span>{hintStep === 1 ? T.hintMore : T.hint}</span>
             </button>
-            <button className="ctl" onClick={showSolution} disabled={!puzzle || finished} aria-label={TX.puzzleShow} data-testid="btn-solution">
+            <button className="ctl" onClick={showSolution} disabled={!puzzle || finished} aria-label={T.puzzleShow} data-testid="btn-solution">
               <IconEye />
-              <span>{TX.puzzleShow}</span>
+              <span>{T.puzzleShow}</span>
             </button>
-            <button className="ctl" onClick={next} disabled={!data} aria-label={TX.puzzleNext} data-testid="btn-next">
+            <button className="ctl" onClick={next} disabled={!data} aria-label={T.puzzleNext} data-testid="btn-next">
               <IconNext />
-              <span>{TX.puzzleNext}</span>
+              <span>{T.puzzleNext}</span>
             </button>
           </nav>
         </div>

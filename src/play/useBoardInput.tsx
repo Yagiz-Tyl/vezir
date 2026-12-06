@@ -6,6 +6,7 @@ import { sfx } from '../audio/sfx.ts';
 import type { Game, MoveResult, PieceView } from '../state/game.ts';
 import type { TargetSpec } from '../ui/Board.tsx';
 import { PieceSvg } from '../ui/pieces.tsx';
+import { useT } from '../i18n/react.tsx';
 
 /** Hamle sonrası ses ve titreşim (analiz ekranıyla aynı). */
 export function moveFeedback(r: MoveResult): void {
@@ -46,7 +47,8 @@ export interface BoardInput {
  * `enabled` yanlışken taşlar oynatılamaz (bot düşünüyor, oyun bitti…). `onMove` yasal bir hamle kodu alır;
  * hamleyi oynamak ve sonrasını yönetmek ekrana kalır.
  */
-export function useBoardInput(game: Game, fen: string, enabled: boolean, onMove: (m: number) => void, cancelLabel = 'Vazgeç'): BoardInput {
+export function useBoardInput(game: Game, fen: string, enabled: boolean, onMove: (m: number) => void): BoardInput {
+  const t = useT();
   const [selected, setSelected] = useState<number | null>(null);
   const [promo, setPromo] = useState<{ moves: number[] } | null>(null);
 
@@ -121,27 +123,27 @@ export function useBoardInput(game: Game, fen: string, enabled: boolean, onMove:
   const promoNode = promo ? (
     <div className="promo" data-testid="promo">
       <div className="promo-card">
-        <span>Terfi</span>
+        <span>{t.promotion}</span>
         <div className="promo-row">
-          {[5, 4, 3, 2].map((t) => (
+          {[5, 4, 3, 2].map((pt) => (
             <button
-              key={t}
+              key={pt}
               className="pal"
-              aria-label={['', '', 'At', 'Fil', 'Kale', 'Vezir'][t]}
-              data-testid={`promo-${'.PNBRQK'[t].toLowerCase()}`}
+              aria-label={t.pieces[pt]}
+              data-testid={`promo-${'.PNBRQK'[pt].toLowerCase()}`}
               onClick={() => {
-                const m = promo.moves.find((x) => movePromo(x) === t);
+                const m = promo.moves.find((x) => movePromo(x) === pt);
                 setPromo(null);
                 setSelected(null);
                 if (m !== undefined) onMove(m);
               }}
             >
-              <PieceSvg code={t | (game.pos.turn === BLACK ? 8 : 0)} />
+              <PieceSvg code={pt | (game.pos.turn === BLACK ? 8 : 0)} />
             </button>
           ))}
         </div>
         <button className="link-btn" onClick={() => setPromo(null)}>
-          {cancelLabel}
+          {t.cancel}
         </button>
       </div>
     </div>

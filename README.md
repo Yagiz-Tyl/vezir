@@ -1,6 +1,6 @@
 # Vezir — Satranç Koçu
 
-**Cebindeki satranç koçu:** tahtaya bir konum kur ya da oyna; kendi yazdığımız motor en iyi iki hamleyi oklarla gösterir, koç da hamlenin *neden* iyi olduğunu Türkçe anlatır. Tamamen çevrimdışı çalışır, hesap ya da sunucu gerekmez.
+**Cebindeki satranç koçu:** tahtaya bir konum kur ya da oyna; kendi yazdığımız motor en iyi iki hamleyi oklarla gösterir, koç da hamlenin *neden* iyi olduğunu anlatır (12 dil: Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça, Çince, Japonca). Tamamen çevrimdışı çalışır, hesap ya da sunucu gerekmez.
 
 > *English:* Vezir is an offline chess analysis app with a Turkish-speaking coach, built on a chess engine written from scratch in C and compiled to WebAssembly (NNUE evaluation trained on self-play, Lazy SMP). The same engine plays on Lichess as **[CLAUDE_BOT-1](https://lichess.org/@/CLAUDE_BOT-1)**. GPL-3.0.
 
@@ -11,7 +11,7 @@
 - **Çok çekirdekli arama (Lazy SMP):** WebAssembly'de paylaşımlı bellek, iş parçacığına özel yığın/TLS ve `Atomics.wait/notify` ile; yerelde pthread.
 - **Her değişiklik ölçülür:** gece boyunca masaüstünde binlerce oyunluk SPRT testleri. Ölçülemeyen değişiklik motora girmez.
 - **Lichess botu:** aynı motor [Lichess](https://lichess.org/@/CLAUDE_BOT-1)'te oynar. Eşzamanlı oyunlar, rakibin süresinde düşünme (ponder), oyun sonu tabloları, usta oyunlarından açılış, Lichess istek kotalarına uyum.
-- **Türkçe koç:** kural tabanlı açıklama motoru cihazda çalışır. İsteğe bağlı Claude yorumu hamleyi asla değiştirmez.
+- **12 dilde koç ve arayüz:** kural tabanlı açıklama motoru cihazda, seçilen dilde çalışır (Ayarlar → Dil; varsayılan cihaz dili). Metinler `src/i18n/langs/`, yeni dil eklemek için bir dosya + `src/i18n/index.ts` kaydı yeterli. İsteğe bağlı Claude yorumu hamleyi asla değiştirmez.
 
 ### Ölçülen güç adımları
 
@@ -65,7 +65,7 @@ Geliştirirken: `npm run dev` (izleme + yerel sunucu).
 
 ## Koç ve API anahtarı
 
-1. **Kural tabanlı koç (varsayılan):** `src/coach/facts.ts` hamleyi doğrulanmış gerçeklere çevirir (alınan taş, bedava mı, mat/şah, rok, gelişim, merkez, tehdit, çatal, bağlama…); `src/coach/ruleCoach.ts` bunlardan Türkçe cümle kurar. Hepsi cihazda, anında.
+1. **Kural tabanlı koç (varsayılan):** `src/coach/facts.ts` hamleyi doğrulanmış gerçeklere çevirir (alınan taş, bedava mı, mat/şah, rok, gelişim, merkez, tehdit, çatal, bağlama…); `src/coach/ruleCoach.ts` bunlardan seçili dilde cümle kurar (cümle kalıpları `src/i18n/langs/*.ts`). Hepsi cihazda, anında.
 2. **Claude ile yorum (isteğe bağlı):** Ayarlar → AI Koç'a Anthropic API anahtarı gir. Anahtar tarayıcının `localStorage` alanında saklanır ve istek **doğrudan tarayıcıdan** Anthropic'e gider. Çıktı doğrulanır (en çok 3 cümle, markdown yok); hata ya da zaman aşımında kural tabanlı açıklamaya dönülür.
 
 > **Güvenlik:** Tarayıcıya gömülen/girilen bir anahtar o cihazda okunabilir. Kendi kullanımın için sorun değil; **herkese açık yayında** anahtarı istemciye koyma. Bunun yerine kendi sunucunda küçük bir vekil (proxy) çalıştırıp `src/coach/llmCoach.ts` içindeki istek adresini ona çevir; anahtar yalnızca sunucuda kalsın ve kullanıcı başına kota uygula. Bu LLM yolu geliştirme ortamında ağ ve anahtar olmadığı için **canlı denenmedi**: istem şablonu ve çıktı doğrulaması birim testlerle kapsandı, ama gerçek HTTP isteği hiç gönderilmedi.

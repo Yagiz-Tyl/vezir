@@ -9,7 +9,7 @@ import { formatScore, whiteCp } from '../engine/types.ts';
 import { haptics } from '../audio/haptics.ts';
 import { sfx } from '../audio/sfx.ts';
 import { Game, type MoveResult, type PieceView } from '../state/game.ts';
-import { cellsToFen, FEN_ERROR_TEXT, type Castling } from '../state/editor.ts';
+import { cellsToFen, type Castling } from '../state/editor.ts';
 import { useSettings } from '../state/settings.ts';
 import { useAnalysis, useEngine } from '../state/useAnalysis.ts';
 import { Board, type ArrowSpec, type TargetSpec } from '../ui/Board.tsx';
@@ -20,6 +20,8 @@ import { EvalBar } from '../ui/EvalBar.tsx';
 import { IconSettings } from '../ui/icons.tsx';
 import { PieceSvg } from '../ui/pieces.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
+import { langInfo, messages, openingName, resolveLang, type Lang } from '../i18n/index.ts';
+import { LangContext } from '../i18n/react.tsx';
 
 function uciToIdx(sq: string): number {
   return (sq.charCodeAt(1) - 49) * 8 + (sq.charCodeAt(0) - 97);
@@ -46,9 +48,16 @@ interface CoachState {
   bestUci: string;
   expl: CoachExplanation;
   final: boolean;
+  lang: Lang;
 }
 
-export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame?: Game } = {}) {
+type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * Analiz ekranı. `active` yanlışken (başka mod açıkken) ekran bağlı kalır ama motor analizi durur;
+ * `settingsState` verilirse ayarlar kabuktan paylaşılır.
+ */
+export function App({ modeBar, initialGame, active = true, settingsState }: { modeBar?: ReactNode; initialGame?: Game; active?: boolean; settingsState?: SettingsState } = {}) {
   const [game] = useState(() => initialGame ?? new Game());
   // Oyun başına çeşitlilik tohumu: aynı oyunda kitap kararı sabit, yeni oyunda farklı açılış
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
@@ -56,7 +65,14 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const [settings, update] = useSettings();
+  const ownSettings = useSettings();
+  const [settings, update] = settingsState ?? ownSettings;
+  const lang = resolveLang(settings.lang);
+  const t = messages(lang).ui;
+  useEffect(() => {
+    document.documentElement.lang = langInfo(lang).tag;
+    document.title = messages(lang).ui.about.split(' · ')[0];
+  }, [lang]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [selected, setSelected] = useState<number | null>(null);
@@ -87,7 +103,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
 
   const fen = game.fen;
   const status = game.status();
-  const playing = mode === 'play' && status.kind === 'ongoing';
+  const playing = active && mode === 'play' && status.kind === 'ongoing';
   const whiteToMove = game.pos.turn === WHITE;
 
   // Motor kararını verene kadar hiçbir hamle, ok, skor ya da yorum gösterilmez:
@@ -104,11 +120,11 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
     return getBook().pick(game.pos, settings.variety ? seed : undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, playing, settings.book, settings.variety, seed]);
-  const openingInfo = useMemo(
-    () => (settings.book ? getBook().nameForGame(game.positionsSoFar()) : null),
+  const openingInfo = useMemo(() => {
+    const o = settings.book ? getBook().nameForGame(game.positionsSoFar()) : null;
+    return o ? { name: openingName(o.name, lang), eco: o.eco } : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fen, settings.book],
-  );
+  }, [fen, settings.book, lang]);
 
   const decided = !!bookPick || engineDecided;
   const topUci = bookPick ? bookPick.uci : engineTop?.pv[0];
@@ -136,22 +152,23 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
       noScore: !engineTop,
       prev: prevCp !== undefined && game.lastSan ? { whiteCp: prevCp, lastMoveSan: game.lastSan } : null,
       book: bookPick
-        ? { name: bookPick.name ?? openingInfo?.name ?? 'Açılış kitabı', eco: bookPick.eco ?? openingInfo?.eco ?? '', alternatives: bookPick.alternatives.map((a) => a.san) }
+        ? { name: (bookPick.name ? openingName(bookPick.name, lang) : openingInfo?.name) ?? t.bookFallbackName, eco: bookPick.eco ?? openingInfo?.eco ?? '', alternatives: bookPick.alternatives.map((a) => a.san) }
         : null,
       openingName: openingInfo?.name ?? null,
+      lang,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, engineTop, topUci, bookPick, openingInfo]);
+  }, [fen, engineTop, topUci, bookPick, openingInfo, lang]);
 
   useEffect(() => {
     if (!decided || !topUci) return;
     const cur = coachRef.current;
     const scoreKey = engineTop ? 'e' : 'n';
-    if (cur && cur.fen === fen && cur.bestUci === topUci && cur.final === (scoreKey === 'e')) return;
+    if (cur && cur.fen === fen && cur.bestUci === topUci && cur.final === (scoreKey === 'e') && cur.lang === lang) return;
     const input = makeInput();
     const expl = input ? coachService.quick(input) : null;
-    if (expl) setCoach({ fen, bestUci: topUci, expl, final: scoreKey === 'e' });
-  }, [decided, topUci, fen, makeInput, engineTop]);
+    if (expl) setCoach({ fen, bestUci: topUci, expl, final: scoreKey === 'e', lang });
+  }, [decided, topUci, fen, makeInput, engineTop, lang]);
 
   // "AI Koça Sor": hamle DEĞİŞMEZ. Aynı kararın daha ayrıntılı, öğretici açıklamasını (ve varsa Claude yorumunu) getirir.
   const ask = useCallback(() => {
@@ -164,25 +181,24 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
     const thisFen = fen;
     void coachService.ask(input, key ? { apiKey: key, model: settings.model } : null).then((expl) => {
       setAsking(false);
-      if (expl) setCoach({ fen: thisFen, bestUci: input.bestUci, expl, final: true });
+      if (expl) setCoach({ fen: thisFen, bestUci: input.bestUci, expl, final: true, lang });
       setAskNote({
         fen: thisFen,
-        text: !key
-          ? 'Hamle aynı kalır; yalnızca açıklama genişler. Claude ile akıcı yorum için Ayarlar’dan API anahtarı ekleyebilirsin.'
-          : expl?.source === 'ai'
-            ? ''
-            : 'AI yorumu alınamadı; ayrıntılı kural tabanlı açıklama gösteriliyor.',
+        text: !key ? t.askNoKey : expl?.source === 'ai' ? '' : t.askFailed,
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fen, makeInput, settings.apiKey, settings.model]);
+  }, [fen, makeInput, settings.apiKey, settings.model, lang]);
 
-  // Pozisyon değişince bekleyen soruyu bırak.
+  // Pozisyon ya da dil değişince bekleyen soruyu ve notu bırak.
   useEffect(() => {
     setAsking(false);
   }, [fen]);
+  useEffect(() => {
+    setAskNote(null);
+  }, [lang]);
 
-  const coachView = coach && coach.fen === fen && decided ? coach : null;
+  const coachView = coach && coach.fen === fen && coach.lang === lang && decided ? coach : null;
 
   // --- Türetilmiş görünümler ---
   const bestSan = useMemo(
@@ -291,12 +307,12 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
   // --- Düzenleme yardımcıları ---
   const placeAt = useCallback((pieces: PieceView[], idx: number, code: number): PieceView[] | string => {
     const rank = idx >> 3;
-    if ((code & 7) === PAWN && (rank === 0 || rank === 7)) return 'Piyon 1. ya da 8. sıraya konamaz.';
+    if ((code & 7) === PAWN && (rank === 0 || rank === 7)) return t.pawnRankError;
     let next = pieces.filter((p) => p.idx !== idx);
     if ((code & 7) === KING) next = next.filter((p) => p.code !== code);
     next.push({ id: ++editId.current, code, idx });
     return next;
-  }, []);
+  }, [t]);
 
   const onTap = useCallback(
     (idx: number) => {
@@ -365,7 +381,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
           if (to === from) return cur;
           const rank = to >> 3;
           if ((piece.code & 7) === PAWN && (rank === 0 || rank === 7)) {
-            setEditError('Piyon 1. ya da 8. sıraya konamaz.');
+            setEditError(t.pawnRankError);
             return cur;
           }
           return cur.filter((p) => p.idx !== to && p.id !== piece.id).concat({ ...piece, idx: to });
@@ -376,7 +392,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
       if (to < 0 || to === from) return;
       attemptMove(from, to);
     },
-    [mode, attemptMove],
+    [mode, attemptMove, t],
   );
 
   // --- Komutlar ---
@@ -420,7 +436,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
     for (const p of editPieces) cells[p.idx] = p.code;
     const err = game.load(cellsToFen(cells, editTurn, editCastling));
     if (err) {
-      setEditError(FEN_ERROR_TEXT[err]);
+      setEditError(t.fenErrors[err]);
       return;
     }
     evalMap.current.clear();
@@ -431,7 +447,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
     setMode('play');
     sfx.castle();
     bump();
-  }, [editPieces, editTurn, editCastling, game, bump]);
+  }, [editPieces, editTurn, editCastling, game, bump, t]);
 
   const startEdit = useCallback(() => {
     const g = new Game(START_FEN);
@@ -444,7 +460,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
   const loadFen = useCallback(
     (text: string): string | null => {
       const err = game.load(text);
-      if (err) return FEN_ERROR_TEXT[err];
+      if (err) return t.fenErrors[err];
       evalMap.current.clear();
       lastCp.current = null;
       setCoach(null);
@@ -457,7 +473,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
       window.setTimeout(() => setSettingsOpen(false), 450);
       return null;
     },
-    [game, bump],
+    [game, bump, t],
   );
 
   // --- Görünüm verileri ---
@@ -467,9 +483,10 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
   const thinking = playing && !engineDecided;
   const bestView = bestSan && decided ? { san: bestSan, scoreLabel: engineTop ? topLabel : '' } : null;
   const note = askNote && askNote.fen === fen && askNote.text ? askNote.text : null;
-  const turnName = whiteToMove ? 'Beyaz' : 'Siyah';
+  const engineName = engine.status ? (engine.status.kind === 'builtin' ? t.engineBuiltin : engine.status.label) : null;
 
   return (
+    <LangContext.Provider value={lang}>
     <div className="app" onPointerDown={() => sfx.unlock()}>
       <header className="topbar">
         <div className="brand">
@@ -479,15 +496,15 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
           <div>
             <h1>Vezir</h1>
             <p className="sub">
-              {mode === 'edit' ? 'Tahta düzenleme' : status.kind === 'ongoing' ? `Sıra ${turnName.toLowerCase()}da` : 'Oyun bitti'}
+              {mode === 'edit' ? t.editingBoard : status.kind === 'ongoing' ? t.toMove(whiteToMove) : t.gameOver}
               <span className="dot-sep">·</span>
               <span className={`eng ${engine.status?.kind ?? 'loading'}`} data-testid="engine-chip">
-                {engine.status ? engine.status.label : engine.error ? 'Motor yok' : 'Motor hazırlanıyor'}
+                {engineName ?? (engine.error ? t.noEngine : t.enginePreparing)}
               </span>
             </p>
           </div>
         </div>
-        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label="Ayarlar" data-testid="btn-settings">
+        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t.settings} data-testid="btn-settings">
           <IconSettings />
         </button>
       </header>
@@ -516,25 +533,25 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
             {promo && (
               <div className="promo" data-testid="promo">
                 <div className="promo-card">
-                  <span>Terfi</span>
+                  <span>{t.promotion}</span>
                   <div className="promo-row">
-                    {[5, 4, 3, 2].map((t) => (
+                    {[5, 4, 3, 2].map((pt) => (
                       <button
-                        key={t}
+                        key={pt}
                         className="pal"
-                        aria-label={['', '', 'At', 'Fil', 'Kale', 'Vezir'][t]}
-                        data-testid={`promo-${'.PNBRQK'[t].toLowerCase()}`}
+                        aria-label={t.pieces[pt]}
+                        data-testid={`promo-${'.PNBRQK'[pt].toLowerCase()}`}
                         onClick={() => {
-                          const m = promo.moves.find((x) => movePromo(x) === t);
+                          const m = promo.moves.find((x) => movePromo(x) === pt);
                           if (m !== undefined) afterMove(game.play(m));
                         }}
                       >
-                        <PieceSvg code={t | (game.pos.turn === BLACK ? 8 : 0)} />
+                        <PieceSvg code={pt | (game.pos.turn === BLACK ? 8 : 0)} />
                       </button>
                     ))}
                   </div>
                   <button className="link-btn" onClick={() => setPromo(null)}>
-                    Vazgeç
+                    {t.cancel}
                   </button>
                 </div>
               </div>
@@ -569,7 +586,7 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
               line={lineText}
               thinking={thinking}
               depth={valid && !bookPick ? analysis.depth : 0}
-              engineLabel={engine.status?.label ?? '…'}
+              engineLabel={engineName ?? '…'}
               asking={asking}
               askNote={note}
               fromBook={!!bookPick}
@@ -603,5 +620,6 @@ export function App({ modeBar, initialGame }: { modeBar?: ReactNode; initialGame
         onLoadFen={loadFen}
       />
     </div>
+    </LangContext.Provider>
   );
 }

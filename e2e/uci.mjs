@@ -59,7 +59,7 @@ const browser = await chromium.launch({
   args: ['--no-sandbox', '--disable-background-networking', '--disable-sync', '--no-first-run'],
 });
 // Service worker'ı kapat: aksi halde Playwright'ın route() yakalaması worker betiği isteklerini göremez.
-const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', locale: 'tr-TR' });
 await context.addInitScript(() => {
   try {
     localStorage.setItem('chess-vision/settings/v1', JSON.stringify({ strength: 'fast', book: false }));

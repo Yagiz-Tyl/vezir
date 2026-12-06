@@ -2,6 +2,8 @@
 import { memo } from 'react';
 import type { GameStatus } from '../chess/types.ts';
 import type { CoachExplanation } from '../coach/ruleCoach.ts';
+import type { UiMessages } from '../i18n/index.ts';
+import { useT } from '../i18n/react.tsx';
 
 export interface BestView {
   san: string;
@@ -36,21 +38,16 @@ interface Props {
   opening: OpeningView | null;
 }
 
-function endTitle(s: GameStatus): { title: string; text: string } | null {
+function endTitle(s: GameStatus, t: UiMessages): { title: string; text: string } | null {
   switch (s.kind) {
     case 'checkmate':
-      return { title: 'Şah mat', text: `${s.winner === 0 ? 'Beyaz' : 'Siyah'} oyunu kazandı. Geri alarak son hamleleri inceleyebilirsin.` };
+      return { title: t.mateTitle, text: t.mateText(s.winner === 0) };
     case 'stalemate':
-      return { title: 'Pat', text: 'Hamle sırası olan tarafın yasal hamlesi yok ama şahı da tehdit altında değil; oyun berabere bitti.' };
+      return { title: t.stalemateTitle, text: t.stalemateText };
     case 'draw':
       return {
-        title: 'Beraberlik',
-        text:
-          s.reason === 'repetition'
-            ? 'Aynı pozisyon üç kez tekrarlandı.'
-            : s.reason === 'insufficient'
-              ? 'Tahtada mat yapmaya yetecek taş kalmadı.'
-              : 'Elli hamle kuralı: ilerleme olmadan elli hamle geçti.',
+        title: t.drawTitle,
+        text: s.reason === 'repetition' ? t.drawRepetition : s.reason === 'insufficient' ? t.drawInsufficient : t.drawFifty,
       };
     default:
       return null;
@@ -58,13 +55,14 @@ function endTitle(s: GameStatus): { title: string; text: string } | null {
 }
 
 export const CoachCard = memo(function CoachCard(p: Props) {
-  const end = endTitle(p.status);
+  const t = useT();
+  const end = endTitle(p.status, t);
 
   if (end) {
     return (
       <section className="card coach end" data-testid="coach-card" aria-live="polite">
         <div className="card-head">
-          <span className="eyebrow">Oyun bitti</span>
+          <span className="eyebrow">{t.gameOver}</span>
         </div>
         <h2 className="end-title">{end.title}</h2>
         <p className="coach-text" data-testid="coach-text">{end.text}</p>
@@ -76,8 +74,8 @@ export const CoachCard = memo(function CoachCard(p: Props) {
   return (
     <section className="card coach" data-testid="coach-card" aria-live="polite">
       <div className="card-head">
-        <span className="eyebrow">En iyi hamle &amp; koç yorumu</span>
-        <span className={`think${p.thinking ? ' on' : ''}`} title={p.thinking ? 'Motor düşünüyor' : 'Analiz tamam'}>
+        <span className="eyebrow">{t.coachEyebrow}</span>
+        <span className={`think${p.thinking ? ' on' : ''}`} title={p.thinking ? t.engineThinking : t.analysisDone}>
           <i />
           <i />
           <i />
@@ -85,7 +83,7 @@ export const CoachCard = memo(function CoachCard(p: Props) {
       </div>
 
       {waiting ? (
-        <div className="skeleton" aria-label="Motor düşünüyor">
+        <div className="skeleton" aria-label={t.engineThinking}>
           <div className="sk sk-chip" />
           <div className="sk sk-line" />
           <div className="sk sk-line short" />
@@ -95,16 +93,16 @@ export const CoachCard = memo(function CoachCard(p: Props) {
           <div className="best-row">
             <span className="san-chip" data-testid="best-san">{p.best!.san}</span>
             {p.best!.scoreLabel && <span className="score-chip" data-testid="best-score">{p.best!.scoreLabel}</span>}
-            {p.fromBook && <span className="book-badge" data-testid="book-badge">KİTAP</span>}
+            {p.fromBook && <span className="book-badge" data-testid="book-badge">{t.bookBadge}</span>}
             {p.explanation?.source === 'ai' && <span className="ai-badge">AI</span>}
           </div>
           {p.opening && (
             <p className="opening-name" data-testid="opening-name">
-              Açılış: <b>{p.opening.name}</b> · {p.opening.eco}
+              {t.opening} <b>{p.opening.name}</b> · {p.opening.eco}
             </p>
           )}
           <p className="coach-text" data-testid="coach-text">
-            {p.explanation?.text ?? 'Motor hamleyi buldu; açıklama hazırlanıyor.'}
+            {p.explanation?.text ?? t.explanationPending}
           </p>
           {p.askNote && <p className="ask-note">{p.askNote}</p>}
         </>
@@ -113,7 +111,7 @@ export const CoachCard = memo(function CoachCard(p: Props) {
       <div className="card-foot">
         {p.second ? (
           <span className="alt" data-testid="second-best">
-            <b>Alternatif</b> {p.second.san} {p.second.scoreLabel && <em>{p.second.scoreLabel}</em>}
+            <b>{t.alternative}</b> {p.second.san} {p.second.scoreLabel && <em>{p.second.scoreLabel}</em>}
           </span>
         ) : (
           <span className="alt muted">&nbsp;</span>
@@ -124,7 +122,7 @@ export const CoachCard = memo(function CoachCard(p: Props) {
         </span>
       </div>
       {p.line && !waiting && (
-        <div className="pv" title="Ana hat" data-testid="pv-line">
+        <div className="pv" title={t.mainLine} data-testid="pv-line">
           {p.line}
         </div>
       )}

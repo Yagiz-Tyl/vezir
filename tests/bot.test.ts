@@ -60,3 +60,30 @@ test('oyun sonu tablosu: mat eden hamle (dtm boş olsa da) önce, tekrara giden 
   assert.equal(pickTbMove(noMate, null, ['h1e4'])?.uci, 'h1g2');
   assert.equal(pickTbMove(noMate.slice(0, 1), null, ['h1e4'])?.uci, 'h1e4', 'başka seçenek yoksa yine oynar');
 });
+
+test('oyun sonu tablosu: mat 50 hamle sayacı dolmadan gelmiyorsa sayacı sıfırlayan yol (dtz) seçilir', async () => {
+  const { pickTbMove } = await import('../bot/online-data.ts');
+  const moves = [
+    { uci: 'a1a2', category: 'loss', dtz: -30, dtm: -41 }, // en kısa mat ama sayacı sıfırlamıyor
+    { uci: 'b5c6', category: 'loss', dtz: -1, dtm: -55 },  // taş alıyor / piyon sürüyor
+  ];
+  assert.equal(pickTbMove(moves, null, [], 0)?.uci, 'a1a2', 'sayaç boşken en kısa mat');
+  assert.equal(pickTbMove(moves, null, [], 70)?.uci, 'b5c6', 'sayaç 70 iken 41 yarım hamlelik mat yetişmez');
+  assert.equal(pickTbMove([{ uci: 'x', category: 'loss', dtz: -9, dtm: null }, { uci: 'y', category: 'loss', dtz: -3, dtm: null }])?.uci, 'y', 'dtm yoksa dtz');
+});
+
+test('bot sohbeti: Lichess botların link içeren mesajlarını attığı için hiçbir mesajda link yok', async () => {
+  const { GOODBYE, chatReply, hasLichessLink } = await import('../bot/lichess-bot.ts');
+  // lila RawHtml.urlPattern davranışı
+  assert.ok(hasLichessLink('github.com/Yagiz-Tyl/vezir'));
+  assert.ok(hasLichessLink('see https://example.net'));
+  assert.ok(hasLichessLink('lichess.org'));
+  assert.ok(!hasLichessLink('GitHub: Yagiz-Tyl/vezir'));
+  assert.ok(GOODBYE.length <= 140, String(GOODBYE.length));
+  assert.ok(!hasLichessLink(GOODBYE), GOODBYE);
+  const ctx = { engine: 'C/WASM + NNUE', version: 'Vezir 1.0', evalCp: 35, depth: 20 };
+  for (const c of ['!help', '!eval', '!engine', '!github', '!source']) {
+    const r = chatReply(c, ctx);
+    assert.ok(r && r.length <= 140 && !hasLichessLink(r), `${c}: ${r}`);
+  }
+});

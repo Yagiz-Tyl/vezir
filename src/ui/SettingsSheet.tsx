@@ -1,10 +1,11 @@
 // Gelişmiş ayarlar: motor gücü, tahta teması, FEN, ses/titreşim, isteğe bağlı AI koç anahtarı.
 import { useEffect, useState } from 'react';
 import type { EngineStatus, Strength } from '../engine/manager.ts';
-import { STRENGTH_LABEL } from '../engine/manager.ts';
 import type { BoardTheme, Settings } from '../state/settings.ts';
 import { IconCopy } from './icons.tsx';
 import { Sheet } from './Sheet.tsx';
+import { LANGS, type Lang } from '../i18n/index.ts';
+import { useT } from '../i18n/react.tsx';
 
 interface Props {
   open: boolean;
@@ -18,11 +19,12 @@ interface Props {
   onLoadFen?: (fen: string) => string | null;
 }
 
-const THEMES: { id: BoardTheme; label: string; light: string; dark: string }[] = [
-  { id: 'arduvaz', label: 'Arduvaz', light: '#D9D4C7', dark: '#667589' },
-  { id: 'ahsap', label: 'Ahşap', light: '#EBD2A8', dark: '#A8734A' },
-  { id: 'zumrut', label: 'Zümrüt', light: '#E8EFD8', dark: '#4F8F6B' },
+const THEMES: { id: BoardTheme; light: string; dark: string }[] = [
+  { id: 'arduvaz', light: '#D9D4C7', dark: '#667589' },
+  { id: 'ahsap', light: '#EBD2A8', dark: '#A8734A' },
+  { id: 'zumrut', light: '#E8EFD8', dark: '#4F8F6B' },
 ];
+const STRENGTHS: Strength[] = ['fast', 'balanced', 'deep'];
 
 function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; onChange: (v: boolean) => void; testid: string }) {
   return (
@@ -36,6 +38,7 @@ function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; o
 }
 
 export function SettingsSheet(p: Props) {
+  const t = useT();
   const [fenText, setFenText] = useState(p.fen);
   const [fenMsg, setFenMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -49,7 +52,7 @@ export function SettingsSheet(p: Props) {
 
   const load = () => {
     const err = p.onLoadFen?.(fenText.trim()) ?? null;
-    setFenMsg(err ? { ok: false, text: err } : { ok: true, text: 'Pozisyon yüklendi.' });
+    setFenMsg(err ? { ok: false, text: err } : { ok: true, text: t.fenLoaded });
   };
 
   const copy = async () => {
@@ -58,52 +61,73 @@ export function SettingsSheet(p: Props) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1400);
     } catch {
-      setFenMsg({ ok: false, text: 'Panoya kopyalanamadı; metni elle seçip kopyalayabilirsin.' });
+      setFenMsg({ ok: false, text: t.copyFailed });
     }
   };
 
   return (
-    <Sheet title="Ayarlar" open={p.open} onClose={p.onClose}>
+    <Sheet title={t.settings} open={p.open} onClose={p.onClose}>
       <section className="set-group">
-        <h3>Analiz derinliği</h3>
-        <div className="seg wide" role="group" aria-label="Analiz derinliği">
-          {(Object.keys(STRENGTH_LABEL) as Strength[]).map((s) => (
+        <h3>{t.language}</h3>
+        <select
+          className="text-input"
+          value={p.settings.lang}
+          onChange={(e) => p.update({ lang: e.target.value as Lang | 'auto' })}
+          aria-label={t.language}
+          data-testid="lang-select"
+        >
+          <option value="auto">{t.languageAuto}</option>
+          {LANGS.map((l) => (
+            <option key={l.id} value={l.id} lang={l.tag}>
+              {l.native}
+            </option>
+          ))}
+        </select>
+      </section>
+
+      <section className="set-group">
+        <h3>{t.depthTitle}</h3>
+        <div className="seg wide" role="group" aria-label={t.depthTitle}>
+          {STRENGTHS.map((s) => (
             <button key={s} className={p.settings.strength === s ? 'on' : ''} onClick={() => p.update({ strength: s })} data-testid={`strength-${s}`}>
-              {STRENGTH_LABEL[s]}
+              {t.strengths[s]}
             </button>
           ))}
         </div>
-        <p className="muted small">Dahili motorda düşünme süresi yaklaşık: Hızlı 1,5 sn · Dengeli 5 sn · Derin 20 sn (cihaz hızına göre ayarlanır). Uzun süre daha güçlü hamle demektir.</p>
+        <p className="muted small">{t.depthNote}</p>
         <p className="muted small">
           {p.engine
-            ? `Motor: ${p.engine.label}.${p.engine.note ? ' ' + p.engine.note : ''}`
+            ? t.engineLine(
+                p.engine.kind === 'builtin' ? t.engineBuiltin : p.engine.label,
+                p.engine.noteKey === 'sfFailed' ? t.engineNoteSfFailed : p.engine.noteKey === 'sfTimeout' ? t.engineNoteSfTimeout : (p.engine.note ?? ''),
+              )
             : p.engineError
-              ? `Motor başlatılamadı: ${p.engineError}`
-              : 'Motor hazırlanıyor…'}
+              ? t.engineFailed(p.engineError)
+              : `${t.enginePreparing}…`}
         </p>
       </section>
 
       <section className="set-group">
-        <h3>Tahta</h3>
-        <div className="themes" role="group" aria-label="Tahta teması">
-          {THEMES.map((t) => (
-            <button key={t.id} className={`theme${p.settings.boardTheme === t.id ? ' on' : ''}`} onClick={() => p.update({ boardTheme: t.id })} aria-pressed={p.settings.boardTheme === t.id} data-testid={`theme-${t.id}`}>
-              <span className="swatch" style={{ background: `linear-gradient(135deg, ${t.light} 50%, ${t.dark} 50%)` }} />
-              {t.label}
+        <h3>{t.boardTitle}</h3>
+        <div className="themes" role="group" aria-label={t.boardTheme}>
+          {THEMES.map((th) => (
+            <button key={th.id} className={`theme${p.settings.boardTheme === th.id ? ' on' : ''}`} onClick={() => p.update({ boardTheme: th.id })} aria-pressed={p.settings.boardTheme === th.id} data-testid={`theme-${th.id}`}>
+              <span className="swatch" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
+              {t.themes[th.id]}
             </button>
           ))}
         </div>
-        <Toggle label="En iyi hamle okları" on={p.settings.arrows} onChange={(v) => p.update({ arrows: v })} testid="tg-arrows" />
-        <Toggle label="Açılış kitabı" on={p.settings.book} onChange={(v) => p.update({ book: v })} testid="tg-book" />
-        <Toggle label="Her oyunda farklı açılış" on={p.settings.variety} onChange={(v) => p.update({ variety: v })} testid="tg-variety" />
-        <Toggle label="Koordinatlar" on={p.settings.coords} onChange={(v) => p.update({ coords: v })} testid="tg-coords" />
-        <Toggle label="Ses efektleri" on={p.settings.sound} onChange={(v) => p.update({ sound: v })} testid="tg-sound" />
-        <Toggle label="Titreşim" on={p.settings.haptics} onChange={(v) => p.update({ haptics: v })} testid="tg-haptics" />
+        <Toggle label={t.tgArrows} on={p.settings.arrows} onChange={(v) => p.update({ arrows: v })} testid="tg-arrows" />
+        <Toggle label={t.tgBook} on={p.settings.book} onChange={(v) => p.update({ book: v })} testid="tg-book" />
+        <Toggle label={t.tgVariety} on={p.settings.variety} onChange={(v) => p.update({ variety: v })} testid="tg-variety" />
+        <Toggle label={t.tgCoords} on={p.settings.coords} onChange={(v) => p.update({ coords: v })} testid="tg-coords" />
+        <Toggle label={t.tgSound} on={p.settings.sound} onChange={(v) => p.update({ sound: v })} testid="tg-sound" />
+        <Toggle label={t.tgHaptics} on={p.settings.haptics} onChange={(v) => p.update({ haptics: v })} testid="tg-haptics" />
       </section>
 
       {p.onLoadFen && (
       <section className="set-group">
-        <h3>Pozisyon (FEN)</h3>
+        <h3>{t.fenTitle}</h3>
         <textarea
           className="fen-input"
           value={fenText}
@@ -116,9 +140,9 @@ export function SettingsSheet(p: Props) {
           data-testid="fen-input"
         />
         <div className="row-gap">
-          <button className="btn" onClick={load} data-testid="fen-load">Yükle</button>
+          <button className="btn" onClick={load} data-testid="fen-load">{t.load}</button>
           <button className="btn ghost" onClick={copy} data-testid="fen-copy">
-            <IconCopy /> {copied ? 'Kopyalandı' : 'Kopyala'}
+            <IconCopy /> {copied ? t.copied : t.copy}
           </button>
         </div>
         {fenMsg && (
@@ -130,37 +154,31 @@ export function SettingsSheet(p: Props) {
       )}
 
       <section className="set-group">
-        <h3>AI Koç (isteğe bağlı)</h3>
-        <p className="muted small">
-          Anahtar olmadan da koç tam çalışır: açıklamalar cihazında, kural tabanlı üretilir. Anahtar girersen "AI Koça Sor" düğmesi, motorun
-          bulduğu hamleyi Claude ile daha akıcı anlatır. Hamleyi her zaman motor seçer.
-        </p>
+        <h3>{t.aiTitle}</h3>
+        <p className="muted small">{t.aiIntro}</p>
         <input
           className="text-input"
           type="password"
-          placeholder="Anthropic API anahtarı (sk-ant-…)"
+          placeholder={t.apiKeyPlaceholder}
           value={p.settings.apiKey}
           onChange={(e) => p.update({ apiKey: e.target.value.trim() })}
           autoComplete="off"
-          aria-label="API anahtarı"
+          aria-label={t.apiKeyAria}
           data-testid="api-key"
         />
         <input className="text-input" type="text" placeholder="Model" value={p.settings.model} onChange={(e) => p.update({ model: e.target.value.trim() })} aria-label="Model" />
-        <Toggle label="Anahtarı bu cihazda hatırla" on={p.settings.rememberKey} onChange={(v) => p.update({ rememberKey: v })} testid="tg-remember-key" />
+        <Toggle label={t.rememberKey} on={p.settings.rememberKey} onChange={(v) => p.update({ rememberKey: v })} testid="tg-remember-key" />
         {p.settings.apiKey && (
           <button className="btn ghost" onClick={() => p.update({ apiKey: '' })} data-testid="api-key-clear">
-            Anahtarı sil
+            {t.deleteKey}
           </button>
         )}
         <p className="muted small" data-testid="api-key-note">
-          {p.settings.rememberKey
-            ? 'Anahtar bu tarayıcıda kalıcı saklanır. Ortak kullanılan bir cihazda bu seçeneği kapat.'
-            : 'Anahtar yalnızca bu oturumda tutulur; sekmeyi kapatınca silinir.'}{' '}
-          İstekler doğrudan Anthropic'e gider; anahtarın başka hiçbir yere gönderilmez.
+          {p.settings.rememberKey ? t.keyPersistent : t.keySession} {t.keyPrivacy}
         </p>
       </section>
 
-      <p className="muted small about">Vezir — Satranç Koçu · GPL-3.0-or-later · Açık kaynak</p>
+      <p className="muted small about">{t.about}</p>
     </Sheet>
   );
 }

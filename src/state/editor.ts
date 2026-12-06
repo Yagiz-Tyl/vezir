@@ -1,6 +1,7 @@
 // Tahta düzenleme yardımcıları: kare dizisinden FEN üretimi ve hata metinleri. Arayüzden bağımsızdır.
 import { pieceToChar } from '../chess/types.ts';
 import type { FenError } from '../chess/position.ts';
+import { tr } from '../i18n/langs/tr.ts';
 
 export interface Castling {
   K: boolean;
@@ -32,10 +33,5 @@ export function cellsToFen(cells: ArrayLike<number>, turn: 'w' | 'b', castling: 
   return `${ranks.join('/')} ${turn} ${c || '-'} - 0 1`;
 }
 
-export const FEN_ERROR_TEXT: Record<FenError, string> = {
-  format: 'Bu metin geçerli bir FEN gibi görünmüyor.',
-  kings: 'Her renkten tam olarak bir şah olmalı.',
-  pawns: 'Piyonlar 1. ya da 8. sırada olamaz.',
-  pieces: 'Bir tarafta çok fazla taş var.',
-  check: 'Sırası olmayan tarafın şahı tehdit altında olamaz.',
-};
+/** Türkçe hata metinleri (arayüz seçili dildekileri i18n'den alır). */
+export const FEN_ERROR_TEXT: Record<FenError, string> = tr.ui.fenErrors;

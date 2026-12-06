@@ -8,7 +8,7 @@ import { pvSan, type CoachExplanation } from '../coach/ruleCoach.ts';
 import { sfx } from '../audio/sfx.ts';
 import { haptics } from '../audio/haptics.ts';
 import { BOT_LEVELS, chooseMove, humanDelayMs, searchLimits, type BotLevel } from '../play/botLevel.ts';
-import { TX } from '../play/strings.ts';
+import { messages, resolveLang } from '../i18n/index.ts';
 import { ChessClock, formatClock, isTimed, moveBudgetMs, TIME_CONTROLS, timeControlById } from '../play/timeControl.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import { Game, type MoveResult } from '../state/game.ts';
@@ -42,7 +42,7 @@ function loadCfg(): BotConfig {
   }
 }
 
-type Outcome = { kind: 'win' | 'loss' | 'draw'; reason: keyof typeof TX.reason };
+type Outcome = { kind: 'win' | 'loss' | 'draw'; reason: 'checkmate' | 'timeout' | 'timeoutDraw' | 'resign' | 'stalemate' | 'repetition' | 'insufficient' | 'fifty' };
 
 interface Hint {
   fen: string;
@@ -69,10 +69,18 @@ function outcomeOf(s: GameStatus, human: Color): Outcome | null {
   return { kind: 'draw', reason: s.reason };
 }
 
-export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void }) {
+type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * `active` yanlışken (başka mod açıkken) ekran bağlı kalır: oyun korunur, saat durur, bot düşünmez.
+ */
+export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void; active: boolean; settingsState: SettingsState }) {
   const engine = useEngine();
   const manager = engine.manager;
-  const [settings, update] = useSettings();
+  const [settings, update] = settingsState;
+  const lang = resolveLang(settings.lang);
+  const T = messages(lang).play;
+  const ui = messages(lang).ui;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cfg, setCfg] = useState<BotConfig>(loadCfg);
 
@@ -112,7 +120,23 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
   const timed = isTimed(clock.tc);
   const status = game.status();
   const live = phase === 'play' && !outcome;
-  const humanTurn = live && game.pos.turn === human;
+  const humanTurn = active && live && game.pos.turn === human;
+
+  // Başka moda geçince saat durur, dönünce kaldığı yerden devam eder.
+  const pausedSide = useRef<Color | null>(null);
+  useEffect(() => {
+    const c = clockRef.current;
+    const n = performance.now();
+    if (!active) {
+      pausedSide.current = c.active;
+      if (c.active !== null) c.stop(n);
+    } else if (pausedSide.current !== null) {
+      if (phase === 'play' && !outcome) c.start(pausedSide.current, n);
+      pausedSide.current = null;
+      setNow(n);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
 
   const finish = useCallback(
     (o: Outcome) => {
@@ -144,7 +168,7 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
 
   // --- Saat: görüntü yenileme ve süre bitimi ---
   useEffect(() => {
-    if (!live || !timed) return;
+    if (!live || !timed || !active) return;
     const t = window.setInterval(() => {
       const n = performance.now();
       setNow(n);
@@ -156,16 +180,17 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
       }
     }, 100);
     return () => window.clearInterval(t);
-  }, [live, timed, clock, game, human, finish]);
+  }, [live, timed, active, clock, game, human, finish]);
 
   // --- Bot hamlesi ---
   const ctxKey = fen + '|' + game.moveCount;
   useEffect(() => {
-    if (!manager || !live || game.pos.turn !== bot) return;
+    if (!manager || !live || !active || game.pos.turn !== bot) return;
     let alive = true;
     const fenNow = game.fen;
     const ply = game.moveCount;
     const ctx = { fen: fenNow, ...game.context };
+    let pending = true;
     setBotThinking(true);
     (async () => {
       const t0 = performance.now();
@@ -173,8 +198,13 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
       let uci: string | null = null;
       if (settings.book && ply < 24) uci = getBook().pick(game.pos, seed)?.uci ?? null;
       if (!uci) {
-        const lines = await manager.searchLines(ctx, searchLimits(level, budget));
-        if (!alive) return;
+        // Arama başka bir istekle iptal edilirse (ör. ayar değişti) birkaç kez yeniden dene
+        let lines = null;
+        for (let i = 0; i < 3 && !lines; i++) {
+          lines = await manager.searchLines(ctx, searchLimits(level, budget));
+          if (!alive) return; // ekran değişti: yeniden etkinleşince arama baştan başlar
+        }
+        pending = false;
         uci = lines ? chooseMove(lines, level) : null;
       }
       const wait = humanDelayMs(level, budget) - (performance.now() - t0);
@@ -187,9 +217,11 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
     })();
     return () => {
       alive = false;
+      if (pending) manager.stop(); // başka moda geçildi ya da oyun değişti: yarım aramayı bırak
+      setBotThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager, live, ctxKey, bot, level, seed]);
+  }, [manager, live, active, ctxKey, bot, level, seed]);
 
   // --- Oyuncu hamlesi ---
   const onHumanMove = useCallback(
@@ -267,12 +299,13 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
       setHintLoading(false);
       if (res.cancelled || !res.main || !res.main.pv[0] || game.fen !== fenNow) return;
       const uci = res.main.pv[0];
-      const expl = coachService.quick({ fen: fenNow, bestUci: uci, pv: res.main.pv, score: res.main.score, prev: null, book: null, openingName: null });
+      const expl = coachService.quick({ fen: fenNow, bestUci: uci, pv: res.main.pv, score: res.main.score, prev: null, book: null, openingName: null, lang });
       setHint({ fen: fenNow, uci, san: pvSan(fenNow, [uci])[0] ?? uci, step: 1, expl });
       setHintsUsed((n) => n + 1);
     });
-  }, [humanTurn, manager, hint, fen, game]);
+  }, [humanTurn, manager, hint, fen, game, lang]);
 
+  // İpucu açıklaması o anki dilde yeniden üretilir (dil değişirse)
   const hintView = hint && hint.fen === fen && humanTurn ? hint : null;
   useEffect(() => {
     if (hintView?.step === 1) input.setSelected(uciToIdx(hintView.uci.slice(0, 2)));
@@ -284,14 +317,14 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
   );
 
   // --- Görünüm ---
-  const levelLabel = TX.levels[level];
+  const levelLabel = T.levels[level];
   const clockText = (c: Color) => (timed ? formatClock(clock.timeLeft(c, live ? now : performance.now())) : '');
   const low = (c: Color) => timed && clock.timeLeft(c, now) < 10_000;
   const strip = (c: Color, who: string) => (
     <div className={`player-strip${live && game.pos.turn === c ? ' active' : ''}`} data-testid={c === human ? 'strip-you' : 'strip-bot'}>
       <span className={`pdot ${c === WHITE ? 'w' : 'b'}`} />
       <span className="pname">{who}</span>
-      {c === bot && botThinking && <span className="think on" aria-label={TX.botThinking}><i /><i /><i /></span>}
+      {c === bot && botThinking && <span className="think on" aria-label={T.botThinking}><i /><i /><i /></span>}
       {timed && (
         <span className={`clock${low(c) ? ' low' : ''}`} data-testid={c === human ? 'clock-you' : 'clock-bot'}>
           {clockText(c)}
@@ -300,41 +333,41 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
     </div>
   );
   const topColor = flipped ? WHITE : BLACK;
-  const subtitle = phase === 'setup' ? TX.setupTitle : `${TX.modes.bot} · ${levelLabel}${timed ? ' · ' + clock.tc.id : ''}`;
+  const subtitle = phase === 'setup' ? T.setupTitle : `${T.modes.bot} · ${levelLabel}${timed ? ' · ' + clock.tc.id : ''}`;
 
   const setupCard = (
     <section className="card setup" data-testid="bot-setup">
       <div className="card-head">
-        <span className="eyebrow">{TX.setupTitle}</span>
+        <span className="eyebrow">{T.setupTitle}</span>
       </div>
-      <h3 className="set-label">{TX.color}</h3>
-      <div className="seg" role="group" aria-label={TX.color}>
+      <h3 className="set-label">{T.color}</h3>
+      <div className="seg" role="group" aria-label={T.color}>
         {(['w', 'b', 'r'] as ColorChoice[]).map((c) => (
           <button key={c} className={cfg.color === c ? 'on' : ''} onClick={() => setCfg({ ...cfg, color: c })} data-testid={`color-${c}`}>
-            {TX.colors[c]}
+            {T.colors[c]}
           </button>
         ))}
       </div>
-      <h3 className="set-label">{TX.level}</h3>
-      <div className="seg" role="group" aria-label={TX.level}>
+      <h3 className="set-label">{T.level}</h3>
+      <div className="seg" role="group" aria-label={T.level}>
         {BOT_LEVELS.map((l) => (
           <button key={l} className={cfg.level === l ? 'on' : ''} onClick={() => setCfg({ ...cfg, level: l })} data-testid={`level-${l}`}>
-            {TX.levels[l]}
+            {T.levels[l]}
           </button>
         ))}
       </div>
-      <p className="muted small">{TX.levelNote[cfg.level]}</p>
-      <h3 className="set-label">{TX.time}</h3>
-      <div className="seg" role="group" aria-label={TX.time}>
+      <p className="muted small">{T.levelNote[cfg.level]}</p>
+      <h3 className="set-label">{T.time}</h3>
+      <div className="seg" role="group" aria-label={T.time}>
         {TIME_CONTROLS.map((t) => (
           <button key={t.id} className={cfg.tc === t.id ? 'on' : ''} onClick={() => setCfg({ ...cfg, tc: t.id })} data-testid={`tc-${t.id}`}>
-            {t.id === 'none' ? TX.untimed : t.id}
+            {t.id === 'none' ? T.untimed : t.id}
           </button>
         ))}
       </div>
-      <p className="muted small">{TX.timeNote}</p>
+      <p className="muted small">{T.timeNote}</p>
       <button className="cta" onClick={start} disabled={!manager} data-testid="bot-start">
-        {TX.start}
+        {T.start}
       </button>
     </section>
   );
@@ -342,27 +375,27 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
   const statusCard = outcome ? (
     <section className={`card result ${outcome.kind}`} data-testid="bot-result" aria-live="polite">
       <div className="card-head">
-        <span className="eyebrow">{TX.bot(levelLabel)}</span>
+        <span className="eyebrow">{T.botName(levelLabel)}</span>
       </div>
-      <h2 className="end-title">{TX.result[outcome.kind]}</h2>
+      <h2 className="end-title">{T.result[outcome.kind]}</h2>
       <p className="coach-text">
-        {TX.reason[outcome.reason]} {TX.hintsUsed(hintsUsed)}.
+        {T.reason[outcome.reason]} {T.hintsUsed(hintsUsed)}.
       </p>
       <div className="row-gap">
-        <button className="btn" onClick={start} data-testid="bot-rematch">{TX.newGame}</button>
+        <button className="btn" onClick={start} data-testid="bot-rematch">{T.newGame}</button>
         <button className="btn ghost" onClick={() => onAnalyze(game.context.startFen, game.context.moves)} data-testid="bot-analyze">
-          {TX.analyze}
+          {T.analyze}
         </button>
       </div>
     </section>
   ) : (
     <section className="card coach compact" data-testid="bot-status" aria-live="polite">
       <div className="card-head">
-        <span className="eyebrow">{humanTurn ? TX.yourTurn : TX.botThinking}</span>
-        <span className="meta">{TX.hintsUsed(hintsUsed)}</span>
+        <span className="eyebrow">{live && game.pos.turn === human ? T.yourTurn : T.botThinking}</span>
+        <span className="meta">{T.hintsUsed(hintsUsed)}</span>
       </div>
-      {hintLoading && <p className="coach-text muted">{TX.hintLoading}</p>}
-      {hintView?.step === 1 && <p className="coach-text" data-testid="hint-text">{TX.hintPiece}</p>}
+      {hintLoading && <p className="coach-text muted">{T.hintLoading}</p>}
+      {hintView?.step === 1 && <p className="coach-text" data-testid="hint-text">{T.hintPiece}</p>}
       {hintView?.step === 2 && (
         <>
           <div className="best-row">
@@ -371,7 +404,7 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
           <p className="coach-text" data-testid="hint-text">{hintView.expl?.text ?? ''}</p>
         </>
       )}
-      {!hintLoading && !hintView && timed && game.moveCount === 0 && <p className="coach-text muted">{TX.waitingFirst}</p>}
+      {!hintLoading && !hintView && timed && game.moveCount === 0 && <p className="coach-text muted">{T.waitingFirst}</p>}
     </section>
   );
 
@@ -381,7 +414,7 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
       {modeBar}
       <main className="stage">
         <div className="board-box">
-          {phase === 'play' && strip(topColor, topColor === human ? TX.you : TX.bot(levelLabel))}
+          {phase === 'play' && strip(topColor, topColor === human ? T.you : T.botName(levelLabel))}
           <Board
             pieces={input.pieces}
             flipped={flipped}
@@ -399,31 +432,31 @@ export function BotScreen({ modeBar, onAnalyze }: { modeBar: ReactNode; onAnalyz
           >
             {input.promoNode}
           </Board>
-          {phase === 'play' && strip((topColor ^ 1) as Color, topColor === human ? TX.bot(levelLabel) : TX.you)}
+          {phase === 'play' && strip((topColor ^ 1) as Color, topColor === human ? T.botName(levelLabel) : T.you)}
         </div>
         <div className="panel">
           {phase === 'setup' ? setupCard : statusCard}
           {phase === 'play' && (
-            <nav className="controls" aria-label={TX.modes.bot}>
-              <button className="ctl" onClick={takeback} disabled={!canTakeback} aria-label={TX.takeback} data-testid="btn-takeback">
+            <nav className="controls" aria-label={T.modes.bot}>
+              <button className="ctl" onClick={takeback} disabled={!canTakeback} aria-label={T.takeback} data-testid="btn-takeback">
                 <IconUndo />
-                <span>{TX.takeback}</span>
+                <span>{T.takeback}</span>
               </button>
-              <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={TX.flip} data-testid="btn-flip">
+              <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={ui.flip} data-testid="btn-flip">
                 <IconFlip />
-                <span>{TX.flip}</span>
+                <span>{ui.flip}</span>
               </button>
-              <button className="ctl primary" onClick={askHint} disabled={!humanTurn || hintLoading || hintView?.step === 2 || status.kind !== 'ongoing'} aria-label={TX.hint} data-testid="btn-hint">
+              <button className="ctl primary" onClick={askHint} disabled={!humanTurn || hintLoading || hintView?.step === 2 || status.kind !== 'ongoing'} aria-label={T.hint} data-testid="btn-hint">
                 <IconBulb />
-                <span>{hintView?.step === 1 ? TX.hintMore : TX.hint}</span>
+                <span>{hintView?.step === 1 ? T.hintMore : T.hint}</span>
               </button>
-              <button className={`ctl${confirmResign ? ' danger' : ''}`} onClick={resign} disabled={!live} aria-label={TX.resign} data-testid="btn-resign">
+              <button className={`ctl${confirmResign ? ' danger' : ''}`} onClick={resign} disabled={!live} aria-label={T.resign} data-testid="btn-resign">
                 <IconFlag />
-                <span>{confirmResign ? TX.resignConfirm : TX.resign}</span>
+                <span>{confirmResign ? T.resignConfirm : T.resign}</span>
               </button>
-              <button className="ctl" onClick={toSetup} aria-label={TX.newGame} data-testid="btn-new">
+              <button className="ctl" onClick={toSetup} aria-label={T.newGame} data-testid="btn-new">
                 <IconPlus />
-                <span>{TX.newGame}</span>
+                <span>{T.newGame}</span>
               </button>
             </nav>
           )}
