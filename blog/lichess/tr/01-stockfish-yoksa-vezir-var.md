@@ -90,7 +90,7 @@ Rust'a geçme fikri hâlâ aklımda. Bir gün. Belki.
 
 Kendi bilgisayarında kendine karşı oynayan bir motor, aynanın karşısında boks yapan adam gibidir. Gerçek sınav başka motorlar.
 
-Vezir'e Lichess'te bir bot hesabı açtım. Windows bilgisayarım gece gündüz açık, Vezir orada oturup başka botlara meydan okuyor. Ve 1 Aralık gecesi, uyumam gereken bir saatte, Lichess'in Stockfish seviye 8 yapay zekâsına karşı ilk galibiyetini aldı. Sonra bir tane daha:
+Vezir'e Lichess'te [bir bot hesabı](https://lichess.org/@/CLAUDE_BOT-1) açtım. Windows bilgisayarım gece gündüz açık, Vezir orada oturup başka botlara meydan okuyor. Ve 1 Aralık gecesi, uyumam gereken bir saatte, Lichess'in Stockfish seviye 8 yapay zekâsına karşı ilk galibiyetini aldı. Sonra bir tane daha:
 
 https://lichess.org/vMmhTvZv
 

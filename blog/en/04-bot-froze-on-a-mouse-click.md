@@ -65,7 +65,7 @@ And then there are the bugs you'd rather not tell anyone about. I'm telling you:
 
 ## So far
 
-After all of that was fixed: 189 games of 3+2 blitz, **112 wins, 42 losses, 35 draws.** Blitz rating around 2326. Type `!eval` in the chat and he'll tell you how he sees the position; type `!engine` and he'll tell you who he is.
+After all of that was fixed: 189 games of 3+2 blitz, **112 wins, 42 losses, 35 draws.** Blitz rating around 2326. [You can challenge him](https://lichess.org/@/CLAUDE_BOT-1). Type `!eval` in the chat and he'll tell you how he sees the position; type `!engine` and he'll tell you who he is.
 
 I went through his recent losses one by one and something caught my eye. In each of his last five losses, the critical mistake was made with **about two minutes** on Vezir's clock. So not in time trouble. With plenty of time, fast and wrong.
 

@@ -90,7 +90,7 @@ Moving to Rust is still on my mind. One day. Maybe.
 
 An engine playing itself on your own computer is like a man shadow boxing in front of a mirror. The real test is other engines.
 
-I opened a bot account for Vezir on Lichess. My Windows desktop is on day and night, and Vezir sits there challenging other bots. On the night of December 1st, at an hour when I should have been asleep, he won his first game against Lichess's Stockfish level 8. Then another one:
+I opened [a bot account](https://lichess.org/@/CLAUDE_BOT-1) for Vezir on Lichess. My Windows desktop is on day and night, and Vezir sits there challenging other bots. On the night of December 1st, at an hour when I should have been asleep, he won his first game against Lichess's Stockfish level 8. Then another one:
 
 https://lichess.org/vMmhTvZv
 

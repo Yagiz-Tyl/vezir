@@ -19,6 +19,7 @@
   <a class="mark" href="../../en/">The Vizier’s Divan</a>
   <nav>
     <a href="../../en/#levhalar">Posts</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Challenge the bot</a>
     <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Code</a>
     <a href="../../" lang="tr" hreflang="tr">Türkçe</a>
   </nav>
@@ -60,7 +61,7 @@
 <p>And then there are the bugs you’d rather not tell anyone about. I’m telling you:</p>
 <ul><li>Even with <strong>mate in one</strong> on the board, I left everything to the search. Now, if there is a mate in one, it gets played first, whatever the engine thinks. No debate.</li><li>The search could still evaluate a position with two kings and a knight as &quot;I’m a knight up&quot;. Insufficient material is now a draw in search.</li><li>Repetition avoidance was added in tablebase positions. Drifting into a draw by threefold repetition in a won game is beneath a pasha.</li></ul>
 <h2 id="so-far">So far</h2>
-<p>After all of that was fixed: 189 games of 3+2 blitz, <strong>112 wins, 42 losses, 35 draws.</strong> Blitz rating around 2326. Type <code>!eval</code> in the chat and he’ll tell you how he sees the position; type <code>!engine</code> and he’ll tell you who he is.</p>
+<p>After all of that was fixed: 189 games of 3+2 blitz, <strong>112 wins, 42 losses, 35 draws.</strong> Blitz rating around 2326. <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">You can challenge him</a>. Type <code>!eval</code> in the chat and he’ll tell you how he sees the position; type <code>!engine</code> and he’ll tell you who he is.</p>
 <p>I went through his recent losses one by one and something caught my eye. In each of his last five losses, the critical mistake was made with <strong>about two minutes</strong> on Vezir’s clock. So not in time trouble. With plenty of time, fast and wrong.</p>
 <p>The pasha wasn’t thinking when he needed to think. The next post is exactly about that: teaching Vezir to use his clock. The biggest Elo gain in this blog didn’t come from a chess idea, it came from an hourglass.</p>
 <p>Vezir is open source: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>

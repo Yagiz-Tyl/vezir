@@ -12,7 +12,7 @@ const REPO = 'https://github.com/Yagiz-Tyl/vezir';
 const T = {
   tr: {
     lang: 'tr', site: 'Vezir’in Divanı', home: '/', postDir: 'yazilar', other: 'en', otherLabel: 'English', otherHome: 'en/',
-    nav: { posts: 'Yazılar', code: 'Kod', }, levha: 'Levha',
+    nav: { posts: 'Yazılar', bot: 'Bota meydan oku', code: 'Kod' }, levha: 'Levha',
     heroTitle: ['Vezir’in', 'Divanı'],
     heroText: 'Kendi yazdığım satranç motoru Vezir’in defteri. Neyi denedim, ne tuttu, ne mezarlığa gitti: hepsi maçla ölçülmüş hâliyle burada.',
     heroCta: 'İlk yazıdan başla',
@@ -23,7 +23,7 @@ const T = {
   },
   en: {
     lang: 'en', site: 'The Vizier’s Divan', home: '/en/', postDir: 'en/posts', other: 'tr', otherLabel: 'Türkçe', otherHome: '',
-    nav: { posts: 'Posts', code: 'Code' }, levha: 'Plate',
+    nav: { posts: 'Posts', bot: 'Challenge the bot', code: 'Code' }, levha: 'Plate',
     heroTitle: ['The Vizier’s', 'Divan'],
     heroText: 'The notebook of Vezir, the chess engine I am writing from scratch. What I tried, what worked, what went to the graveyard: all of it measured in games.',
     heroCta: 'Start with the first post',
@@ -159,6 +159,7 @@ ${image ? `<meta property="og:image" content="${rel}assets/kapaklar/${image}"><m
   <a class="mark" href="${rel}${t.lang === 'tr' ? '' : 'en/'}">${t.site}</a>
   <nav>
     <a href="${rel}${t.lang === 'tr' ? '' : 'en/'}#levhalar">${t.nav.posts}</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">${t.nav.bot}</a>
     <a href="${REPO}" rel="noopener">${t.nav.code}</a>
     <a href="${rel}${t.lang === 'tr' ? 'en/' : ''}" lang="${t.other}" hreflang="${t.other}">${t.otherLabel}</a>
   </nav>

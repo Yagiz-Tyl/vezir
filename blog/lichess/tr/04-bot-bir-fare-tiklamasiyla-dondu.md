@@ -60,7 +60,7 @@ Bir de, insanın kimseye anlatmak istemediği türden hatalar var. Anlatıyorum:
 
 ## Bugüne kadar
 
-Bunların hepsi düzeldikten sonra 3+2 blitz'de 189 oyun: **112 galibiyet, 42 mağlubiyet, 35 beraberlik.** Blitz puanı 2326 civarında. Sohbete `!eval` yazarsanız size konumu nasıl gördüğünü, `!engine` yazarsanız kim olduğunu anlatıyor.
+Bunların hepsi düzeldikten sonra 3+2 blitz'de 189 oyun: **112 galibiyet, 42 mağlubiyet, 35 beraberlik.** Blitz puanı 2326 civarında. [Ona meydan okuyabilirsiniz](https://lichess.org/@/CLAUDE_BOT-1). Sohbete `!eval` yazarsanız size konumu nasıl gördüğünü, `!engine` yazarsanız kim olduğunu anlatıyor.
 
 Son kayıplarına tek tek baktım ve bir şey dikkatimi çekti. Son beş kaybın her birinde kritik hata, Vezir'in saatinde **iki dakika civarı** süre varken yapılmıştı. Yani zaman sıkıntısında değil. Bol süresi varken, hızlı ve yanlış.
 

@@ -89,7 +89,7 @@ Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme ge
 - Kapaklar kodla çizilir (`blog/kapak-kaynak/`, tasarım felsefesi "Divan Geometrisi"): İznik paleti, kâğıt dokusu, tezhip çerçeve, her kapakta tek fikir ve tek sayı. Maskot **Vezir Paşa**: satranç taşı gövdeli, kallavi sarıklı, bıyıklı. TR ve EN (`-en`) sürümleri var.
 - Site: lacivert "gece divanı" + kâğıt okuma yüzeyi, Gloock + Crimson Pro (OFL, kendi sunucumuzdan).
 - PR #1'deki eski blog ve Canva kapakları artık kullanılmıyor.
-- **Sitede ve yazılarda Claude adı geçmeyecek.** Bot hesabının adı da bu yüzden yazılarda geçmiyor (kullanıcıya soruldu).
+- **Sitede ve yazılarda Claude adı geçmeyecek.** Bot hesabının adı metinde geçmez; Yağız kararı (7 Ara): yalnız profil linki verilir (yazı I ve IV, site menüsü).
 
 ## 7. Rakip araştırması (özet)
 
