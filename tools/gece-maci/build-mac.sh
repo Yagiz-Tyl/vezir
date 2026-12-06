@@ -87,14 +87,31 @@ b_eubos() {
   chmod +x "$OUT/motorlar/eubos/eubos.sh"
   kaydet Eubos motorlar/eubos/eubos.sh
 }
+b_weiawaga() {
+  cd "$W" && git clone -q --depth 1 --recurse-submodules https://github.com/Heiaha/Weiawaga && cd Weiawaga
+  ls; cargo --version
+  RUSTFLAGS="-C target-cpu=apple-m1" cargo build --release
+  f=$(find target/release -maxdepth 1 -type f -perm -111 | head -1); echo "çıktı: $f"; [ -n "$f" ]
+  cp "$f" "$OUT/motorlar/weiawaga"
+  kaydet Weiawaga motorlar/weiawaga
+}
+b_pawn() {
+  cd "$W" && git clone -q --depth 1 --recurse-submodules https://github.com/ruicoelhopedro/pawn && cd pawn
+  ls; sed -n 1,40p Makefile 2>/dev/null || sed -n 1,40p makefile
+  touch "$W/.isaret"; sleep 1
+  make -j4 || make -j4 ARCH=native
+  f=$(newest_exe . 2); echo "çıktı: $f"; [ -n "$f" ]
+  cp "$f" "$OUT/motorlar/pawn"
+  kaydet Pawn motorlar/pawn
+}
 b_kitap() {
   cd "$W" && curl -fsSL -o 8moves.zip https://github.com/official-stockfish/books/raw/master/8moves_v3.pgn.zip
   unzip -o -q 8moves.zip && cp 8moves_v3.pgn "$OUT/acilislar.pgn"
   grep -c '^\[Event' "$OUT/acilislar.pgn"
 }
-export -f b_fastchess b_vezir b_patricia b_radiance b_tofiks b_lynx b_eubos b_kitap
+export -f b_fastchess b_vezir b_patricia b_radiance b_tofiks b_lynx b_eubos b_weiawaga b_pawn b_kitap
 
-for b in fastchess kitap vezir patricia radiance tofiks lynx eubos; do
+for b in fastchess kitap vezir patricia radiance tofiks lynx eubos weiawaga pawn; do
   echo "== $b başlıyor" | tee -a "$LOG"
   if bash -ec "b_$b" >> "$LOG" 2>&1; then echo "== $b TAMAM" | tee -a "$LOG"; else echo "== $b BAŞARISIZ" | tee -a "$LOG"; fi
 done

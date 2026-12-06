@@ -1,7 +1,7 @@
 Vezir gece maçı (Mac, Apple Silicon)
 
 Ne yapar: Vezir, Lichess'te karşılaştığımız açık kaynak botların motorlarına karşı
-(Patricia, Radiance, Tofiks, Lynx, Eubos...) gece boyu oynar. Her açılış iki renkle oynanır.
+(Patricia, Radiance, Tofiks, Lynx, Eubos, Weiawaga, Pawn) gece boyu oynar. Her açılış iki renkle oynanır.
 
 Başlatma: Gece-Maci.command dosyasına çift tıkla (ya da Terminal'de ./baslat.sh).
   Varsayılan: 1 dk + 1 sn, aynı anda 4 oyun, en çok 9 saat.

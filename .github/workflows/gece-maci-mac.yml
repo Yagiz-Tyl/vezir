@@ -24,7 +24,7 @@ jobs:
       - name: Radiance kaynağı ve Zig sürümü
         id: zigv
         run: |
-          mkdir -p _work && git clone -q --depth 1 https://github.com/ppipelin/radiance _work/radiance || true
+          mkdir -p _work && git clone -q --depth 1 --recurse-submodules --shallow-submodules https://github.com/ppipelin/radiance _work/radiance || true
           v=$(grep -Eo 'minimum_zig_version *= *"[^"]+"' _work/radiance/build.zig.zon 2>/dev/null | grep -Eo '[0-9][^"]*' || true)
           echo "zig sürümü: ${v:-latest}"
           echo "v=${v:-latest}" >> "$GITHUB_OUTPUT"
@@ -39,7 +39,7 @@ jobs:
       - name: Deneme maçı (her rakiple 2 kısa oyun)
         run: |
           cd Gece-Maci
-          TEST=1 CONC=3 ./baslat.sh 2>&1 | tail -60 | tee ../deneme-maci.txt
+          TEST=1 CONC=3 ./baslat.sh 2>&1 | tail -40 | tee ../deneme-maci.txt
           mv oyunlar/*.pgn ../deneme-maci.pgn 2>/dev/null || true
           rm -rf oyunlar/*
       - name: Paketle ve sürüme yükle

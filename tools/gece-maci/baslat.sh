@@ -61,7 +61,7 @@ ZAMAN=$!
   -rounds $ROUNDS -games 2 -repeat -concurrency $CONC -recover \
   -ratinginterval 20 -scoreinterval 20 \
   -pgnout file=$PGN \
-  -log file=oyunlar/fastchess-$AN.log level=warn 2>&1 | tee $OZET
+  -log file=oyunlar/fastchess-$AN.log level=warn 2>&1 | grep --line-buffered -vE '^(Info|Position|Moves|Warning);' | tee $OZET
 kill $ZAMAN 2>/dev/null
 echo
 echo "Bitti. Oyunlar: $(pwd)/$PGN"
