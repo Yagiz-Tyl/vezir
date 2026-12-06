@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to build a chess engine · Vezir</title>
+<meta name="description" content="Board, search, evaluation and measurement: the basics of a chess engine, then the first two weeks of Vezir, mistakes included.">
+<meta property="og:title" content="How to build a chess engine">
+<meta property="og:description" content="From the basics to NNUE: Vezir's first two weeks, measurements and mistakes.">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="alternate" hreflang="tr" href="../../yazilar/satranc-motoru-nasil-yapilir.html">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <nav class="nav" aria-label="Site">
+      <a class="brand" href="../index.html"><img src="../../assets/vezir.svg" alt="">Vezir</a>
+      <a class="l" href="../index.html#posts">Posts</a>
+      <a class="l" href="https://lichess.org/@/CLAUDE_BOT-1">Lichess bot</a>
+      <a class="l" href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+      <a class="l lang" href="../../yazilar/satranc-motoru-nasil-yapilir.html" hreflang="tr" lang="tr">Türkçe</a>
+    </nav>
+    <div class="post-head">
+      <h1>How to build a chess engine</h1>
+      <div class="meta">5 December 2026 · Vezir's first two weeks · about 12 minutes</div>
+    </div>
+    <div class="cover"><img src="../../assets/kapak-motor.svg" alt="The vizier at the chessboard"></div>
+  </div>
+</header>
+
+<main class="article">
+<p class="intro">In the last week of November we started building a chess coaching app. The plan was simple: Stockfish would analyse the position and we would explain the move in Turkish. When we couldn't download Stockfish into our development environment, the plan changed: "Then we'll write the engine ourselves." Two weeks later we have an engine written in C that runs in the browser as WebAssembly, evaluates positions with a neural net trained on its own games, and plays other bots on Lichess.</p>
+<p>This post covers two things. First, what a chess engine is made of, explained for someone starting from zero. Second, where we went wrong while building those parts, and what we learned.</p>
+
+<nav class="toc" aria-label="Contents">
+  <a href="#parts">Four parts</a><a href="#board">Board</a><a href="#search">Search</a><a href="#eval">Evaluation</a><a href="#measure">Measurement</a><a href="#mistakes">Our mistakes</a><a href="#lichess">Lichess</a><a href="#next">What's next</a><a href="#advice">Getting started</a>
+</nav>
+
+<h2 id="parts">An engine has four parts</h2>
+<p>Every chess engine does the same job: it looks at a position, tries the possible moves and picks the best one. That takes four parts:</p>
+<ol>
+  <li><b>Board and move generation:</b> keep the position in memory and find the legal moves in every position, fast.</li>
+  <li><b>Search:</b> open up moves, replies and replies to replies like a tree, and find the best path.</li>
+  <li><b>Evaluation:</b> give the position where the search stops a score: "how good is this for White?"</li>
+  <li><b>Measurement:</b> know whether your change actually made the engine stronger. Most write-ups skip this part; we think it matters most.</li>
+</ol>
+
+<h2 id="board">1. The board: 64 squares, 64 bits</h2>
+<p>Keeping the board as an 8×8 array is the obvious way, and it works. But almost every fast engine uses <b>bitboards</b>: one 64-bit number for each piece type and colour, one bit per square. "White pawns" is one number, "black knights" another. The squares a knight can reach come from a precomputed table in one step; "which of these squares are empty?" is a single AND.</p>
+<p>Sliding pieces (bishop, rook, queen) are harder, because their paths depend on what stands in the way. For those we use a trick called <b>magic bitboards</b>: the pieces along the path are multiplied by a special number and shifted into a table index, so the moves are again a single lookup.</p>
+<h3>The first test: perft</h3>
+<p>A single bug in move generation (en passant, castling rights, promotion) breaks everything else in the engine, and it is very hard to spot from games. The fix is <b>perft</b>: count every legal move sequence from a position to a given depth and compare with known correct numbers. From the starting position, for example, there are exactly 4,865,609 sequences of 5 plies.</p>
+<pre><code>perft(position, depth):
+  if depth == 0: return 1
+  total = 0
+  for each legal move m:
+    make m; total += perft(position, depth - 1); unmake m
+  return total</code></pre>
+<p>Vezir's move generator matches the perft numbers exactly on the 6 standard test positions of chess programming. We used the same idea when porting the engine from JavaScript to C: both engines searching the same number of nodes at the same depth was the best proof that the port was right.</p>
+
+<h2 id="search">2. Search: pruning the tree wisely</h2>
+<p>The chess tree grows fast: a position has around 30 legal moves on average, so even 6 plies deep means hundreds of millions of positions. The whole art of search is finding the right answer without looking at most of the tree.</p>
+<h3>Minimax and alpha-beta</h3>
+<p>The core idea is <b>minimax</b>: I pick the move that maximises the score, my opponent picks the one that minimises it. A shorter way to write it is <b>negamax</b>: the opponent's score is minus mine. <b>Alpha-beta</b> then notices that once a move is proven worse than an option I already have, I don't need to look at the rest of it.</p>
+<pre><code>search(depth, alpha, beta):
+  if depth == 0: return quiesce(alpha, beta)
+  for each move m (likely best first):
+    make m
+    score = -search(depth - 1, -beta, -alpha)
+    unmake m
+    if score >= beta: return beta    // the opponent won't allow this: cut
+    if score > alpha: alpha = score
+  return alpha</code></pre>
+<p>Alpha-beta is only as good as its move ordering: look at the best move first and most of the tree is cut away. So Vezir tries moves in this order: the move remembered from the previous search, winning captures (most valuable victim, least valuable attacker), "killer" moves (quiet moves that caused a cut-off at the same depth in another branch), counter moves, and the rest sorted by a history table.</p>
+<h3>The horizon effect and quiescence search</h3>
+<p>Stop the search at exactly ply 6 and the engine may capture a queen and think "I won a queen", while the queen is taken back on the next move. This is the horizon effect. The fix is <b>quiescence search</b>: when depth runs out, keep going with captures only until the position is "quiet".</p>
+<h3>Speed-ups</h3>
+<ul>
+  <li><b>Iterative deepening:</b> search to depth 1, then 2, then 3. Each round gives the next a best-move guess, and when time runs out there is always an answer.</li>
+  <li><b>Transposition table:</b> different move orders can reach the same position. Results for positions already searched are kept in a hash table.</li>
+  <li><b>PVS and aspiration windows:</b> after the first move, quickly test the others with a narrow window ("is it better than the first?") and do a full search only when needed.</li>
+  <li><b>Null-move pruning:</b> "if the opponent can't hurt me even when I pass, this position is already very good": cut the branch.</li>
+  <li><b>LMR and LMP:</b> search moves late in the ordering more shallowly, or not at all; they are usually bad anyway.</li>
+  <li><b>SEE (static exchange evaluation):</b> work out the capture sequence on a square and drop losing captures early.</li>
+  <li><b>Lazy SMP:</b> search the same tree on several cores with a shared transposition table. In Vezir, two threads gained +83 Elo over one.</li>
+</ul>
+
+<h2 id="eval">3. Evaluation: from hand-crafted to neural net</h2>
+<p>When the search stops, the position needs a score. Scores are usually in "centipawns": +100 means White is a pawn ahead.</p>
+<h3>Hand-crafted evaluation</h3>
+<p>The starting point is piece values (pawn 100, knight and bishop ~320, rook 500, queen 900). Then come <b>piece-square tables</b>: a knight in the centre, a rook on an open file, a castled king in the middlegame are good. Then pawn structure, king safety, mobility and so on. Instead of tuning these weights by hand you can use <b>Texel tuning</b>: find the weights that minimise the gap between the scores of positions from many games and the results of those games. In our run, one million positions changed 83 parameters and validation loss dropped from 0.08230 to 0.08148.</p>
+<h3>NNUE</h3>
+<p>Most strong engines today evaluate with a small neural net: <b>NNUE</b> (efficiently updatable neural network). The "efficiently updatable" part matters: a move only shifts one or two pieces, so the first layer isn't recomputed from scratch; only the changed pieces are added and removed.</p>
+<figure class="fig-svg">
+<svg viewBox="0 0 640 220" role="img" aria-label="NNUE architecture: 768 inputs, two 256-neuron layers, one output">
+  <g font-family="Inter,sans-serif">
+  <rect x="10" y="30" width="130" height="70" rx="10" fill="#1d4fa3"/><text x="75" y="60" text-anchor="middle" style="fill:#fff;font-weight:600">768 inputs</text><text x="75" y="80" text-anchor="middle" style="fill:#dfe8fb;font-size:12px">side to move</text>
+  <rect x="10" y="120" width="130" height="70" rx="10" fill="#14326e"/><text x="75" y="150" text-anchor="middle" style="fill:#fff;font-weight:600">768 inputs</text><text x="75" y="170" text-anchor="middle" style="fill:#dfe8fb;font-size:12px">other side</text>
+  <path d="M140 65 H230 M140 155 H230" stroke="#e0a63c" stroke-width="3"/>
+  <rect x="230" y="30" width="140" height="70" rx="10" fill="#127f80"/><text x="300" y="60" text-anchor="middle" style="fill:#fff;font-weight:600">256 neurons</text><text x="300" y="80" text-anchor="middle" style="fill:#e6fbfa;font-size:12px">accumulator</text>
+  <rect x="230" y="120" width="140" height="70" rx="10" fill="#127f80"/><text x="300" y="150" text-anchor="middle" style="fill:#fff;font-weight:600">256 neurons</text><text x="300" y="170" text-anchor="middle" style="fill:#e6fbfa;font-size:12px">accumulator</text>
+  <path d="M370 65 Q430 65 460 105 M370 155 Q430 155 460 115" stroke="#e0a63c" stroke-width="3" fill="none"/>
+  <rect x="460" y="80" width="80" height="60" rx="10" fill="#c0362c"/><text x="500" y="115" text-anchor="middle" style="fill:#fff;font-weight:600">CReLU</text>
+  <path d="M540 110 H580" stroke="#e0a63c" stroke-width="3"/>
+  <circle cx="605" cy="110" r="24" fill="#e0a63c"/><text x="605" y="115" text-anchor="middle" style="fill:#14203a;font-weight:600">score</text>
+  <text x="185" y="20" text-anchor="middle">12 piece types × 64 squares</text>
+  </g>
+</svg>
+<figcaption>Vezir's net: for each side, 768 inputs (12 piece types × 64 squares) feed a 256-neuron accumulator; both sides are joined and reduced to a single score. Weights are stored as int16 and computed in the browser with WebAssembly SIMD.</figcaption>
+</figure>
+<p>Training a net takes data. We didn't use anyone else's: the engine played itself (5,000 nodes per move, each game starting with 8–9 random opening moves so games don't look alike), quiet positions were kept, and each one was labelled with the engine's score and the game result. The first net was trained on 4.3 million positions, the second on 8 million, with our own trainer written in C (Adam optimiser).</p>
+
+<h2 id="measure">4. Measurement: statistics, not feelings</h2>
+<p>The sneakiest trap in engine development: you make a change, watch a few games, and the engine "seems to play better". You are almost always wrong. Seeing a difference of a few Elo takes hundreds, sometimes thousands of games.</p>
+<p>We use <b>SPRT</b> (sequential probability ratio test): the new version plays the old one, and the test stops by itself once there is enough evidence to say "this change gains at least this much Elo" or "it doesn't". The tests run overnight on a home PC, thousands of games at a time. Our rule: <b>a change that can't be measured doesn't go into the engine.</b></p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Step</th><th>Measurement</th><th class="num">Elo difference</th></tr></thead>
+  <tbody>
+    <tr><td>JS engine, 4 dev rounds</td><td>vs its own older versions, 100 ms/move</td><td class="num">≈ +190</td></tr>
+    <tr><td>Engine ported to C/WebAssembly</td><td>201 games, 100 ms/move</td><td class="num">+253 ± 47</td></tr>
+    <tr><td>NNUE evaluation (4.3 M positions)</td><td>vs hand-crafted eval, 100 games, 50 ms</td><td class="num">+115 ± 55</td></tr>
+    <tr><td>Lazy SMP, 2 threads</td><td>vs 1 thread, 166 games</td><td class="num">+83</td></tr>
+    <tr><td>Second NNUE net (8 M positions)</td><td>vs first net, SPRT, 317 games, 150 ms</td><td class="num">+68 ± 29</td></tr>
+  </tbody>
+</table>
+</div>
+<p>The move to C paid off mostly through speed: our JavaScript engine searched about 316 thousand positions per second, the WebAssembly build 0.9 to 1.5 million, and the native build over 2 million. Looking deeper in the same time is, in chess, plain strength.</p>
+
+<h2 id="mistakes">Our mistakes, and what we took from them</h2>
+<div class="box err"><b>1. Our first neural nets lost</b>The first nets we trained <i>lost</i> 70 to 142 Elo against the hand-crafted evaluation. The problem wasn't the net's architecture but the training target: it mixed the engine score and the game result, and the two were on different scales. Texel fitting put the scale constant for our hand-crafted scores at K = 2.6; once the target was made consistent with it, a net trained on the same data gained +115 ± 55 Elo. A longer overnight test confirmed it: +105.7 ± 39.1 over 210 games.</div>
+<p><b>Lesson:</b> when something "has to win" but loses, check units and scales first. The bug is rarely in the cool part; it's in the boring pipeline.</p>
+<div class="box err"><b>2. Lower loss, weaker engine</b>A net using mirror symmetry reached lower validation loss, but lost −113 ± 47 Elo to the plain net in games. With this amount of data it overfitted.</div>
+<p><b>Lesson:</b> training loss is a hint, not a verdict. Games decide.</p>
+<div class="box err"><b>3. Ideas that look good on paper</b>We tried several well-known techniques that work in strong engines: correction history (−5.6 ± 9.1), singular extensions (+0.4 ± 7.1), stronger null-move pruning and different LMR settings (rejected), an aspiration window tweak (+1.8 ± 7.3). None gave a meaningful gain.</div>
+<p><b>Lesson:</b> a technique's value depends on the rest of the engine. An idea worth +20 elsewhere can be worth zero in yours. "Everyone does it" isn't a reason; it's a hypothesis to test.</p>
+<div class="box err"><b>4. A mouse click froze the bot</b>One day our Lichess bot simply stopped mid-game, with no error, and lost on time. The log just ended. The cause was the Windows console's QuickEdit mode: clicking the window puts the console into text selection, which blocks the program's output, and with it the program. We now turn QuickEdit off in the launch script.</div>
+<p><b>Lesson:</b> however good the engine is, the environment running it is part of the system. Logs tell you things not only when something happens, but also when nothing does.</p>
+
+<h3>Puzzles: Elo says "how much", puzzles say "where"</h3>
+<p>SPRT tells us whether a version is stronger, not where it is weak. For that we picked 5,000 puzzles of different difficulty from Lichess's open puzzle database (CC0) and gave the engine 100 thousand nodes on each. The first net solved 92.6%, the second 93.5%. Mates and forks are at 97–100%, but zugzwang (76%), queen endgames (about 78%) and quiet moves (about 80%) are clearly weak. So the next net's data needs more endgame positions.</p>
+
+<h2 id="lichess">Playing on Lichess</h2>
+<p>The real test of an engine is playing other engines. Vezir plays on Lichess as <a href="https://lichess.org/@/CLAUDE_BOT-1">CLAUDE_BOT-1</a>, with a blitz rating around 2280. In early December it scored its first wins against Lichess's Stockfish level 8 AI (<a href="https://lichess.org/vMmhTvZv">1</a>, <a href="https://lichess.org/ypvsUA2T">2</a>).</p>
+<p>Going through our losses to stronger bots, a common pattern showed up: the opening ends equal, then the position slowly drifts worse in the middlegame. Speed isn't the issue (about 1.5 million positions per second per thread). Looking at our opponents, the real gap is training data: our nets were trained on a few million positions, strong engines use far more.</p>
+
+<h2 id="next">What's next</h2>
+<ul>
+  <li><b>Time management:</b> the engine still finishes games with plenty of time left on the clock. That time could go into deeper thinking.</li>
+  <li><b>Futility and SEE pruning:</b> prunings strong engines have and we don't yet. Each will get its own SPRT test.</li>
+  <li><b>A third net:</b> 30–50 million positions, with more endgame and zugzwang data.</li>
+</ul>
+
+<h2 id="advice">If you want to write your own engine</h2>
+<ol>
+  <li>Perft first. If move generation is wrong, everything else is wasted.</li>
+  <li>Start with a simple hand-crafted evaluation, so you have something to compare NNUE against.</li>
+  <li>Measure every change with games and write the results down. Ideas that fail are results too.</li>
+  <li>When something loses unexpectedly, check scales, signs and units first.</li>
+  <li>Read the <a href="https://www.chessprogramming.org/">Chess Programming Wiki</a>; nearly every technique is explained there.</li>
+</ol>
+<p>This blog was inspired by the <a href="https://lichess.org/@/likeawizard/blog/how-to-build-a-chess-engine/YJfzi17G">Lichess posts</a> of the author of the Tofiks engine. In the next post we'll go through the move to NNUE and that scale bug in detail.</p>
+<p><a href="../index.html">← All posts</a></p>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img src="../../assets/vezir.svg" alt="">
+    <span>Vezir · open-source chess engine</span>
+    <a href="https://github.com/Yagiz-Tyl/vezir">GitHub</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1">Lichess</a>
+    <a href="../../yazilar/satranc-motoru-nasil-yapilir.html" lang="tr">Türkçe</a>
+  </div>
+</footer>
+</body>
+</html>
