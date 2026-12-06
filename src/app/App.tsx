@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Position } from '../chess/position.ts';
 import { formatLine } from '../chess/notation.ts';
 import { BLACK, KING, PAWN, START_FEN, WHITE, from64, moveFlags, moveFrom, movePromo, moveTo, type GameStatus } from '../chess/types.ts';
@@ -51,15 +51,22 @@ interface CoachState {
   lang: Lang;
 }
 
-export function App() {
-  const [game] = useState(() => new Game());
+type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * Analiz ekranı. `active` yanlışken (başka mod açıkken) ekran bağlı kalır ama motor analizi durur;
+ * `settingsState` verilirse ayarlar kabuktan paylaşılır.
+ */
+export function App({ modeBar, initialGame, active = true, settingsState }: { modeBar?: ReactNode; initialGame?: Game; active?: boolean; settingsState?: SettingsState } = {}) {
+  const [game] = useState(() => initialGame ?? new Game());
   // Oyun başına çeşitlilik tohumu: aynı oyunda kitap kararı sabit, yeni oyunda farklı açılış
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const [settings, update] = useSettings();
+  const ownSettings = useSettings();
+  const [settings, update] = settingsState ?? ownSettings;
   const lang = resolveLang(settings.lang);
   const t = messages(lang).ui;
   useEffect(() => {
@@ -96,7 +103,7 @@ export function App() {
 
   const fen = game.fen;
   const status = game.status();
-  const playing = mode === 'play' && status.kind === 'ongoing';
+  const playing = active && mode === 'play' && status.kind === 'ongoing';
   const whiteToMove = game.pos.turn === WHITE;
 
   // Motor kararını verene kadar hiçbir hamle, ok, skor ya da yorum gösterilmez:
@@ -501,6 +508,7 @@ export function App() {
           <IconSettings />
         </button>
       </header>
+      {modeBar}
 
       <EvalBar cp={barCp} label={barLabel} thinking={thinking} />
 

@@ -1,5 +1,6 @@
 // Çoklu dil kaydı: desteklenen diller, cihaz dilinden seçim, mesaj tabloları, açılış adları.
-import type { Lang, Messages } from './types.ts';
+import type { AllMessages, Lang, Messages } from './types.ts';
+import { PLAY } from './play/index.ts';
 import { tr } from './langs/tr.ts';
 import { en } from './langs/en.ts';
 import { de } from './langs/de.ts';
@@ -14,7 +15,8 @@ import { zh } from './langs/zh.ts';
 import { ja } from './langs/ja.ts';
 import { OPENING_EN } from './openings.ts';
 
-export type { CoachMessages, Lang, Messages, UiMessages } from './types.ts';
+export type { AllMessages, CoachMessages, Lang, Messages, UiMessages } from './types.ts';
+export type { PlayMessages } from './play/types.ts';
 
 export interface LangInfo {
   id: Lang;
@@ -41,7 +43,10 @@ export const LANGS: readonly LangInfo[] = [
   { id: 'ja', native: '日本語', english: 'Japanese', tag: 'ja' },
 ];
 
-const TABLE: Record<Lang, Messages> = { tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja };
+const BASE: Record<Lang, Messages> = { tr, en, de, fr, es, it, pt, nl, pl, ru, zh, ja };
+const TABLE = Object.fromEntries(
+  (Object.keys(BASE) as Lang[]).map((l) => [l, { ...BASE[l], play: PLAY[l] }]),
+) as Record<Lang, AllMessages>;
 
 export const DEFAULT_LANG: Lang = 'tr';
 /** Cihaz dili desteklenmiyorsa kullanılan dil */
@@ -51,7 +56,7 @@ export function isLang(v: unknown): v is Lang {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(TABLE, v);
 }
 
-export function messages(lang: Lang = DEFAULT_LANG): Messages {
+export function messages(lang: Lang = DEFAULT_LANG): AllMessages {
   return TABLE[lang] ?? TABLE[DEFAULT_LANG];
 }
 

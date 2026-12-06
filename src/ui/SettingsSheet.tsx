@@ -15,8 +15,8 @@ interface Props {
   engine: EngineStatus | null;
   engineError: string | null;
   fen: string;
-  /** Hata metni ya da başarıda null döner */
-  onLoadFen: (fen: string) => string | null;
+  /** Hata metni ya da başarıda null döner. Verilmezse FEN bölümü gizlenir (bota karşı oyun, bulmaca). */
+  onLoadFen?: (fen: string) => string | null;
 }
 
 const THEMES: { id: BoardTheme; light: string; dark: string }[] = [
@@ -51,7 +51,7 @@ export function SettingsSheet(p: Props) {
   }, [p.open, p.fen]);
 
   const load = () => {
-    const err = p.onLoadFen(fenText.trim());
+    const err = p.onLoadFen?.(fenText.trim()) ?? null;
     setFenMsg(err ? { ok: false, text: err } : { ok: true, text: t.fenLoaded });
   };
 
@@ -125,6 +125,7 @@ export function SettingsSheet(p: Props) {
         <Toggle label={t.tgHaptics} on={p.settings.haptics} onChange={(v) => p.update({ haptics: v })} testid="tg-haptics" />
       </section>
 
+      {p.onLoadFen && (
       <section className="set-group">
         <h3>{t.fenTitle}</h3>
         <textarea
@@ -150,6 +151,7 @@ export function SettingsSheet(p: Props) {
           </p>
         )}
       </section>
+      )}
 
       <section className="set-group">
         <h3>{t.aiTitle}</h3>
