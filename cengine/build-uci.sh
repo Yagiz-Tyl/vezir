@@ -10,7 +10,7 @@ mkdir -p gen dist
 BASE="-O3 -DSMP=1 -DSMP_TD_MAX=8 -DTT_BITS=${TT_BITS:-24} -fno-strict-aliasing"
 if [ "$(uname)" = "Darwin" ]; then
   # macOS: Xcode komut satırı araçları (clang) gerekir: xcode-select --install
-  if [ "$(uname -m)" = "arm64" ]; then CPU="-mcpu=native"; else CPU="-march=native"; fi
+  if [ "$(uname -m)" = "arm64" ]; then CPU="${MAC_CPU:--mcpu=native}"; else CPU="${MAC_CPU:--march=native}"; fi
   clang $BASE $CPU uci.c -o dist/vezir-uci -lpthread -lm
   echo "dist/vezir-uci (macOS $(uname -m))"
   exit 0

@@ -1,0 +1,37 @@
+# Mac (Apple Silicon M1–M4) için hazır UCI motoru: kullanıcının Mac'inde derleyici kurmasına gerek kalmasın.
+# Sonuç: "mac-uci" sürümüne (Releases) Vezir-UCI-Mac.zip olarak yüklenir.
+name: Mac UCI motoru
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['cengine/**', '.github/workflows/mac-uci.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle (arm64, M1 ve sonrası)
+        run: MAC_CPU=-mcpu=apple-m1 bash cengine/build-uci.sh
+      - name: Dene
+        run: |
+          file cengine/dist/vezir-uci
+          codesign -s - -f cengine/dist/vezir-uci
+          printf 'uci\nisready\nposition startpos\ngo depth 12\nquit\n' | cengine/dist/vezir-uci | grep -E "id name|readyok|bestmove"
+      - name: Paketle
+        run: |
+          mkdir -p Vezir-UCI && cp cengine/dist/vezir-uci Vezir-UCI/
+          printf '%s\n' "Vezir UCI motoru - Mac (Apple Silicon: M1/M2/M3/M4)" \
+            "1) Bu klasoru Masaustune tasi." \
+            "2) Cute Chess: Tools > Settings > Engines > + > Command: vezir-uci dosyasini sec." \
+            "3) macOS 'gelistirici dogrulanamadi' derse: Sistem Ayarlari > Gizlilik ve Guvenlik >" \
+            "   en altta 'Yine de Izin Ver' (Allow Anyway), sonra motoru Cute Chess'te tekrar baslat." > Vezir-UCI/OKU.txt
+          ditto -c -k --keepParent Vezir-UCI Vezir-UCI-Mac.zip
+      - name: Sürüme yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mac-uci >/dev/null 2>&1 || gh release create mac-uci --title "Mac UCI motoru" --notes "Apple Silicon (M1-M4) icin hazir Vezir UCI motoru. Her motor degisikliginde otomatik guncellenir."
+          gh release upload mac-uci Vezir-UCI-Mac.zip --clobber
