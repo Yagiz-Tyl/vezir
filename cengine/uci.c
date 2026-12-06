@@ -84,7 +84,7 @@ static void *reader(void *arg) {
 }
 
 // ---- Seçenekler ve durum
-static int opt_threads = 1, opt_overhead = 50, opt_ponder = 0, opt_tm_new = 0, opt_contempt = 0;
+static int opt_threads = 1, opt_overhead = 50, opt_ponder = 0, opt_tm_new = 1, opt_contempt = 0;
 static char pos_fen[256] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 static char *pos_moves = 0; // boşlukla ayrılmış UCI hamleleri
 static int pos_ply = 0;
@@ -225,7 +225,7 @@ int main(void) {
       out("option name Ponder type check default false");
       out("option name Move Overhead type spin default 50 min 0 max 5000");
       out("option name Clear Hash type button");
-      out("option name TimeManager type combo default old var old var new");
+      out("option name TimeManager type combo default new var old var new");
       out("option name Contempt type spin default 0 min -200 max 200");
       out("uciok");
     } else if (starts(s, "isready")) out("readyok");

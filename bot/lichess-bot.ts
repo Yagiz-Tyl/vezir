@@ -157,9 +157,9 @@ export function thinkTime(remainingMs: number, incMs: number, ply: number, overh
 /**
  * Süre planı. "old": tek sınır (thinkTime, arama tam o anda kesilir). "new": yumuşak + sert sınır; yumuşak sınır
  * geçince yeni iterasyona başlanmaz, sert sınır yalnız uzayan son iterasyonu keser (daha çok süre, daha az yarım iterasyon).
- * BOT_TM ile seçilir (varsayılan old; Cute Chess eski/yeni testi geçince new yapılacak).
+ * BOT_TM ile seçilir (varsayılan new: 6 Ara 2026 UCI maçı 1+0.1, 140 oyun, +159 ± 49 Elo, SPRT KABUL; BOT_TM=old eskisi).
  */
-export const TIME_MODE = process.env.BOT_TM === 'new' ? 'new' : 'old';
+export const TIME_MODE = process.env.BOT_TM === 'old' ? 'old' : 'new';
 export function timePlan(remainingMs: number, incMs: number, ply: number, overheadMs = 300, mode = TIME_MODE): { soft: number; hard: number } {
   if (mode !== 'new') return { soft: 0, hard: thinkTime(remainingMs, incMs, ply, overheadMs) };
   const movesLeft = Math.max(20, 35 - Math.floor(ply / 5));
