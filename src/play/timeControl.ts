@@ -1,23 +1,37 @@
 // Süre modları ve satranç saati (React'ten bağımsız; Node testlerinde çalışır).
 import type { Color } from '../chess/types.ts';
 
+export type TcGroup = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'untimed';
+
 export interface TimeControl {
   id: string;
   /** Başlangıç süresi (ms); 0 = süresiz */
   baseMs: number;
   /** Hamle başına artış (ms) */
   incMs: number;
+  group: TcGroup;
 }
 
-export const TIME_CONTROLS: readonly TimeControl[] = [
-  { id: '1+0', baseMs: 60_000, incMs: 0 },
-  { id: '3+2', baseMs: 180_000, incMs: 2_000 },
-  { id: '5+0', baseMs: 300_000, incMs: 0 },
-  { id: '10+5', baseMs: 600_000, incMs: 5_000 },
-  { id: 'none', baseMs: 0, incMs: 0 },
-];
+const tc = (min: number, inc: number, group: TcGroup): TimeControl => ({ id: `${min}+${inc}`, baseMs: min * 60_000, incMs: inc * 1000, group });
 
-export const timeControlById = (id: string): TimeControl => TIME_CONTROLS.find((t) => t.id === id) ?? TIME_CONTROLS[1];
+export const TIME_CONTROLS: readonly TimeControl[] = [
+  tc(1, 0, 'bullet'),
+  tc(1, 1, 'bullet'),
+  tc(2, 1, 'bullet'),
+  tc(3, 0, 'blitz'),
+  tc(3, 2, 'blitz'),
+  tc(5, 0, 'blitz'),
+  tc(5, 3, 'blitz'),
+  tc(10, 0, 'rapid'),
+  tc(10, 5, 'rapid'),
+  tc(15, 10, 'rapid'),
+  tc(30, 0, 'classical'),
+  tc(30, 20, 'classical'),
+  { id: 'none', baseMs: 0, incMs: 0, group: 'untimed' },
+];
+export const TC_GROUPS: readonly TcGroup[] = ['bullet', 'blitz', 'rapid', 'classical', 'untimed'];
+
+export const timeControlById = (id: string): TimeControl => TIME_CONTROLS.find((t) => t.id === id) ?? TIME_CONTROLS.find((t) => t.id === '3+2')!;
 export const isTimed = (tc: TimeControl) => tc.baseMs > 0;
 
 /**
@@ -101,7 +115,7 @@ export function formatClock(ms: number): string {
 export function moveBudgetMs(remainingMs: number, incMs: number, ply: number, overheadMs = 60): number {
   const movesLeft = Math.max(25, 40 - Math.floor(ply / 4));
   let t = remainingMs / movesLeft + incMs * 0.75 - overheadMs;
-  t = Math.min(t, remainingMs * 0.1);
+  t = Math.min(t, remainingMs * 0.1, 15_000); // telefonda tek hamleye 15 sn'den fazla düşünmesin
   if (remainingMs < 20_000) t = Math.min(t, remainingMs / 40 + incMs * 0.5 - overheadMs);
   return Math.max(30, Math.floor(t));
 }

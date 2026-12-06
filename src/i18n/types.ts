@@ -2,6 +2,7 @@
 // Taş türleri sayıdır (1 piyon, 2 at, 3 fil, 4 kale, 5 vezir, 6 şah); her dil kendi dilbilgisine göre çekimler.
 
 import type { PlayMessages } from './play/types.ts';
+import type { ArenaMessages } from './arena/types.ts';
 
 export type Lang = 'tr' | 'en' | 'de' | 'fr' | 'es' | 'it' | 'pt' | 'nl' | 'pl' | 'ru' | 'zh' | 'ja';
 
@@ -193,4 +194,5 @@ export interface Messages {
 /** Dil tablosu + bota karşı oyun ve bulmaca metinleri (`src/i18n/play/`). */
 export interface AllMessages extends Messages {
   play: PlayMessages;
+  arena: ArenaMessages;
 }

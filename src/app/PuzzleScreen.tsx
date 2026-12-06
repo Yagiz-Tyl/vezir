@@ -1,5 +1,6 @@
-// Günlük bulmaca ve alıştırma: Kolay / Orta / Zor; seri sayacı, yanlışta tekrar dene, aşamalı ipucu, çözümü göster.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// Günlük bulmaca ve alıştırma: tema başlığı tahtanın üstünde büyük; Kolay / Orta / Zor; temaya göre alıştırma;
+// seri sayacı, yanlışta tekrar dene, aşamalı ipucu, çözümü göster.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseUciMove } from '../chess/notation.ts';
 import { BLACK, WHITE } from '../chess/types.ts';
 import { sfx } from '../audio/sfx.ts';
@@ -8,56 +9,53 @@ import { messages, resolveLang } from '../i18n/index.ts';
 import type { ThemeKey } from '../i18n/play/types.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import {
-  checkMove, dailyIndex, dayNumber, groupByLevel, loadProgress, nextPractice, parsePuzzles, PUZZLE_LEVELS, recordDaily,
-  recordSolved, saveProgress, streakOf, type Puzzle, type PuzzleLevel, type PuzzleProgress,
+  checkMove, dailyIndex, dayNumber, nextPractice, PUZZLE_LEVELS, recordDaily, recordSolved, streakOf, type Puzzle, type PuzzleLevel,
 } from '../puzzle/puzzles.ts';
+import { loadPuzzles, type PuzzleData } from '../puzzle/data.ts';
 import { Game } from '../state/game.ts';
+import { puzzleStore } from '../state/progress.ts';
 import { useSettings } from '../state/settings.ts';
 import { useEngine } from '../state/useAnalysis.ts';
+import { usePuzzleProgress } from '../state/useProgress.ts';
+import { AppBar } from '../ui/AppBar.tsx';
 import { Board, type ArrowSpec } from '../ui/Board.tsx';
-import { IconBulb, IconEye, IconFlip, IconNext, IconReset } from '../ui/icons.tsx';
+import { IconBulb, IconEye, IconFlame, IconFlip, IconNext, IconReset } from '../ui/icons.tsx';
+import { PICKABLE, puzzleThemes, themeView } from '../ui/puzzleThemes.ts';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
-import { TopBar } from '../ui/TopBar.tsx';
-
-let dataPromise: Promise<Record<PuzzleLevel, Puzzle[]>> | null = null;
-function loadPuzzles(): Promise<Record<PuzzleLevel, Puzzle[]>> {
-  dataPromise ??= fetch('bulmaca/bulmacalar.txt')
-    .then((r) => {
-      if (!r.ok) throw new Error(String(r.status));
-      return r.text();
-    })
-    .then((t) => groupByLevel(parsePuzzles(t)))
-    .catch((e: unknown) => {
-      dataPromise = null;
-      throw e;
-    });
-  return dataPromise;
-}
+import { Sheet } from '../ui/Sheet.tsx';
+import { ThemeTag } from '../ui/ThemeTag.tsx';
 
 type PState = 'play' | 'wrong' | 'solved' | 'shown';
+type Kind = 'daily' | 'practice';
 const uciToIdx = (sq: string) => (sq.charCodeAt(1) - 49) * 8 + (sq.charCodeAt(0) - 97);
-const SKIP_THEMES = new Set(['short', 'long', 'veryLong', 'oneMove', 'crushing', 'advantage', 'equality', 'master', 'masterVsMaster', 'superGM', 'mate']);
+/** Temaya göre alıştırmada seviyede bu kadardan az bulmaca varsa tüm seviyelerden seçilir. */
+const MIN_THEME_POOL = 8;
 
 type SettingsState = ReturnType<typeof useSettings>;
 
-export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void; settingsState: SettingsState }) {
+export function PuzzleScreen({ onBack, onAnalyze, settingsState, dailyRequest }: { onBack: () => void; onAnalyze: (startFen: string, moves: string[]) => void; settingsState: SettingsState; dailyRequest: number }) {
   const engine = useEngine();
   const [settings, update] = settingsState;
   const lang = resolveLang(settings.lang);
   const T = messages(lang).play;
+  const A = messages(lang).arena;
   const ui = messages(lang).ui;
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [data, setData] = useState<Record<PuzzleLevel, Puzzle[]> | null>(null);
+  const [themesOpen, setThemesOpen] = useState(false);
+  const [data, setData] = useState<PuzzleData | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [progress, setProgress] = useState<PuzzleProgress>(loadProgress);
+  const progress = usePuzzleProgress();
+  const setProgress = puzzleStore.set;
   const [today] = useState(() => dayNumber(new Date()));
-  const [kind, setKind] = useState<'daily' | 'practice'>('daily');
+  const [kind, setKind] = useState<Kind>('daily');
+  const [themeFilter, setThemeFilter] = useState<ThemeKey | null>(null);
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null);
   const [game, setGame] = useState(() => new Game());
   const [step, setStep] = useState(0);
   const [pstate, setPstate] = useState<PState>('play');
   const [hintStep, setHintStep] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [flash, setFlash] = useState<{ ok: boolean; id: number } | null>(null);
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
   const timers = useRef<number[]>([]);
@@ -79,7 +77,6 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
     };
   }, []);
 
-  useEffect(() => saveProgress(progress), [progress]);
   useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms));
@@ -91,7 +88,7 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
 
   const level = progress.level;
   const daily = useMemo(() => {
-    const list = data?.[level];
+    const list = data?.byLevel[level];
     if (!list?.length) return null;
     return list[dailyIndex(list.length, today, level)];
   }, [data, level, today]);
@@ -104,18 +101,27 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
     setStep(0);
     setPstate('play');
     setHintStep(0);
+    setFlash(null);
     setFlipped(g.pos.turn === BLACK);
     if (p) recent.current = [...recent.current.slice(-20), p.id];
   }, []);
 
-  // Seviye ya da veri değişince günün bulmacası açılır
+  // Seviye ya da veri değişince (ya da ana sayfadan "günün bulmacası" istenince) günün bulmacası açılır
   useEffect(() => {
     if (kind === 'daily') open(daily);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daily]);
+  useEffect(() => {
+    if (!dailyRequest) return;
+    setKind('daily');
+    setThemeFilter(null);
+    open(daily);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dailyRequest]);
 
   const setLevel = (l: PuzzleLevel) => {
     setKind('daily');
+    setThemeFilter(null);
     setProgress((p) => ({ ...p, level: l }));
     if (l === level) open(daily);
   };
@@ -134,7 +140,7 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
         return n;
       });
     },
-    [kind, today],
+    [kind, today, setProgress],
   );
 
   const onMove = useCallback(
@@ -148,6 +154,7 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
         sfx.illegal();
         haptics.illegal();
         setPstate('wrong');
+        setFlash({ ok: false, id: Date.now() });
         bump();
         later(() => {
           game.undo();
@@ -156,6 +163,7 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
         return;
       }
       moveFeedback(r);
+      setFlash({ ok: true, id: Date.now() });
       bump();
       if (verdict === 'solved') {
         markSolved(puzzle, true);
@@ -195,11 +203,34 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
     );
   };
 
-  const next = () => {
+  const themePool = useCallback(
+    (key: ThemeKey | null): Puzzle[] => {
+      if (!data) return [];
+      if (!key) return data.byLevel[level];
+      const inLevel = data.byLevel[level].filter((p) => p.themes.includes(key));
+      return inLevel.length >= MIN_THEME_POOL ? inLevel : data.all.filter((p) => p.themes.includes(key));
+    },
+    [data, level],
+  );
+
+  const next = (key: ThemeKey | null = themeFilter) => {
     if (!data) return;
     setKind('practice');
-    open(nextPractice(data[level], progress.solved, recent.current));
+    open(nextPractice(themePool(key), progress.solved, recent.current));
   };
+
+  const pickTheme = (key: ThemeKey | null) => {
+    setThemeFilter(key);
+    setThemesOpen(false);
+    next(key);
+  };
+
+  const themeCounts = useMemo(() => {
+    const m = new Map<ThemeKey, number>();
+    if (!data) return m;
+    for (const k of PICKABLE) m.set(k, data.all.filter((p) => p.themes.includes(k)).length);
+    return m;
+  }, [data]);
 
   const hintArrows = useMemo<ArrowSpec[]>(() => {
     if (!puzzle || hintStep < 2 || !canMove) return [];
@@ -215,9 +246,9 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
 
   // --- Görünüm ---
   const streak = streakOf(progress.dailyDays, today);
-  const dailyDone = !!daily && progress.solved.includes(daily.id);
-  const themeNames = T.themes as Record<string, string>;
-  const themes = (puzzle?.themes ?? []).filter((t): t is ThemeKey => !SKIP_THEMES.has(t) && !!themeNames[t]).slice(0, 3);
+  const dailyDone = !!daily && progress.solved.includes(daily.id) && progress.dailyDays.includes(today);
+  const themes = puzzle ? puzzleThemes(puzzle.themes, 3) : [];
+  const lead = themes[0] ?? null;
   const message = !puzzle
     ? loadError
       ? T.puzzleLoadError
@@ -234,77 +265,94 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
             ? T.hintPiece
             : step > 0
               ? T.puzzleGood
-              : T.puzzleFind(solverWhite);
+              : solverWhite
+                ? A.puzzle.findWhite
+                : A.puzzle.findBlack;
 
   const finished = pstate === 'solved' || pstate === 'shown';
+  const title = kind === 'daily' ? T.puzzleDaily : themeFilter ? T.themes[themeFilter] : T.puzzleMore;
   return (
-    <div className="app play" onPointerDown={() => sfx.unlock()}>
-      <TopBar subtitle={kind === 'daily' ? T.puzzleDaily : T.puzzleMore} engine={engine} onSettings={() => setSettingsOpen(true)} />
-      {modeBar}
+    <div className="app play puzzle-screen" onPointerDown={() => sfx.unlock()}>
+      <AppBar
+        onBack={onBack}
+        title={<span className="appbar-sub">{title}</span>}
+        right={
+          <span className={`streak-pill${streak ? ' hot' : ''}`} data-testid="streak" title={T.bestStreak(progress.bestStreak)}>
+            <IconFlame /> {streak}
+          </span>
+        }
+        onSettings={() => setSettingsOpen(true)}
+      />
       <main className="stage">
         <div className="board-box">
-          <Board
-            pieces={input.pieces}
-            flipped={flipped}
-            theme={settings.boardTheme}
-            coords={settings.coords}
-            lastMove={game.lastMove}
-            checkSq={game.checkSquare()}
-            selected={input.selected}
-            targets={input.targets}
-            arrows={hintArrows}
-            canDrag={input.canDrag}
-            onTap={input.onTap}
-            onDragStart={input.onDragStart}
-            onDrop={input.onDrop}
-          >
-            {input.promoNode}
-          </Board>
+          <div className="puzzle-head" data-testid="puzzle-head">
+            {lead ? <ThemeTag theme={lead} label={T.themes[lead.key]} big /> : <span className="ptag big cat-phase">{title}</span>}
+            <span className="puzzle-meta">
+              {themes.slice(1).map((t) => (
+                <ThemeTag key={t.key} theme={t} label={T.themes[t.key]} />
+              ))}
+              {puzzle && <span className="rating-badge">{puzzle.rating}</span>}
+            </span>
+          </div>
+          <div className={`turn-line ${pstate}`} data-testid="puzzle-msg" aria-live="polite">
+            <span className={`color-dot ${solverWhite ? 'w' : 'b'}`} aria-hidden="true" />
+            <span>{message}</span>
+          </div>
+          <div className="board-frame">
+            <Board
+              pieces={input.pieces}
+              flipped={flipped}
+              theme={settings.boardTheme}
+              pieceSet={settings.pieceSet}
+              coords={settings.coords}
+              lastMove={game.lastMove}
+              checkSq={game.checkSquare()}
+              selected={input.selected}
+              targets={input.targets}
+              arrows={hintArrows}
+              canDrag={input.canDrag}
+              onTap={input.onTap}
+              onDragStart={input.onDragStart}
+              onDrop={input.onDrop}
+            >
+              {input.promoNode}
+              {flash && <span key={flash.id} className={`flash ${flash.ok ? 'ok' : 'bad'}`} aria-hidden="true" />}
+              {pstate === 'solved' && (
+                <div className="solved-badge" data-testid="solved-badge">
+                  <span>{T.puzzleSolved}</span>
+                </div>
+              )}
+            </Board>
+          </div>
         </div>
         <div className="panel">
-          <div className="seg" role="group" aria-label={T.puzzleLevel}>
-            {PUZZLE_LEVELS.map((l) => (
-              <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)} data-testid={`plevel-${l}`}>
-                {T.puzzleLevels[l]}
-              </button>
-            ))}
+          {finished && puzzle && (
+            <div className="row-gap result-row">
+              <button className="btn" onClick={() => next()} data-testid="puzzle-next">{T.puzzleNext}</button>
+              <button className="btn ghost" onClick={() => onAnalyze(puzzle.fen, puzzle.moves)} data-testid="puzzle-analyze">{T.analyze}</button>
+            </div>
+          )}
+          <div className="puzzle-opts">
+            <div className="seg" role="group" aria-label={T.puzzleLevel}>
+              {PUZZLE_LEVELS.map((l) => (
+                <button key={l} className={level === l ? 'on' : ''} onClick={() => setLevel(l)} data-testid={`plevel-${l}`}>
+                  {T.puzzleLevels[l]}
+                </button>
+              ))}
+            </div>
+            <button className={`btn ghost theme-btn${themeFilter ? ' on' : ''}`} onClick={() => setThemesOpen(true)} disabled={!data} data-testid="btn-themes">
+              {A.puzzle.themes}
+            </button>
           </div>
-          <section className={`card coach compact puzzle ${pstate}`} data-testid="puzzle-card" aria-live="polite">
-            <div className="card-head">
-              <span className="eyebrow">
-                {kind === 'daily' ? T.puzzleDaily : T.puzzleMore} · {T.puzzleLevels[level]}
-              </span>
-              <span className="meta" data-testid="streak">
-                🔥 {T.streak(streak)}
-              </span>
-            </div>
-            <p className="coach-text" data-testid="puzzle-msg">{message}</p>
-            {puzzle && (
-              <div className="tags">
-                <span className="tag">{T.puzzleRating(puzzle.rating)}</span>
-                {themes.map((t) => (
-                  <span key={t} className="tag">{T.themes[t]}</span>
-                ))}
-              </div>
+          <p className="muted small puzzle-stats">
+            {T.solvedCount(progress.solved.length)} · {T.bestStreak(progress.bestStreak)}
+            {kind === 'practice' && daily && !dailyDone && (
+              <>
+                {' · '}
+                <button className="link-btn" onClick={() => setLevel(level)} data-testid="back-daily">{T.puzzleDaily}</button>
+              </>
             )}
-            <div className="card-foot">
-              <span className="alt muted">
-                {T.solvedCount(progress.solved.length)} · {T.bestStreak(progress.bestStreak)}
-                {kind === 'practice' && daily && !dailyDone && (
-                  <>
-                    {' · '}
-                    <button className="link-btn" onClick={() => setLevel(level)} data-testid="back-daily">{T.puzzleDaily}</button>
-                  </>
-                )}
-              </span>
-            </div>
-            {finished && puzzle && (
-              <div className="row-gap">
-                <button className="btn" onClick={next} data-testid="puzzle-next">{T.puzzleNext}</button>
-                <button className="btn ghost" onClick={() => onAnalyze(puzzle.fen, puzzle.moves)} data-testid="puzzle-analyze">{T.analyze}</button>
-              </div>
-            )}
-          </section>
+          </p>
           <nav className="controls" aria-label={T.modes.puzzle}>
             <button className="ctl" onClick={() => open(puzzle)} disabled={!puzzle} aria-label={T.puzzleRetry} data-testid="btn-retry">
               <IconReset />
@@ -322,13 +370,30 @@ export function PuzzleScreen({ modeBar, onAnalyze, settingsState }: { modeBar: R
               <IconEye />
               <span>{T.puzzleShow}</span>
             </button>
-            <button className="ctl" onClick={next} disabled={!data} aria-label={T.puzzleNext} data-testid="btn-next">
+            <button className="ctl" onClick={() => next()} disabled={!data} aria-label={T.puzzleNext} data-testid="btn-next">
               <IconNext />
               <span>{T.puzzleNext}</span>
             </button>
           </nav>
         </div>
       </main>
+      <Sheet title={A.puzzle.pickTheme} open={themesOpen} onClose={() => setThemesOpen(false)}>
+        <div className="theme-grid" data-testid="theme-grid">
+          <button className={`theme-card cat-phase${themeFilter === null && kind === 'practice' ? ' on' : ''}`} onClick={() => pickTheme(null)} data-testid="theme-mixed">
+            <span className="theme-card-name">{A.puzzle.mixed}</span>
+            <span className="theme-card-count">{data ? A.puzzle.count(data.byLevel[level].length) : ''}</span>
+          </button>
+          {PICKABLE.filter((k) => (themeCounts.get(k) ?? 0) >= 5).map((k) => {
+            const v = themeView(k);
+            return (
+              <button key={k} className={`theme-card cat-${v.cat}${themeFilter === k ? ' on' : ''}`} onClick={() => pickTheme(k)} data-testid={`theme-${k}`}>
+                <ThemeTag theme={v} label={T.themes[k]} />
+                <span className="theme-card-count">{A.puzzle.count(themeCounts.get(k) ?? 0)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </Sheet>
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} engine={engine.status} engineError={engine.error} fen={fen} />
     </div>
   );

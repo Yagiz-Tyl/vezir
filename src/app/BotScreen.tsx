@@ -1,32 +1,42 @@
-// Bota karşı oyun: renk, seviye ve süre seçimi; saat; süreye duyarlı bot; aşamalı ipucu (koç açıklamalı).
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+// Bota karşı oyun: Osmanlı sarayından 15 rakip (portre, kısa tanıtım, konuşma), renk ve süre seçimi; saat;
+// süreye duyarlı bot; aşamalı ipucu (koç açıklamalı); yenilen botlar işaretlenir, ödüller hazineye eklenir.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseUciMove } from '../chess/notation.ts';
-import { BISHOP, BLACK, KING, KNIGHT, WHITE, type Color, type GameStatus } from '../chess/types.ts';
+import { BISHOP, BLACK, KING, KNIGHT, moveFlags, moveTo, WHITE, type Color, type GameStatus } from '../chess/types.ts';
 import { getBook } from '../book/book.ts';
 import { coachService } from '../coach/coachService.ts';
 import { pvSan, type CoachExplanation } from '../coach/ruleCoach.ts';
 import { sfx } from '../audio/sfx.ts';
 import { haptics } from '../audio/haptics.ts';
-import { BOT_LEVELS, chooseMove, humanDelayMs, searchLimits, type BotLevel } from '../play/botLevel.ts';
+import { BOTS, botById, type BotDef } from '../bots/roster.ts';
+import { newChatMemory, nextLine, pickEvent, type ChatMemory } from '../bots/chat.ts';
+import { chooseMove, humanDelayMs, lineValue, searchLimits } from '../play/botLevel.ts';
 import { messages, resolveLang } from '../i18n/index.ts';
-import { ChessClock, formatClock, isTimed, moveBudgetMs, TIME_CONTROLS, timeControlById } from '../play/timeControl.ts';
+import type { BotKey, LineEvent } from '../i18n/arena/types.ts';
+import { ChessClock, formatClock, isTimed, moveBudgetMs, TC_GROUPS, TIME_CONTROLS, timeControlById } from '../play/timeControl.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import { Game, type MoveResult } from '../state/game.ts';
+import { beatenCount, botStore, isBeaten, recordGame } from '../state/progress.ts';
 import { useSettings } from '../state/settings.ts';
 import { useEngine } from '../state/useAnalysis.ts';
+import { useBotProgress } from '../state/useProgress.ts';
+import { dayNumber } from '../puzzle/puzzles.ts';
+import { AppBar } from '../ui/AppBar.tsx';
 import { Board, type ArrowSpec } from '../ui/Board.tsx';
-import { IconBulb, IconFlag, IconFlip, IconPlus, IconUndo } from '../ui/icons.tsx';
+import { rewardsOfBot } from '../ui/cosmetics.ts';
+import { IconBulb, IconCheck, IconFlag, IconFlip, IconPlus, IconUndo } from '../ui/icons.tsx';
+import { PieceSvg } from '../ui/pieces.tsx';
+import { captured, PlayerStrip } from '../ui/PlayerStrip.tsx';
+import { Portrait } from '../ui/Portrait.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
-import { TopBar } from '../ui/TopBar.tsx';
 
 type ColorChoice = 'w' | 'b' | 'r';
 interface BotConfig {
   color: ColorChoice;
-  level: BotLevel;
   tc: string;
 }
-const CFG_KEY = 'vezir/bot/v1';
-const DEFAULT_CFG: BotConfig = { color: 'w', level: 'orta', tc: '3+2' };
+const CFG_KEY = 'vezir/bot/v2';
+const DEFAULT_CFG: BotConfig = { color: 'w', tc: '3+2' };
 
 function loadCfg(): BotConfig {
   try {
@@ -34,7 +44,6 @@ function loadCfg(): BotConfig {
     if (!r || typeof r !== 'object') return DEFAULT_CFG;
     return {
       color: r.color === 'w' || r.color === 'b' || r.color === 'r' ? r.color : DEFAULT_CFG.color,
-      level: BOT_LEVELS.includes(r.level as BotLevel) ? (r.level as BotLevel) : DEFAULT_CFG.level,
       tc: TIME_CONTROLS.some((t) => t.id === r.tc) ? (r.tc as string) : DEFAULT_CFG.tc,
     };
   } catch {
@@ -50,6 +59,11 @@ interface Hint {
   san: string;
   step: 1 | 2;
   expl: CoachExplanation | null;
+}
+
+interface Speech {
+  text: string;
+  id: number;
 }
 
 const uciToIdx = (sq: string) => (sq.charCodeAt(1) - 49) * 8 + (sq.charCodeAt(0) - 97);
@@ -71,26 +85,40 @@ function outcomeOf(s: GameStatus, human: Color): Outcome | null {
 
 type SettingsState = ReturnType<typeof useSettings>;
 
+interface Props {
+  onBack: () => void;
+  onAnalyze: (startFen: string, moves: string[]) => void;
+  onTreasury: () => void;
+  onLiveChange: (live: boolean) => void;
+  active: boolean;
+  settingsState: SettingsState;
+}
+
 /**
- * `active` yanlışken (başka mod açıkken) ekran bağlı kalır: oyun korunur, saat durur, bot düşünmez.
+ * `active` yanlışken (ana sayfaya ya da başka ekrana geçilince) ekran bağlı kalır: oyun korunur, saat durur, bot düşünmez.
  */
-export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeBar: ReactNode; onAnalyze: (startFen: string, moves: string[]) => void; active: boolean; settingsState: SettingsState }) {
+export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active, settingsState }: Props) {
   const engine = useEngine();
   const manager = engine.manager;
   const [settings, update] = settingsState;
   const lang = resolveLang(settings.lang);
   const T = messages(lang).play;
+  const A = messages(lang).arena;
   const ui = messages(lang).ui;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cfg, setCfg] = useState<BotConfig>(loadCfg);
+  const progress = useBotProgress();
+  const pickId = progress.last;
+  const picked = botById(pickId);
 
   const [game, setGame] = useState(() => new Game());
-  const [phase, setPhase] = useState<'setup' | 'play'>('setup');
+  const [phase, setPhase] = useState<'pick' | 'play'>('pick');
   const [human, setHuman] = useState<Color>(WHITE);
-  const [level, setLevel] = useState<BotLevel>(cfg.level);
+  const [opp, setOpp] = useState<BotDef>(picked);
   const clockRef = useRef(new ChessClock(timeControlById(cfg.tc)));
   const [seed, setSeed] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [firstWin, setFirstWin] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [now, setNow] = useState(() => performance.now());
   const [, setVersion] = useState(0);
@@ -100,6 +128,9 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
   const [hintLoading, setHintLoading] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [speech, setSpeech] = useState<Speech | null>(null);
+  const chat = useRef<ChatMemory>(newChatMemory());
+  const lastBotEval = useRef<number | null>(null);
 
   useEffect(() => {
     sfx.setEnabled(settings.sound);
@@ -121,8 +152,27 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
   const status = game.status();
   const live = phase === 'play' && !outcome;
   const humanTurn = active && live && game.pos.turn === human;
+  const oppKey = opp.id as BotKey;
+  const oppName = A.bots.names[oppKey];
 
-  // Başka moda geçince saat durur, dönünce kaldığı yerden devam eder.
+  useEffect(() => onLiveChange(live), [live, onLiveChange]);
+
+  // --- Konuşma balonu ---
+  const say = useCallback(
+    (ev: LineEvent | 'greet', ply: number) => {
+      const text = ev === 'greet' ? A.bots.greet[oppKey] : nextLine(A.bots.lines[opp.archetype][ev], ev, chat.current, ply);
+      if (ev === 'greet') chat.current.lastPly = ply;
+      setSpeech({ text, id: Date.now() });
+    },
+    [A, oppKey, opp.archetype],
+  );
+  useEffect(() => {
+    if (!speech) return undefined;
+    const t = window.setTimeout(() => setSpeech((s) => (s?.id === speech.id ? null : s)), 4200);
+    return () => window.clearTimeout(t);
+  }, [speech]);
+
+  // Başka ekrana geçince saat durur, dönünce kaldığı yerden devam eder.
   const pausedSide = useRef<Color | null>(null);
   useEffect(() => {
     const c = clockRef.current;
@@ -147,12 +197,19 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
       setHint(null);
       sfx.end();
       haptics.end();
+      const before = botStore.get();
+      const wasBeaten = isBeaten(before, opp.id);
+      botStore.set((p) => recordGame(p, opp.id, o.kind, dayNumber(new Date())));
+      setFirstWin(o.kind === 'win' && !wasBeaten);
+      const ev: LineEvent = o.kind === 'win' ? 'defeated' : o.kind === 'loss' ? 'won' : 'draw';
+      setSpeech({ text: nextLine(A.bots.lines[opp.archetype][ev], ev, chat.current, 999), id: Date.now() });
     },
-    [clock, manager],
+    [clock, manager, opp, A],
   );
 
   const applyMove = useCallback(
     (m: number, mover: Color): MoveResult => {
+      const cap = moveFlags(m) & 3 ? (game.pos.board[moveTo(m)] & 7) || 1 : 0;
       const r = game.play(m);
       clock.press(mover, performance.now());
       moveFeedback(r);
@@ -160,10 +217,17 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
       setConfirmResign(false);
       bump();
       const o = outcomeOf(r.status, human);
-      if (o) finish(o);
+      if (o) {
+        finish(o);
+        return r;
+      }
+      const byBot = mover !== human;
+      const ev = pickEvent({ ply: game.moveCount, byBot, captured: cap, check: r.check, botEval: byBot ? lastBotEval.current : null }, chat.current);
+      if (byBot) chat.current.lastEval = lastBotEval.current;
+      if (ev) say(ev, game.moveCount);
       return r;
     },
-    [game, clock, bump, human, finish],
+    [game, clock, bump, human, finish, say],
   );
 
   // --- Saat: görüntü yenileme ve süre bitimi ---
@@ -192,22 +256,25 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
     const ctx = { fen: fenNow, ...game.context };
     let pending = true;
     setBotThinking(true);
+    const spec = opp.spec;
     (async () => {
       const t0 = performance.now();
       const budget = timed ? moveBudgetMs(clock.timeLeft(bot, t0), clock.tc.incMs, ply) : null;
       let uci: string | null = null;
-      if (settings.book && ply < 24) uci = getBook().pick(game.pos, seed)?.uci ?? null;
+      if (settings.book && ply < 24 && spec.marginCp < 300) uci = getBook().pick(game.pos, seed)?.uci ?? null;
       if (!uci) {
         // Arama başka bir istekle iptal edilirse (ör. ayar değişti) birkaç kez yeniden dene
         let lines = null;
         for (let i = 0; i < 3 && !lines; i++) {
-          lines = await manager.searchLines(ctx, searchLimits(level, budget));
+          lines = await manager.searchLines(ctx, searchLimits(spec, budget));
           if (!alive) return; // ekran değişti: yeniden etkinleşince arama baştan başlar
         }
         pending = false;
-        uci = lines ? chooseMove(lines, level) : null;
+        uci = lines ? chooseMove(lines, spec) : null;
+        const chosen = lines?.find((l) => l.pv[0] === uci) ?? lines?.[0];
+        lastBotEval.current = chosen ? Math.max(-5000, Math.min(5000, lineValue(chosen))) : lastBotEval.current;
       }
-      const wait = humanDelayMs(level, budget) - (performance.now() - t0);
+      const wait = humanDelayMs(spec, budget) - (performance.now() - t0);
       if (wait > 0) await new Promise((r) => window.setTimeout(r, wait));
       if (!alive || game.fen !== fenNow) return;
       let m = uci ? parseUciMove(game.pos, uci) : null;
@@ -217,11 +284,11 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
     })();
     return () => {
       alive = false;
-      if (pending) manager.stop(); // başka moda geçildi ya da oyun değişti: yarım aramayı bırak
+      if (pending) manager.stop(); // başka ekrana geçildi ya da oyun değişti: yarım aramayı bırak
       setBotThinking(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [manager, live, active, ctxKey, bot, level, seed]);
+  }, [manager, live, active, ctxKey, bot, opp, seed]);
 
   // --- Oyuncu hamlesi ---
   const onHumanMove = useCallback(
@@ -234,31 +301,39 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
   const input = useBoardInput(game, fen, humanTurn, onHumanMove);
 
   // --- Yeni oyun ---
-  const start = useCallback(() => {
-    sfx.unlock();
-    manager?.stop();
-    const color: Color = cfg.color === 'w' ? WHITE : cfg.color === 'b' ? BLACK : Math.random() < 0.5 ? WHITE : BLACK;
-    clockRef.current = new ChessClock(timeControlById(cfg.tc));
-    setGame(new Game());
-    setHuman(color);
-    setFlipped(color === BLACK);
-    setLevel(cfg.level);
-    setSeed(Math.floor(Math.random() * 2 ** 31));
-    setOutcome(null);
-    setHint(null);
-    setHintsUsed(0);
-    setBotThinking(false);
-    setConfirmResign(false);
-    setPhase('play');
-    sfx.castle();
-  }, [cfg, manager]);
+  const start = useCallback(
+    (botDef: BotDef = picked) => {
+      sfx.unlock();
+      manager?.stop();
+      const color: Color = cfg.color === 'w' ? WHITE : cfg.color === 'b' ? BLACK : Math.random() < 0.5 ? WHITE : BLACK;
+      clockRef.current = new ChessClock(timeControlById(cfg.tc));
+      chat.current = newChatMemory();
+      lastBotEval.current = null;
+      setGame(new Game());
+      setOpp(botDef);
+      setHuman(color);
+      setFlipped(color === BLACK);
+      setSeed(Math.floor(Math.random() * 2 ** 31));
+      setOutcome(null);
+      setFirstWin(false);
+      setHint(null);
+      setHintsUsed(0);
+      setBotThinking(false);
+      setConfirmResign(false);
+      setPhase('play');
+      setSpeech({ text: A.bots.greet[botDef.id as BotKey], id: Date.now() });
+      sfx.castle();
+    },
+    [cfg, manager, picked, A],
+  );
 
-  const toSetup = useCallback(() => {
+  const toPick = useCallback(() => {
     manager?.stop();
     clock.stop(performance.now());
     setBotThinking(false);
     setHint(null);
-    setPhase('setup');
+    setSpeech(null);
+    setPhase('pick');
   }, [manager, clock]);
 
   // --- Geri al: yalnız süresiz oyunda; bot hamlesiyle birlikte geri alınır ---
@@ -305,7 +380,6 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
     });
   }, [humanTurn, manager, hint, fen, game, lang]);
 
-  // İpucu açıklaması o anki dilde yeniden üretilir (dil değişirse)
   const hintView = hint && hint.fen === fen && humanTurn ? hint : null;
   useEffect(() => {
     if (hintView?.step === 1) input.setSelected(uciToIdx(hintView.uci.slice(0, 2)));
@@ -317,160 +391,264 @@ export function BotScreen({ modeBar, onAnalyze, active, settingsState }: { modeB
   );
 
   // --- Görünüm ---
-  const levelLabel = T.levels[level];
-  const clockText = (c: Color) => (timed ? formatClock(clock.timeLeft(c, live ? now : performance.now())) : '');
+  const clockText = (c: Color) => (timed ? formatClock(clock.timeLeft(c, live ? now : performance.now())) : null);
   const low = (c: Color) => timed && clock.timeLeft(c, now) < 10_000;
-  const strip = (c: Color, who: string) => (
-    <div className={`player-strip${live && game.pos.turn === c ? ' active' : ''}`} data-testid={c === human ? 'strip-you' : 'strip-bot'}>
-      <span className={`pdot ${c === WHITE ? 'w' : 'b'}`} />
-      <span className="pname">{who}</span>
-      {c === bot && botThinking && <span className="think on" aria-label={T.botThinking}><i /><i /><i /></span>}
-      {timed && (
-        <span className={`clock${low(c) ? ' low' : ''}`} data-testid={c === human ? 'clock-you' : 'clock-bot'}>
-          {clockText(c)}
-        </span>
+  const caps = (c: Color) => captured(input.pieces, c as 0 | 1);
+  const topColor = (flipped ? WHITE : BLACK) as Color;
+  const botColor = bot;
+
+  const botStrip = (
+    <div className="strip-wrap">
+      <PlayerStrip
+        avatar={<Portrait spec={opp.portrait} size={44} />}
+        name={<span className="who">{oppName}</span>}
+        extra={<span className="rating">{A.bots.rating(opp.rating)}</span>}
+        sub={botThinking ? <span className="think on" aria-label={T.botThinking}><i /><i /><i /></span> : null}
+        active={live && game.pos.turn === botColor}
+        clock={clockText(botColor)}
+        low={low(botColor)}
+        caps={caps(botColor)}
+        capColor={(botColor ^ 1) as 0 | 1}
+        testid="strip-bot"
+        clockTestid="clock-bot"
+      />
+      {speech && (
+        <div className="speech" key={speech.id} role="status" data-testid="bot-speech">
+          {speech.text}
+        </div>
       )}
     </div>
   );
-  const topColor = flipped ? WHITE : BLACK;
-  const subtitle = phase === 'setup' ? T.setupTitle : `${T.modes.bot} · ${levelLabel}${timed ? ' · ' + clock.tc.id : ''}`;
-
-  const setupCard = (
-    <section className="card setup" data-testid="bot-setup">
-      <div className="card-head">
-        <span className="eyebrow">{T.setupTitle}</span>
-      </div>
-      <h3 className="set-label">{T.color}</h3>
-      <div className="seg" role="group" aria-label={T.color}>
-        {(['w', 'b', 'r'] as ColorChoice[]).map((c) => (
-          <button key={c} className={cfg.color === c ? 'on' : ''} onClick={() => setCfg({ ...cfg, color: c })} data-testid={`color-${c}`}>
-            {T.colors[c]}
-          </button>
-        ))}
-      </div>
-      <h3 className="set-label">{T.level}</h3>
-      <div className="seg" role="group" aria-label={T.level}>
-        {BOT_LEVELS.map((l) => (
-          <button key={l} className={cfg.level === l ? 'on' : ''} onClick={() => setCfg({ ...cfg, level: l })} data-testid={`level-${l}`}>
-            {T.levels[l]}
-          </button>
-        ))}
-      </div>
-      <p className="muted small">{T.levelNote[cfg.level]}</p>
-      <h3 className="set-label">{T.time}</h3>
-      <div className="seg" role="group" aria-label={T.time}>
-        {TIME_CONTROLS.map((t) => (
-          <button key={t.id} className={cfg.tc === t.id ? 'on' : ''} onClick={() => setCfg({ ...cfg, tc: t.id })} data-testid={`tc-${t.id}`}>
-            {t.id === 'none' ? T.untimed : t.id}
-          </button>
-        ))}
-      </div>
-      <p className="muted small">{T.timeNote}</p>
-      <button className="cta" onClick={start} disabled={!manager} data-testid="bot-start">
-        {T.start}
-      </button>
-    </section>
+  const youStrip = (
+    <PlayerStrip
+      avatar={
+        <span className={`you-avatar ${human === WHITE ? 'w' : 'b'}`}>
+          <PieceSvg code={KING | (human === BLACK ? 8 : 0)} />
+        </span>
+      }
+      name={<span className="who">{T.you}</span>}
+      sub={live && game.pos.turn === human ? <span className="your-turn">{T.yourTurn}</span> : null}
+      active={live && game.pos.turn === human}
+      clock={clockText(human)}
+      low={low(human)}
+      caps={caps(human)}
+      capColor={(human ^ 1) as 0 | 1}
+      testid="strip-you"
+      clockTestid="clock-you"
+    />
   );
 
-  const statusCard = outcome ? (
-    <section className={`card result ${outcome.kind}`} data-testid="bot-result" aria-live="polite">
-      <div className="card-head">
-        <span className="eyebrow">{T.botName(levelLabel)}</span>
-      </div>
-      <h2 className="end-title">{T.result[outcome.kind]}</h2>
-      <p className="coach-text">
-        {T.reason[outcome.reason]} {T.hintsUsed(hintsUsed)}.
-      </p>
-      <div className="row-gap">
-        <button className="btn" onClick={start} data-testid="bot-rematch">{T.newGame}</button>
-        <button className="btn ghost" onClick={() => onAnalyze(game.context.startFen, game.context.moves)} data-testid="bot-analyze">
-          {T.analyze}
-        </button>
-      </div>
-    </section>
-  ) : (
-    <section className="card coach compact" data-testid="bot-status" aria-live="polite">
-      <div className="card-head">
-        <span className="eyebrow">{live && game.pos.turn === human ? T.yourTurn : T.botThinking}</span>
-        <span className="meta">{T.hintsUsed(hintsUsed)}</span>
-      </div>
-      {hintLoading && <p className="coach-text muted">{T.hintLoading}</p>}
-      {hintView?.step === 1 && <p className="coach-text" data-testid="hint-text">{T.hintPiece}</p>}
-      {hintView?.step === 2 && (
-        <>
-          <div className="best-row">
-            <span className="san-chip" data-testid="hint-san">{hintView.san}</span>
-          </div>
-          <p className="coach-text" data-testid="hint-text">{hintView.expl?.text ?? ''}</p>
-        </>
-      )}
-      {!hintLoading && !hintView && timed && game.moveCount === 0 && <p className="coach-text muted">{T.waitingFirst}</p>}
-    </section>
-  );
-
-  return (
-    <div className="app play" onPointerDown={() => sfx.unlock()}>
-      <TopBar subtitle={subtitle} engine={engine} onSettings={() => setSettingsOpen(true)} />
-      {modeBar}
-      <main className="stage">
-        <div className="board-box">
-          {phase === 'play' && strip(topColor, topColor === human ? T.you : T.botName(levelLabel))}
-          <Board
-            pieces={input.pieces}
-            flipped={flipped}
-            theme={settings.boardTheme}
-            coords={settings.coords}
-            lastMove={game.lastMove}
-            checkSq={game.checkSquare()}
-            selected={input.selected}
-            targets={input.targets}
-            arrows={arrows}
-            canDrag={input.canDrag}
-            onTap={input.onTap}
-            onDragStart={input.onDragStart}
-            onDrop={input.onDrop}
-          >
-            {input.promoNode}
-          </Board>
-          {phase === 'play' && strip((topColor ^ 1) as Color, topColor === human ? T.botName(levelLabel) : T.you)}
+  // --- Rakip seçimi ---
+  if (phase === 'pick') {
+    const pk = picked.id as BotKey;
+    const rec = progress.records[picked.id];
+    const rw = rewardsOfBot(picked.id);
+    return (
+      <div className="app pick" onPointerDown={() => sfx.unlock()} data-testid="bot-setup">
+        <AppBar
+          onBack={onBack}
+          title={<h1 className="screen-title">{A.bots.pick}</h1>}
+          right={<span className="pill gold">{A.home.conquered(beatenCount(progress), BOTS.length)}</span>}
+          onSettings={() => setSettingsOpen(true)}
+        />
+        <div className="roster-grid" role="radiogroup" aria-label={A.bots.pick}>
+          {BOTS.map((b) => {
+            const won = isBeaten(progress, b.id);
+            return (
+              <button
+                key={b.id}
+                role="radio"
+                aria-checked={b.id === picked.id}
+                className={`roster-card${b.id === picked.id ? ' on' : ''}${won ? ' won' : ''}`}
+                onClick={() => botStore.set((p) => ({ ...p, last: b.id }))}
+                data-testid={`bot-${b.id}`}
+              >
+                <Portrait spec={b.portrait} size={60} />
+                {won && (
+                  <span className="seal" aria-label={A.bots.beaten}>
+                    <IconCheck />
+                  </span>
+                )}
+                <span className="roster-rating">{b.rating}</span>
+              </button>
+            );
+          })}
         </div>
-        <div className="panel">
-          {phase === 'setup' ? setupCard : statusCard}
-          {phase === 'play' && (
-            <nav className="controls" aria-label={T.modes.bot}>
-              <button className="ctl" onClick={takeback} disabled={!canTakeback} aria-label={T.takeback} data-testid="btn-takeback">
-                <IconUndo />
-                <span>{T.takeback}</span>
+
+        <section className="bot-detail" data-testid="bot-detail">
+          <div className="bot-detail-head">
+            <Portrait spec={picked.portrait} size={92} beaten={isBeaten(progress, picked.id)} />
+            <div>
+              <h2 className="bot-name" data-testid="bot-name">{A.bots.names[pk]}</h2>
+              <p className="bot-title">
+                {A.bots.titles[pk]} <span className="rating">{A.bots.rating(picked.rating)}</span>
+                {isBeaten(progress, picked.id) && <span className="beaten-chip"><IconCheck /> {A.bots.beaten}</span>}
+              </p>
+              <p className="bot-bio">{A.bots.bios[pk]}</p>
+            </div>
+          </div>
+          <p className="bot-quote">“{A.bots.greet[pk]}”</p>
+          <div className="bot-foot">
+            {rec && rec.played > 0 && <span className="muted small">{A.bots.record(rec.won, rec.drawn, rec.played)}</span>}
+            {(rw.boards.length > 0 || rw.pieces.length > 0) && (
+              <button className="reward-chip" onClick={onTreasury} data-testid="bot-reward">
+                {rw.boards.map((b) => (
+                  <span key={b.id} className="vault-swatch board tiny" data-theme={b.id} aria-hidden="true">
+                    <i className="sq-l" /><i className="sq-d" /><i className="sq-d" /><i className="sq-l" />
+                  </span>
+                ))}
+                {rw.pieces.map((p) => (
+                  <span key={p.id} className="tiny-piece board" data-pieces={p.id} aria-hidden="true">
+                    <PieceSvg code={KNIGHT} shape={p.shape} />
+                  </span>
+                ))}
+                <span>
+                  {isBeaten(progress, picked.id) ? A.bots.newUnlock : A.bots.rewards}: {[...rw.boards.map((b) => A.treasury.boardNames[b.id]), ...rw.pieces.map((p) => A.treasury.pieceNames[p.id])].join(', ')}
+                </span>
               </button>
-              <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={ui.flip} data-testid="btn-flip">
-                <IconFlip />
-                <span>{ui.flip}</span>
+            )}
+          </div>
+        </section>
+
+        <section className="options">
+          <h3 className="set-label">{A.bots.playAs}</h3>
+          <div className="seg color-seg" role="group" aria-label={A.bots.playAs}>
+            {(['w', 'b', 'r'] as ColorChoice[]).map((c) => (
+              <button key={c} className={cfg.color === c ? 'on' : ''} onClick={() => setCfg({ ...cfg, color: c })} data-testid={`color-${c}`}>
+                <span className={`color-dot ${c}`} aria-hidden="true" />
+                {T.colors[c]}
               </button>
-              <button className="ctl primary" onClick={askHint} disabled={!humanTurn || hintLoading || hintView?.step === 2 || status.kind !== 'ongoing'} aria-label={T.hint} data-testid="btn-hint">
-                <IconBulb />
-                <span>{hintView?.step === 1 ? T.hintMore : T.hint}</span>
-              </button>
-              <button className={`ctl${confirmResign ? ' danger' : ''}`} onClick={resign} disabled={!live} aria-label={T.resign} data-testid="btn-resign">
-                <IconFlag />
-                <span>{confirmResign ? T.resignConfirm : T.resign}</span>
-              </button>
-              <button className="ctl" onClick={toSetup} aria-label={T.newGame} data-testid="btn-new">
-                <IconPlus />
-                <span>{T.newGame}</span>
-              </button>
-            </nav>
+            ))}
+          </div>
+          <h3 className="set-label">{A.bots.timeTitle}</h3>
+          <div className="tc-groups" role="group" aria-label={A.bots.timeTitle}>
+            {TC_GROUPS.map((g) => (
+              <div key={g} className="tc-row">
+                <span className="tc-group">{A.bots.tcGroups[g]}</span>
+                <span className="tc-chips">
+                  {TIME_CONTROLS.filter((t) => t.group === g).map((t) => (
+                    <button key={t.id} className={`tc-chip${cfg.tc === t.id ? ' on' : ''}`} onClick={() => setCfg({ ...cfg, tc: t.id })} data-testid={`tc-${t.id}`} aria-pressed={cfg.tc === t.id}>
+                      {t.id === 'none' ? '∞' : t.id}
+                    </button>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="sticky-cta">
+          <button className="cta" onClick={() => start(picked)} disabled={!manager} data-testid="bot-start">
+            {A.bots.challenge(A.bots.names[pk])}
+          </button>
+        </div>
+        <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} engine={engine.status} engineError={engine.error} fen={fen} />
+      </div>
+    );
+  }
+
+  // --- Oyun ---
+  const rw = rewardsOfBot(opp.id);
+  const resultCard = outcome && (
+    <div className={`result-veil ${outcome.kind}`} data-testid="bot-result" aria-live="polite">
+      <div className="result-card">
+        <div className="result-portrait">
+          <Portrait spec={opp.portrait} size={84} beaten={outcome.kind === 'win'} />
+          {outcome.kind === 'win' && (
+            <span className={`seal big${firstWin ? ' stamp' : ''}`} aria-hidden="true">
+              <IconCheck />
+            </span>
           )}
         </div>
+        <h2 className="end-title">{T.result[outcome.kind]}</h2>
+        <p className="result-reason">
+          {T.reason[outcome.reason]} {T.hintsUsed(hintsUsed)}.
+        </p>
+        {firstWin && <p className="first-win">{A.bots.firstWin(oppName)}</p>}
+        {firstWin && (rw.boards.length > 0 || rw.pieces.length > 0) && (
+          <button className="reward-chip glow" onClick={onTreasury} data-testid="result-reward">
+            {A.bots.newUnlock}: {[...rw.boards.map((b) => A.treasury.boardNames[b.id]), ...rw.pieces.map((p) => A.treasury.pieceNames[p.id])].join(', ')}
+          </button>
+        )}
+        <div className="row-gap">
+          <button className="btn" onClick={() => start(opp)} data-testid="bot-rematch">{T.newGame}</button>
+          <button className="btn ghost" onClick={() => onAnalyze(game.context.startFen, game.context.moves)} data-testid="bot-analyze">
+            {T.analyze}
+          </button>
+        </div>
+        <button className="link-btn" onClick={toPick} data-testid="bot-other">{A.bots.pick}</button>
+      </div>
+    </div>
+  );
+
+  const tcLabel = timed ? clock.tc.id : T.untimed;
+  return (
+    <div className="app play" onPointerDown={() => sfx.unlock()}>
+      <AppBar onBack={onBack} title={<span className="appbar-sub">{A.bots.tcGroups[clock.tc.group]} · {tcLabel}</span>} onSettings={() => setSettingsOpen(true)} />
+      <main className="stage">
+        <div className="board-box">
+          {topColor === bot ? botStrip : youStrip}
+          <div className="board-frame">
+            <Board
+              pieces={input.pieces}
+              flipped={flipped}
+              theme={settings.boardTheme}
+              pieceSet={settings.pieceSet}
+              coords={settings.coords}
+              lastMove={game.lastMove}
+              checkSq={game.checkSquare()}
+              selected={input.selected}
+              targets={input.targets}
+              arrows={arrows}
+              canDrag={input.canDrag}
+              onTap={input.onTap}
+              onDragStart={input.onDragStart}
+              onDrop={input.onDrop}
+            >
+              {input.promoNode}
+              {resultCard}
+            </Board>
+          </div>
+          {topColor === bot ? youStrip : botStrip}
+        </div>
+        <div className="panel">
+          {(hintLoading || hintView || (timed && game.moveCount === 0 && live)) && (
+            <section className="hint-line" data-testid="bot-status" aria-live="polite">
+              {hintLoading && <p className="coach-text muted">{T.hintLoading}</p>}
+              {hintView?.step === 1 && <p className="coach-text" data-testid="hint-text">{T.hintPiece}</p>}
+              {hintView?.step === 2 && (
+                <p className="coach-text" data-testid="hint-text">
+                  <span className="san-chip small" data-testid="hint-san">{hintView.san}</span> {hintView.expl?.text ?? ''}
+                </p>
+              )}
+              {!hintLoading && !hintView && <p className="coach-text muted">{T.waitingFirst}</p>}
+            </section>
+          )}
+          <nav className="controls" aria-label={T.modes.bot}>
+            <button className="ctl" onClick={takeback} disabled={!canTakeback} aria-label={T.takeback} data-testid="btn-takeback">
+              <IconUndo />
+              <span>{T.takeback}</span>
+            </button>
+            <button className="ctl" onClick={() => setFlipped((f) => !f)} aria-label={ui.flip} data-testid="btn-flip">
+              <IconFlip />
+              <span>{ui.flip}</span>
+            </button>
+            <button className="ctl primary" onClick={askHint} disabled={!humanTurn || hintLoading || hintView?.step === 2 || status.kind !== 'ongoing'} aria-label={T.hint} data-testid="btn-hint">
+              <IconBulb />
+              <span>{hintView?.step === 1 ? T.hintMore : T.hint}</span>
+            </button>
+            <button className={`ctl${confirmResign ? ' danger' : ''}`} onClick={resign} disabled={!live} aria-label={T.resign} data-testid="btn-resign">
+              <IconFlag />
+              <span>{confirmResign ? T.resignConfirm : T.resign}</span>
+            </button>
+            <button className="ctl" onClick={toPick} aria-label={T.newGame} data-testid="btn-new">
+              <IconPlus />
+              <span>{T.newGame}</span>
+            </button>
+          </nav>
+        </div>
       </main>
-      <SettingsSheet
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        update={update}
-        engine={engine.status}
-        engineError={engine.error}
-        fen={fen}
-      />
+      <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} engine={engine.status} engineError={engine.error} fen={fen} />
     </div>
   );
 }

@@ -107,3 +107,38 @@ export const IconNext = () => (
     <path d="m13 6 6 6-6 6" />
   </Svg>
 );
+export const IconBack = () => (
+  <Svg>
+    <path d="M15 5l-7 7 7 7" />
+  </Svg>
+);
+export const IconStar8 = ({ size = 22 }: { size?: number }) => (
+  <Svg size={size}>
+    <path d="M12 2.5l2.2 4.4 4.8-1.1-1.1 4.8 4.4 2.2-4.4 2.2 1.1 4.8-4.8-1.1L12 21.5l-2.2-4.4-4.8 1.1 1.1-4.8L1.7 12.8l4.4-2.2L5 5.8l4.8 1.1z" />
+  </Svg>
+);
+export const IconChest = () => (
+  <Svg>
+    <path d="M3 10h18v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+    <path d="M3 10a5 5 0 0 1 5-5h8a5 5 0 0 1 5 5" />
+    <path d="M10 10v3h4v-3" />
+  </Svg>
+);
+export const IconBoard = () => (
+  <Svg>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="2" />
+    <path d="M3.5 12h17M12 3.5v17" />
+    <path d="M3.5 7.75h4.25V3.5M12 12h4.25v4.25H12zM7.75 12v4.25H3.5M16.25 3.5v4.25H20.5" />
+  </Svg>
+);
+export const IconLock = () => (
+  <Svg size={16}>
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </Svg>
+);
+export const IconFlame = () => (
+  <Svg size={16}>
+    <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.2 2.8C10.5 8.6 11 5.5 12 3z" />
+  </Svg>
+);

@@ -1,11 +1,15 @@
 // Gelişmiş ayarlar: motor gücü, tahta teması, FEN, ses/titreşim, isteğe bağlı AI koç anahtarı.
 import { useEffect, useState } from 'react';
 import type { EngineStatus, Strength } from '../engine/manager.ts';
-import type { BoardTheme, Settings } from '../state/settings.ts';
+import type { Settings } from '../state/settings.ts';
 import { IconCopy } from './icons.tsx';
 import { Sheet } from './Sheet.tsx';
 import { LANGS, type Lang } from '../i18n/index.ts';
-import { useT } from '../i18n/react.tsx';
+import { useArenaT, useT } from '../i18n/react.tsx';
+import { BOARDS, isUnlocked, PIECES } from './cosmetics.ts';
+import { useUnlockContext } from '../state/useProgress.ts';
+import { PieceSvg } from './pieces.tsx';
+import { KNIGHT } from '../chess/types.ts';
 
 interface Props {
   open: boolean;
@@ -19,11 +23,6 @@ interface Props {
   onLoadFen?: (fen: string) => string | null;
 }
 
-const THEMES: { id: BoardTheme; light: string; dark: string }[] = [
-  { id: 'arduvaz', light: '#D9D4C7', dark: '#667589' },
-  { id: 'ahsap', light: '#EBD2A8', dark: '#A8734A' },
-  { id: 'zumrut', light: '#E8EFD8', dark: '#4F8F6B' },
-];
 const STRENGTHS: Strength[] = ['fast', 'balanced', 'deep'];
 
 function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; onChange: (v: boolean) => void; testid: string }) {
@@ -39,6 +38,8 @@ function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; o
 
 export function SettingsSheet(p: Props) {
   const t = useT();
+  const A = useArenaT();
+  const unlockCtx = useUnlockContext();
   const [fenText, setFenText] = useState(p.fen);
   const [fenMsg, setFenMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -110,10 +111,20 @@ export function SettingsSheet(p: Props) {
       <section className="set-group">
         <h3>{t.boardTitle}</h3>
         <div className="themes" role="group" aria-label={t.boardTheme}>
-          {THEMES.map((th) => (
+          {BOARDS.filter((th) => isUnlocked(th.unlock, unlockCtx)).map((th) => (
             <button key={th.id} className={`theme${p.settings.boardTheme === th.id ? ' on' : ''}`} onClick={() => p.update({ boardTheme: th.id })} aria-pressed={p.settings.boardTheme === th.id} data-testid={`theme-${th.id}`}>
               <span className="swatch" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
-              {t.themes[th.id]}
+              {A.treasury.boardNames[th.id]}
+            </button>
+          ))}
+        </div>
+        <div className="themes" role="group" aria-label={A.treasury.pieces}>
+          {PIECES.filter((ps) => isUnlocked(ps.unlock, unlockCtx)).map((ps) => (
+            <button key={ps.id} className={`theme${p.settings.pieceSet === ps.id ? ' on' : ''}`} onClick={() => p.update({ pieceSet: ps.id })} aria-pressed={p.settings.pieceSet === ps.id} data-testid={`pieces-${ps.id}`}>
+              <span className="swatch piece-swatch" data-pieces={ps.id}>
+                <PieceSvg code={KNIGHT} shape={ps.shape} />
+              </span>
+              {A.treasury.pieceNames[ps.id]}
             </button>
           ))}
         </div>
