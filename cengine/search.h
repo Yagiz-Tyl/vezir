@@ -132,7 +132,8 @@ static inline int evaluate(Pos *p) {
 }
 // Deneme (varsayılan kapalı). 6 Aralık kendi kendine maç, 60 ms/hamle, tam geçmiş, gerçek kurallar:
 //   DRAWISH_SCALE + RULE50_SCALE birlikte: 760 oyun, -9 ± 19 Elo, üstünken beraberlik artmış → kapalı.
-//   Yalnız RULE50_SCALE: bkz. commit mesajı. Açmak için: EXTRA="-DRULE50_SCALE=1" cengine/build.sh ...
+//   Yalnız RULE50_SCALE: 760 oyun, -4 ± 18 Elo (nötr); üstünken beraberlik %22 → %16.5 ama puana yansımadı → kapalı.
+//   Açmak için: EXTRA="-DRULE50_SCALE=1" cengine/build.sh ...  (daha uzun süreli maçta yeniden denenebilir)
 #ifndef DRAWISH_SCALE
 #define DRAWISH_SCALE 0
 #endif
