@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I couldn’t download Stockfish, so I wrote my own engine | The Vizier’s Divan</title>
+<meta name="description" content="A chess coach app, a computer cut off from the internet and the number 4,865,609. This is how Vezir was born.">
+<meta property="og:title" content="I couldn’t download Stockfish, so I wrote my own engine | The Vizier’s Divan">
+<meta property="og:description" content="A chess coach app, a computer cut off from the internet and the number 4,865,609. This is how Vezir was born.">
+<meta property="og:image" content="../../assets/kapaklar/01-dogus-en.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">Skip to content</a>
+<header class="bar">
+  <a class="mark" href="../../en/index.html">The Vizier’s Divan</a>
+  <nav>
+    <a href="../../en/index.html#levhalar">Posts</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Challenge the bot</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Code</a>
+    <a href="../../index.html" lang="tr" hreflang="tr">Türkçe</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Plate I</p>
+    <h1>I couldn’t download Stockfish, so I wrote my own engine</h1>
+    <p class="sum">A chess coach app, a computer cut off from the internet and the number 4,865,609. This is how Vezir was born.</p>
+    <p class="meta">December 7, 2026, 7 min read</p>
+  </header>
+  <figure class="cover"><img src="../../assets/kapaklar/01-dogus-en.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>In the last week of November I had a perfectly reasonable plan. I was going to build a chess coach app. Stockfish would analyse the position and I would explain the move in plain human language. &quot;You should play your knight here, because...&quot; Leave the engine work to the strongest engine in the world and focus on the explaining. Smart, right?</p>
+<p>Then I tried to get Stockfish into my development environment and it didn’t work. The environment was cut off from the outside world; downloading packages was not allowed. I stared at the screen for a few minutes and then said what may be the most dangerous sentence in the history of chess programming:</p>
+<blockquote><p>&quot;Fine, I’ll write the engine myself. How hard can it be?&quot;</p></blockquote>
+<p>This post is the story of the first two weeks of paying for that sentence.</p>
+<h2 id="who-is-vezir">Who is Vezir?</h2>
+<p>Let me introduce him first. The engine is called <strong>Vezir</strong>.</p>
+<p>In Turkish, <em>vezir</em> is the chess queen, the strongest piece on the board. In the Ottoman Empire, a <em>vezir</em> (vizier) was the man who sat in the imperial council, the <em>divan</em>, and made decisions in the sultan’s name. Both felt right. A chess engine holds a divan on every move: hundreds of proposals are made, each one is weighed, most are rejected, one is chosen.</p>
+<p>My Vezir is that kind of pasha. A big turban and an even bigger ego. He is certain about every move he makes. Sometimes he is even right. You will see both in these posts.</p>
+<h2 id="how-hard-can-it-be-spoiler-perft">How hard can it be? (Spoiler: perft)</h2>
+<p>A chess engine roughly does four things:</p>
+<ol><li>It keeps the board in memory and finds the legal moves.</li><li>It searches moves, replies, and replies to replies, like a tree.</li><li>Where the search stops, it gives the position a score: &quot;how good is this for White?&quot;</li><li>And the fourth job nobody talks about: measuring whether your change actually made the engine stronger.</li></ol>
+<p>The first step looks like the boring one, but it is the dangerous one. If your move generator has a single bug, say you forgot en passant in some corner, or you didn’t clear a castling right when a rook moved, the rest of the engine can be as clever as it likes and it won’t matter. And you will never find that bug by watching games. The engine does something silly once in a thousand games and you think &quot;hmm, interesting idea&quot;.</p>
+<p>The cure is called <strong>perft</strong>. From a position, you count every legal move sequence up to a given depth and compare it with the number everyone knows is correct:</p>
+<pre><code>perft(position, depth):
+  if depth == 0: return 1
+  total = 0
+  for each legal move:
+    make the move
+    total += perft(position, depth - 1)
+    unmake the move
+  return total</code></pre>
+<p>From the starting position there are exactly <strong>4,865,609</strong> different games after 5 plies. Not one more, not one less. Until you hit that number, you have to accept that your engine is not an engine but a random move generator with good manners.</p>
+<p>Today Vezir matches the perft numbers exactly in all six test positions that chess programmers treat as the standard. Those six numbers would later save my life. I’ll get to that.</p>
+<p>A word on the board, because I loved this when I first heard it: <strong>bitboards</strong>. A chessboard has 64 squares and a computer word has 64 bits. Coincidence? No. &quot;White pawns&quot; is one number, &quot;black knights&quot; is another. Each bit is a square. &quot;Which empty squares can my knight jump to?&quot; becomes a single AND. For bishops, rooks and queens there is a trick called <em>magic bitboards</em>: multiply the pattern of blocking pieces by a special number, shift, and you get a table index. They call it magic because it genuinely feels like it.</p>
+<h2 id="how-does-vezir-think">How does Vezir think?</h2>
+<p>The core of search is a very old idea: <strong>minimax</strong>. I pick the move that makes my score as high as possible, my opponent picks the one that makes it as low as possible. I assume my opponent is not stupid.</p>
+<p>The problem is that the chess tree grows terrifyingly fast. There are about 30 legal moves in an average position. Even six plies deep means hundreds of millions of positions. This is where <strong>alpha-beta</strong> comes in, and the idea is familiar from real life:</p>
+<p>You are reading a restaurant menu. You already like the first dish. The first ingredient of the second dish is &quot;boiled liver&quot;. Do you need to read the rest? No. That dish is already worse than the first. Alpha-beta does exactly this: the moment it proves a move is worse than what it already has, it stops looking at that branch.</p>
+<p>How well this works depends on move order. Look at the best move first and most of the tree never gets opened. So Vezir’s divan has a strict speaking order: first the move remembered from the previous search, then winning captures, then &quot;killer&quot; moves that worked in other branches, and only then the rest. Isn’t that how a council works anyway? The senior members speak first.</p>
+<p>Then there is the <strong>horizon effect</strong>. Cut the search at exactly ply six and Vezir might capture the enemy queen and celebrate: &quot;I won a queen!&quot; Meanwhile, on the very next move, his own queen is lost. A pasha who can’t see past the horizon. The cure is <strong>quiescence search</strong>: when the depth runs out, keep looking at captures only until the position &quot;calms down&quot;.</p>
+<p>The rest is a list of accelerators: iterative deepening, a transposition table, null-move pruning, LMR... Each of them deserves its own post. Some of them won me Elo. Some of them only won me sleepless nights.</p>
+<h2 id="from-javascript-to-c-forgive-me-rustaceans">From JavaScript to C: forgive me, Rustaceans</h2>
+<p>I wrote the first engine in JavaScript, because the app ran in the browser and that was the easy path. And it worked. It searched about <strong>316 thousand</strong> positions per second. Over four rounds of improvements it gained about <strong>+190 Elo</strong> against its own older versions. Not bad.</p>
+<p>But I hit the ceiling quickly. In chess, speed is strength: looking one move deeper in the same time is worth more than many &quot;clever&quot; ideas.</p>
+<p>I wanted Rust. I really did. Modern, fast, safe, cool. But in that offline environment I couldn’t download Rust’s WebAssembly and Windows targets. What did I have? A C compiler. Old, plain, unforgiving C.</p>
+<p>I ported the engine to C. It compiles to WebAssembly for the browser and to native code for the desktop. And this is where perft saved my life: the two engines searching <strong>exactly the same number of nodes</strong> at the same depth in the same position was the cleanest possible proof that the port was correct. The number matches or it doesn’t. No debate.</p>
+<p>The result:</p>
+<div class="table"><table><thead><tr><th></th><th>Positions per second</th></tr></thead><tbody><tr><td>JavaScript</td><td>~316 thousand</td></tr><tr><td>WebAssembly (browser)</td><td>0.9 – 1.5 million</td></tr><tr><td>Native C</td><td>over 2 million</td></tr></tbody></table></div>
+<p>And the C version went <strong>+137 −12 =52</strong> against the JavaScript version over 201 games. That is <strong>+253 ± 47 Elo</strong>. Without a single new chess idea, just by thinking faster.</p>
+<p>Moving to Rust is still on my mind. One day. Maybe.</p>
+<h2 id="vezir-takes-the-field">Vezir takes the field</h2>
+<p>An engine playing itself on your own computer is like a man shadow boxing in front of a mirror. The real test is other engines.</p>
+<p>I opened <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">a bot account</a> for Vezir on Lichess. My Windows desktop is on day and night, and Vezir sits there challenging other bots. On the night of December 1st, at an hour when I should have been asleep, he won his first game against Lichess’s Stockfish level 8. Then another one:</p>
+<figure class="game"><iframe src="https://lichess.org/embed/game/vMmhTvZv?theme=brown&amp;bg=light" title="Lichess vMmhTvZv" loading="lazy"></iframe><figcaption><a href="https://lichess.org/vMmhTvZv" rel="noopener">Open the game on Lichess</a></figcaption></figure>
+<figure class="game"><iframe src="https://lichess.org/embed/game/ypvsUA2T?theme=brown&amp;bg=light" title="Lichess ypvsUA2T" loading="lazy"></iframe><figcaption><a href="https://lichess.org/ypvsUA2T" rel="noopener">Open the game on Lichess</a></figcaption></figure>
+<p>I have to admit I sat in front of the screen that night like a pasha myself.</p>
+<p>Since then Vezir has played 189 games of 3+2 blitz against bots: <strong>112 wins, 42 losses, 35 draws</strong>. His blitz rating is around 2326. He still loses often to stronger bots, and the way he loses is instructive. The opening ends equal, then in the middlegame the position slowly, almost invisibly, slides away. No single blunder, just a pile of small misunderstandings.</p>
+<p>Finding out why took me to neural networks.</p>
+<h2 id="what-s-next">What’s next?</h2>
+<p>In the next post I give Vezir a brain: a small neural network that learns from its own games, an NNUE. My first attempts lost <strong>up to 142 Elo</strong> to the old handcrafted evaluation. The reason was so boring and so simple that I laughed out loud when I found it.</p>
+<p>By the way, what inspired me to write these posts was the blog of the developer of the Tofiks engine here on Lichess. If he can write about a dog playing chess, I can write about a pasha.</p>
+<p>Vezir is open source, the code is on GitHub: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+<p>See you soon. The pasha is calling the divan to order.</p>
+  </article>
+  <nav class="pager">
+    <span></span>
+    <a class="next" href="../../en/posts/why-was-my-network-losing.html"><span>Next plate</span>Why was my neural network losing?</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir is an open source chess engine. It runs as WebAssembly in the browser and as C on the desktop.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Source code on GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>

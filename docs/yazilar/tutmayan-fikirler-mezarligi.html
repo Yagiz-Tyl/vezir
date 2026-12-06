@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tutmayan fikirler mezarlığı | Vezir’in Divanı</title>
+<meta name="description" content="Güçlü motorlarda Elo kazandıran, bende ise sıfır ya da eksi çıkan fikirler. Her birine bir mezar taşı, her taşa bir sarık.">
+<meta property="og:title" content="Tutmayan fikirler mezarlığı | Vezir’in Divanı">
+<meta property="og:description" content="Güçlü motorlarda Elo kazandıran, bende ise sıfır ya da eksi çıkan fikirler. Her birine bir mezar taşı, her taşa bir sarık.">
+<meta property="og:image" content="../assets/kapaklar/03-mezarlik.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header class="bar">
+  <a class="mark" href="../index.html">Vezir’in Divanı</a>
+  <nav>
+    <a href="../index.html#levhalar">Yazılar</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Bota meydan oku</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kod</a>
+    <a href="../en/index.html" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Levha III</p>
+    <h1>Tutmayan fikirler mezarlığı</h1>
+    <p class="sum">Güçlü motorlarda Elo kazandıran, bende ise sıfır ya da eksi çıkan fikirler. Her birine bir mezar taşı, her taşa bir sarık.</p>
+    <p class="meta">7 Aralık 2026, 5 dakikalık okuma</p>
+  </header>
+  <figure class="cover"><img src="../assets/kapaklar/03-mezarlik.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>Satranç programcılığının sosyal medyada pek anlatılmayan bir yüzü var. Bir fikir okursun. Fikir güzeldir, mantıklıdır, adı havalıdır, Chess Programming Wiki’de sayfası vardır ve dünyanın en güçlü motorlarının hepsinde kullanılıyordur. Akşam oturup yazarsın. Gece boyunca bilgisayarın binlerce oyun oynar. Sabah kalkıp sonuca bakarsın:</p>
+<p><strong>+0,4 ± 7,1 Elo.</strong></p>
+<p>Yani hiçbir şey. İstatistik dilinde &quot;belki biraz iyi, belki biraz kötü, büyük ihtimalle aynı&quot;. Bütün bir gece, bir paşanın uykusuz divanı, ve sonuç sıfır.</p>
+<p>Bu yazı o fikirlerin hatırasına. Mezarlığı gezmeden önce, onları neyin öldürdüğünü anlatmam lazım.</p>
+<h2 id="cellat-sprt">Cellat: SPRT</h2>
+<p>Bir değişikliğin motoru güçlendirip güçlendirmediğini anlamanın tek dürüst yolu, yeni sürümü eskisine karşı çok sayıda oyun oynatmak. Ama kaç oyun? 50 oyun yetmez; şans o kadar büyük ki, birbirinin aynısı iki motor bile 50 oyunda rahatça 30 Elo fark gösterebilir. 10.000 oyun kesin sonuç verir ama her deneme için günler harcayamazsın.</p>
+<p>Çözüm <strong>SPRT</strong>, yani ardışık olasılık oranı testi. Test baştan iki soru sorar: &quot;bu değişiklik en az şu kadar Elo kazandırıyor mu, yoksa hiç kazandırmıyor mu?&quot; Her oyundan sonra kanıtı tartar. Kanıt bir tarafa yeterince ağır bastığı anda durur ve hükmünü verir: <strong>KABUL</strong> ya da <strong>RED</strong>. Bazen 300 oyunda karar verir, bazen 3000 oyun sürer.</p>
+<p>Benim kuralım basit: <strong>ölçülmeyen hiçbir değişiklik motora girmez.</strong> Ne kadar güzel olursa olsun. Kimin motorunda işe yaramış olursa olsun.</p>
+<p>Testler geceleri Windows bilgisayarımda koşuyor. Sabah ilk işim kahveden önce sonuçlara bakmak. Bazı sabahlar güzel geçiyor. Çoğu sabah bu mezarlığa bir taş daha dikiyorum.</p>
+<p>Hadi gezelim.</p>
+<div class="orn" role="separator"><span></span></div>
+<h3 id="tekil-uzatma">Tekil uzatma</h3>
+<p><em>Burada, en iyi hamlenin gerçekten tek iyi hamle olduğunu anlayan ve onu daha derin düşünen fikir yatar.</em></p>
+<p>Kâğıt üstünde muhteşem. Bir konumda tek bir hamle diğerlerinden çok daha iyiyse, o hamle muhtemelen kritiktir. Onu bir kat daha derine ara. Modern motorların bel kemiği sayılır.</p>
+<p>Bende: <strong>+0,4 ± 7,1 Elo.</strong> Sıfır. Vezir zaten o kritik hamleleri yeterince derin görüyormuş, ya da benim uygulamam fazladan harcanan süreyi geri kazanamıyormuş. Hangisi olduğunu hâlâ bilmiyorum. Mezar taşı da bilmiyor.</p>
+<h3 id="düzeltme-geçmişi">Düzeltme geçmişi</h3>
+<p><em>Burada, değerlendirmenin hangi piyon yapılarında yanıldığını hatırlayıp düzeltmeye çalışan fikir yatar.</em></p>
+<p>Fikir şu: motor bir konumu değerlendiriyor, sonra arama bambaşka bir sonuç buluyor. Bu farkı piyon yapısına göre bir tabloya yaz, bir dahaki sefere değerlendirmeyi o kadar düzelt. Kendi hatalarından öğrenen bir paşa. Ne kadar romantik.</p>
+<p>Bende: <strong>−5,6 ± 9,1 Elo.</strong> Hafif eksi. Muhtemelen tabloyu dolduracak kadar uzun oyun ve arama yoktu, ya da sinir ağı zaten o düzeltmeleri kendisi yapıyordu.</p>
+<h3 id="güçlü-boş-hamle-budaması">Güçlü boş hamle budaması</h3>
+<p><em>Burada, &quot;sıra bende olmasa bile rakip bir şey yapamaz&quot; cümlesini fazla ciddiye alan fikir yatar.</em></p>
+<p>Boş hamle budaması Vezir’de zaten var ve çok işe yarıyor: sıranı pas geçsen bile rakip seni zorlayamıyorsa, bu dal zaten iyidir, daha fazla bakma. Ben de &quot;daha sert budarsam daha hızlı olur&quot; dedim.</p>
+<p>Bende: <strong>RED.</strong> Daha hızlıydı, evet. Ama budadığı dalların bazılarında gerçek tehlikeler vardı. Fazla kendine güvenen paşa, divanda dinlemesi gereken kişiyi susturmuş.</p>
+<h3 id="lmr-2-25">LMR 2,25</h3>
+<p><em>Burada, sıralamanın sonundaki hamlelere nasıl davranılacağını benden iyi bildiğini sanan ayar yatar.</em></p>
+<p>LMR, sıralamada sonlara kalan hamleleri daha sığ arar, çünkü çoğu zaman kötüdürler. Ne kadar sığ? Bu bir katsayıya bağlı. Ben katsayıyı 2,25 yaptım: <strong>RED.</strong> 1,75 yaptım: nötr. Ortadaki değer zaten iyiymiş. Bazen en iyi ayar, başta seçtiğin ayardır ve bunu öğrenmenin tek yolu iki gece harcamaktır.</p>
+<h3 id="dar-pencere">Dar pencere</h3>
+<p><em>Burada, aramayı daha dar bir pencereyle başlatıp zaman kazanmayı uman fikir yatar.</em></p>
+<p>Aspirasyon penceresi: önceki aramanın sonucunun çevresinde dar bir aralıkla başla, tutmazsa genişlet. Penceremi 15 santipiyona daralttım.</p>
+<p>Bende: <strong>+1,8 ± 7,3 Elo.</strong> Yine gürültünün içinde. Bu taşın üstünde &quot;belki&quot; yazıyor.</p>
+<h3 id="aynalı-ağ">Aynalı ağ</h3>
+<p><em>Burada, kâğıt üstünde herkesten iyi olup oyunda herkese kaybeden ağ yatar.</em></p>
+<p>Bunu bir önceki yazıda anlattım ama mezarlıkta da yeri olmalı. Ayna simetrili ağ doğrulama verisinde daha düşük kayıp verdi ve düz ağa karşı <strong>−113 ± 47 Elo</strong> kaybetti. Mezarlığın en büyük taşı onun. Sarığı da en süslüsü.</p>
+<h3 id="50-hamle-ölçeklemesi">50 hamle ölçeklemesi</h3>
+<p><em>Burada, berabere biteceği belli konumlarda boşuna heveslenmemeyi öğrenen fikir yatar.</em></p>
+<p>Bu en yenisi, toprağı henüz taze. 50 hamle kuralına yaklaştıkça değerlendirmeyi sıfıra doğru çekmek: &quot;üç piyon öndeyim ama 40 hamledir kimse bir şey almadı, belki o kadar da önde değilimdir.&quot; Bir de beraberliğe yakın oyun sonları için ayrı bir ölçekleme.</p>
+<p>Sonuç ilginçti. Vezir öndeyken beraberlik oranı yüzde 22’den yüzde 16,5’e indi. Yani gerçekten daha az beraberliğe düştü. Ama toplam puan değişmedi: 760 oyunda <strong>−4 ± 18 Elo</strong>. İkisi birlikte <strong>−9 ± 19</strong>. Daha az beraberlik, ama yerine daha çok kayıp ya da aynı puan. Bu fikri tamamen gömmedim; daha uzun süreli oyunlarda bir gün yeniden kazacağım. Şimdilik taşın üstünde &quot;geçici&quot; yazıyor.</p>
+<h3 id="çoklu-hamle-ponder">Çoklu hamle ponder</h3>
+<p><em>Burada, rakibin bütün olası hamleleri için önceden düşünmeye çalışan açgözlü fikir yatar.</em></p>
+<p>Bu daha maç bile oynamadı. Ponder, rakip düşünürken onun oynayacağını tahmin ettiğin hamleye göre düşünmektir. Ben &quot;neden sadece bir hamle? En olası üç hamleyi düşün&quot; dedim. Kâğıt üstünde hesapladım: süre üçe bölününce her biri o kadar sığ kalıyor ki, tek hamleyi derin düşünmek ortalamada daha iyi çıkıyor. Hesapla öldü, mezarlığa sedyede geldi.</p>
+<div class="orn" role="separator"><span></span></div>
+<h2 id="mezarlıktan-çıkarken">Mezarlıktan çıkarken</h2>
+<p>Bu fikirlerin hiçbiri kötü değil. Çoğu, benden çok daha güçlü motorlarda yıllardır çalışıyor. Ama bir tekniğin değeri motorun geri kalanına bağlı. Başka motorda +20 Elo getiren fikir seninkinde sıfır olabilir, çünkü senin motorun o boşluğu başka bir yoldan zaten kapatmıştır ya da henüz o boşluğa ulaşacak kadar güçlü değildir.</p>
+<p>O yüzden &quot;herkes yapıyor&quot; bir sebep değil. Test edilecek bir hipotez.</p>
+<p>Ve şunu da söylemem lazım: mezarlık kalabalık ama boş bir mezarlık değil. Aynı süreçte kabul edilen fikirler de var. İki iş parçacığıyla arama (Lazy SMP): <strong>+83 Elo</strong>. İkinci sinir ağı: <strong>+68</strong>. Ve hiçbir satranç bilgisi eklemeden, sadece saati daha akıllı kullanarak kazanılan bir <strong>+159</strong>. Onu iki yazı sonra anlatacağım.</p>
+<p>Bir sonraki yazıda ise motorun değil, botun başına gelenler var. Tek bir fare tıklamasının oyunu nasıl kaybettirdiği dahil.</p>
+<p>Ruhlarına Elo.</p>
+<p>Vezir açık kaynak: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+  </article>
+  <nav class="pager">
+    <a class="prev" href="../yazilar/sinir-agim-neden-kaybediyordu.html"><span>Önceki levha</span>Sinir ağım neden kaybediyordu?</a>
+    <a class="next" href="../yazilar/bot-bir-fare-tiklamasiyla-dondu.html"><span>Sonraki levha</span>Bot bir fare tıklamasıyla dondu</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir, açık kaynak bir satranç motoru. Tarayıcıda WebAssembly, bilgisayarda C olarak çalışır.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kaynak kod GitHub’da</a></p>
+  </div>
+</footer>
+</body>
+</html>

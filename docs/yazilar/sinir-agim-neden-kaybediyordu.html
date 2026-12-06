@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinir ağım neden kaybediyordu? | Vezir’in Divanı</title>
+<meta name="description" content="Vezir’e bir beyin taktım ve beyin, eski el yapımı hesaba 142 Elo’ya kadar kaybetti. Suçlu bir sayıydı: 2,6.">
+<meta property="og:title" content="Sinir ağım neden kaybediyordu? | Vezir’in Divanı">
+<meta property="og:description" content="Vezir’e bir beyin taktım ve beyin, eski el yapımı hesaba 142 Elo’ya kadar kaybetti. Suçlu bir sayıydı: 2,6.">
+<meta property="og:image" content="../assets/kapaklar/02-terazi.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="post">
+<a class="skip" href="#icerik">İçeriğe geç</a>
+<header class="bar">
+  <a class="mark" href="../index.html">Vezir’in Divanı</a>
+  <nav>
+    <a href="../index.html#levhalar">Yazılar</a>
+    <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Bota meydan oku</a>
+    <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kod</a>
+    <a href="../en/index.html" lang="en" hreflang="en">English</a>
+  </nav>
+</header>
+
+<main id="icerik">
+  <header class="post-head">
+    <p class="num">Levha II</p>
+    <h1>Sinir ağım neden kaybediyordu?</h1>
+    <p class="sum">Vezir’e bir beyin taktım ve beyin, eski el yapımı hesaba 142 Elo’ya kadar kaybetti. Suçlu bir sayıydı: 2,6.</p>
+    <p class="meta">7 Aralık 2026, 5 dakikalık okuma</p>
+  </header>
+  <figure class="cover"><img src="../assets/kapaklar/02-terazi.jpg" alt="" width="1600" height="900"></figure>
+  <article class="prose">
+<p>Geçen yazıda Vezir’in nasıl doğduğunu anlatmıştım. Hızlıydı, perft sayıları tutuyordu, Lichess’te Stockfish seviye 8’i yenmişti. Ama güçlü botlara karşı oynadığı oyunlarda hep aynı şey oluyordu: açılış eşit bitiyor, sonra konum yavaş yavaş, sessizce kötüleşiyordu.</p>
+<p>Bir hata yoktu. Bir sürü küçük yanlış anlama vardı. Ve bu yanlış anlamaların hepsi aynı yerden geliyordu: Vezir’in konuma bakıp &quot;bu iyi mi kötü mü?&quot; diye karar verdiği yer. Yani <strong>değerlendirme</strong>.</p>
+<h2 id="el-yapımı-bir-paşa">El yapımı bir paşa</h2>
+<p>O ana kadar Vezir’in değerlendirmesi el yapımıydı. Bunu bir paşanın kafasındaki kurallar listesi gibi düşünün:</p>
+<ul><li>Piyon 100 puan, at ve fil 320 civarı, kale 500, vezir 900.</li><li>At kenarda kötü, merkezde iyi.</li><li>Kale açık hatta mutlu.</li><li>Şah oyun ortasında rok yapmış olmalı, oyun sonunda merkeze yürümeli.</li><li>Çift piyon kötü, geçer piyon iyi, ve daha onlarca kural.</li></ul>
+<p>Bu kuralların ağırlıklarını elle ayarlamak yerine <strong>Texel ayarı</strong> denen bir yöntem var. Fikri çok güzel: bir milyon konum al, her birinde oyunun sonunda kimin kazandığını bil. Sonra ağırlıkları öyle ayarla ki, değerlendirmenin &quot;beyaz önde&quot; dediği konumlarda gerçekten beyaz kazanmış olsun. Bir milyon konumda 83 parametre değişti ve hata 0,08230’dan 0,08148’e indi. Küçük ama dürüst bir iyileşme.</p>
+<p>Ama kural listesi ne kadar uzun olursa olsun, bir yerde tıkanıyor. Satrançta &quot;neden&quot; sorusunun cevabı çoğu zaman bir kurala sığmıyor.</p>
+<h2 id="kendi-oyunlarından-öğrenen-bir-beyin">Kendi oyunlarından öğrenen bir beyin</h2>
+<p>Bugün güçlü motorların neredeyse hepsi değerlendirmeyi küçük bir sinir ağıyla yapıyor. Adı <strong>NNUE</strong>: verimli güncellenebilir sinir ağı.</p>
+<p>&quot;Verimli güncellenebilir&quot; kısmı işin sırrı. Bir hamlede tahtada yalnız bir iki taş yer değiştirir. Ağın ilk katmanını her seferinde baştan hesaplamak yerine sadece değişen taşların katkısını çıkarır, yenisini eklersin. Vezir bunu 23.077 konumda tam hesaplamayla karşılaştırdı ve her seferinde birebir aynı sonucu buldu. Bu, perft’ten sonraki ikinci kutsal sayım oldu.</p>
+<p>Vezir’in ağı küçük:</p>
+<ul><li>Her taraf için 768 giriş: 12 taş türü × 64 kare.</li><li>Bunlar 256 nöronluk bir &quot;akümülatöre&quot; bağlanıyor.</li><li>İki tarafın akümülatörü yan yana konuyor, basit bir aktivasyondan geçiyor ve tek bir sayıya iniyor: puan.</li></ul>
+<p>Ağırlıklar 16 bitlik tamsayılar olarak tutuluyor, tarayıcıda WebAssembly SIMD ile hesaplanıyor.</p>
+<p>Peki bu ağ neyi öğreniyor? Başkasının verisini kullanmak istemedim. Vezir kendi kendine oynadı. Hamle başına 5000 düğüm, her oyun 8 ya da 9 rastgele açılış hamlesiyle başlıyor ki oyunlar birbirinin kopyası olmasın. Sakin konumlar ayıklandı, her biri motorun puanı ve oyunun sonucuyla etiketlendi. İlk ağ için 4,3 milyon konum. Eğiticiyi de C ile kendim yazdım.</p>
+<p>Eğittim. Kayıp düştü. Grafikler güzeldi. Ağı motora taktım ve eski el yapımı değerlendirmeye karşı oynattım.</p>
+<p>Kaybetti.</p>
+<p>Farklı ayarlarla birkaç kez daha eğittim. Her seferinde kaybetti: en iyi hâlinde <strong>−70 Elo</strong>, en kötü hâlinde <strong>−142 Elo</strong>.</p>
+<h2 id="bir-şey-kazanması-gerekiyorken-kaybediyorsa">Bir şey kazanması gerekiyorken kaybediyorsa</h2>
+<p>Burada biraz kendimle kavga ettiğimi itiraf etmeliyim. Dünyadaki bütün güçlü motorlar NNUE’ye geçmişti ve hepsi büyük Elo kazanmıştı. Benimki ise el yapımı kurallar listesine yeniliyordu. Akla gelen her şeyi sorguladım: ağ çok mu küçük? Veri mi az? Öğrenme hızı mı yanlış? Ağın ayna simetrisi mi lazım?</p>
+<p>Cevap bunların hiçbiri değildi. Cevap çok daha sıkıcıydı.</p>
+<p>Ağı eğitirken ona bir hedef veriyorsun: &quot;bu konum için şu sayıyı tahmin et.&quot; Benim hedefim iki şeyin karışımıydı:</p>
+<pre><code>hedef = λ · sigmoid(motor_puanı / 400) + (1 − λ) · oyun_sonucu</code></pre>
+<p>Motorun puanı ile oyunun sonucunu harmanlıyordum. Kâğıt üstünde makul. Sorun şu: el yapımı değerlendirmemin puanları, <code>sigmoid(puan / 400)</code> dediğim ölçekte değildi. Texel ayarı yaparken bu ölçek katsayısını zaten bulmuştum. Adı K’ydı ve değeri <strong>2,6</strong> idi. Yani doğru dönüşüm <code>sigmoid(2,6 · puan / 400)</code> olmalıydı.</p>
+<p>Ben ise ağa, iki farklı terazide tartılmış iki ağırlığı toplayıp &quot;bunu öğren&quot; diyordum. Bir kefede kilo, öbür kefede okka. Ağ da elinden geleni yapıp ikisinin arasında bir yerde, hiçbirine benzemeyen bir dünya öğreniyordu.</p>
+<p>Düzeltmesi tek satırdı. Hedefi tutarlı yaptım, çıkarımda da ölçeği buna göre ayarladım (400 / 2,6 ≈ 154). Aynı veri, aynı ağ, aynı eğitici:</p>
+<blockquote><p>−142 Elo’dan <strong>+115 ± 55 Elo</strong>’ya.</p></blockquote>
+<p>Daha uzun süreli bir gece testi de doğruladı: 210 oyunda <strong>+105,7 ± 39,1</strong>. Bulduğumda yüksek sesle güldüm. &quot;Ağ mimarisi mi yanlış?&quot; diye kafa yorduğum şey, bir ölçek katsayısıydı.</p>
+<p>Bundan çıkardığım ders, bundan sonraki bütün işlerimin kuralı oldu: <strong>bir şey kesin kazanması gerekirken kaybediyorsa, önce birimleri, ölçekleri ve işaretleri kontrol et.</strong> Sorun neredeyse hiçbir zaman havalı kısımda değil. Hep sıkıcı boru hattında.</p>
+<h2 id="daha-düşük-kayıp-daha-zayıf-motor">Daha düşük kayıp, daha zayıf motor</h2>
+<p>Bir ders daha vardı, o da az kalsın beni kandırıyordu.</p>
+<p>Bir sonraki denemede ağa ayna simetrisi ekledim. Fikir şu: tahtayı sağdan sola çevirince satranç değişmez (rok hariç, ama o ayrı hikâye), o zaman ağ bunu baştan bilsin. Yeni ağ doğrulama verisinde <strong>daha düşük kayıp</strong> verdi. Yani kâğıt üzerinde daha iyiydi.</p>
+<p>Oyunlarda düz ağa karşı <strong>−113 ± 47 Elo</strong> kaybetti.</p>
+<p>O veri miktarında ağ ezberlemeye kaymıştı. Kayıp grafiği bir ipucudur, karar değil. Kararı her zaman oyunlar verir. Bu fikir de bir sonraki yazının konusu olan mezarlıkta yatıyor.</p>
+<h2 id="i-kinci-ağ-ve-sonrası">İkinci ağ ve sonrası</h2>
+<p>Bundan sonrası daha az dramatik ama daha keyifli. Windows bilgisayarım geceleri Vezir’i kendine karşı oynatıp veri üretmeye devam etti. İkinci ağ 8,02 milyon konumla eğitildi, doğrulama kaybı 0,01414’ten 0,00826’ya indi ve birinci ağa karşı ardışık testte (SPRT) 317 oyunda <strong>+68 ± 29 Elo</strong> ile kabul edildi. Lichess’teki bot şu an bu ağla oynuyor.</p>
+<p>Ağın nerede zayıf olduğunu görmek için Lichess’in açık bulmaca veritabanından 5000 bulmaca seçtim ve her birinde Vezir’e 100 bin düğüm verdim. İkinci ağ yüzde 93,5’ini çözdü. Matlarda ve çatallarda neredeyse kusursuz. Ama zugzwang’da yüzde 76, vezir oyun sonlarında yüzde 78 civarı. Yani Vezir saldırmayı biliyor ama sabretmeyi, &quot;hiçbir şey yapmamanın en iyi hamle olduğu&quot; anları bilmiyor. Bir paşaya yakışır bir kusur.</p>
+<p>Bu yüzden üçüncü ağın verisi şimdiden toplandı: 143 milyondan fazla konum, üçte birinden fazlası on ya da daha az taşlı oyun sonu konumu. Net 3 eğitilecek ve her şey gibi o da önce maçla ölçülecek. Kazanırsa göreceksiniz. Kaybederse de göreceksiniz, çünkü:</p>
+<h2 id="sırada-ne-var">Sırada ne var?</h2>
+<p>Bir sonraki yazı bu blogun en sevdiğim yazısı olacak: işe yaramayan fikirlerin mezarlığı. Kâğıt üstünde harika duran, güçlü motorlarda Elo kazandıran, bende ise ya sıfır ya eksi çıkan teknikler. Mezar taşlarının üstünde sarıklarla.</p>
+<p>Vezir açık kaynak: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+  </article>
+  <nav class="pager">
+    <a class="prev" href="../yazilar/stockfish-yoksa-vezir-var.html"><span>Önceki levha</span>Stockfish’i indiremeyince kendi motorumu yazdım</a>
+    <a class="next" href="../yazilar/tutmayan-fikirler-mezarligi.html"><span>Sonraki levha</span>Tutmayan fikirler mezarlığı</a>
+  </nav>
+</main>
+<footer class="foot">
+  <div class="foot-in">
+    <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
+    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
+    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
+    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
+    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
+    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
+    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
+    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
+    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
+    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
+       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
+    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
+    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+  </g></svg>
+    <p>Vezir, açık kaynak bir satranç motoru. Tarayıcıda WebAssembly, bilgisayarda C olarak çalışır.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kaynak kod GitHub’da</a></p>
+  </div>
+</footer>
+</body>
+</html>
