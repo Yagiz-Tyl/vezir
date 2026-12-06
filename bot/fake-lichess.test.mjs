@@ -118,7 +118,9 @@ const checks = [
   ['blitz meydan okuma kabul edildi', seen.accepted.includes('c2')],
   ['sohbete selam yazıldı (!help ile)', seen.chatTexts[0]?.[1]?.includes('!help')],
   ['!eval izleyici odasında değerlendirmeyle cevaplandı', seen.chatTexts.some(([r, t]) => r === 'spectator' && /^Eval|^Last move came from/.test(t ?? ''))],
-  ['!github rakip odasında depo bağlantısıyla cevaplandı', seen.chatTexts.some(([r, t]) => r === 'player' && (t ?? '').startsWith('Source code') && t.includes('github.com/Yagiz-Tyl/vezir'))],
+  ['!github rakip odasında depo adıyla cevaplandı', seen.chatTexts.some(([r, t]) => r === 'player' && (t ?? '').startsWith('Source code') && t.includes('GitHub: Yagiz-Tyl/vezir'))],
+  // Lichess botların link içeren sohbet satırlarını sessizce atar: hiçbir mesajda .com/.org/http olmamalı
+  ['sohbet mesajlarında Lichess\'in engellediği link yok', seen.chatTexts.every(([, t]) => !/https?:\/\/|\w\.(com|org|edu)\b/i.test(t ?? ''))],
   ['oyun sonunda teşekkür + davet mesajı yazıldı', seen.chatTexts.some(([r, t]) => r === 'player' && (t ?? '').startsWith('GG, thanks') && t.length <= 140)],
   ['botun kendi mesajına ve komut olmayan mesaja cevap yok', seen.chatTexts.filter(([, t]) => !(t ?? '').startsWith('GG, thanks')).length === 3],
   ['12 hamle oynandı', seen.moves.length >= 12],
