@@ -64,6 +64,12 @@ async function run(label: string, viewport: { width: number; height: number }, t
   check('açılışta mod seçim ekranı (bot, bulmaca, analiz, hazine)', (await page.locator('[data-testid=home-play-btn]').count()) === 1 && (await page.locator('[data-testid=home-puzzle]').count()) === 1 && (await page.locator('[data-testid=home-analysis]').count()) === 1 && (await page.locator('[data-testid=home-treasury]').count()) === 1);
   check('15 bot portresi listelenir', (await page.locator('[data-testid^=home-bot-]').count()) === 15);
   await page.screenshot({ path: `${SHOTS}/${label}-0-acilis.png` });
+  // Yeni başlayanlar için "Taşları tanı"
+  await page.locator('[data-testid=home-learn]').click();
+  await page.waitForSelector('[data-testid=learn-n]');
+  check('"Taşları tanı": 6 taş, atın 8 hedef karesi', (await page.locator('[data-testid^=learn-]').count()) === 6 && (await page.locator('[data-testid=learn-n] .mini-dot').count()) === 8);
+  await page.locator('[data-testid=sheet-close]').click();
+  await page.waitForTimeout(400);
 
   // ---------------- Bota karşı ----------------
   await page.locator('[data-testid=home-play-btn]').click();

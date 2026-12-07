@@ -14,6 +14,8 @@ import { streakOf } from '../puzzle/puzzles.ts';
 import { BOARDS, isUnlocked, PIECES } from '../ui/cosmetics.ts';
 import { IconBoard, IconChest, IconFlame, IconSettings, IconStar8 } from '../ui/icons.tsx';
 import { MiniBoard } from '../ui/MiniBoard.tsx';
+import { PieceSvg } from '../ui/pieces.tsx';
+import { LearnSheet } from './LearnSheet.tsx';
 import { Portrait } from '../ui/Portrait.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
 import { puzzleThemeOf } from '../ui/puzzleThemes.ts';
@@ -38,6 +40,7 @@ export function HomeScreen({ onPlay, onPuzzle, onAnalysis, onTreasury, botLive, 
   const T = M.play;
   const engine = useEngine();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [learnOpen, setLearnOpen] = useState(false);
   const bots = useBotProgress();
   const pz = usePuzzleProgress();
   const ctx = useUnlockContext();
@@ -150,6 +153,19 @@ export function HomeScreen({ onPlay, onPuzzle, onAnalysis, onTreasury, botLive, 
         </button>
       </div>
 
+      <button className="tile learn-tile" onClick={() => setLearnOpen(true)} data-testid="home-learn">
+        <span className="learn-tile-pieces" aria-hidden="true">
+          <PieceSvg code={2} />
+          <PieceSvg code={5 | 8} />
+          <PieceSvg code={3} />
+        </span>
+        <span className="tile-text">
+          <span className="tile-title">{A.learn.tile}</span>
+          <span className="tile-sub">{A.learn.tileSub}</span>
+        </span>
+      </button>
+
+      <LearnSheet open={learnOpen} onClose={() => setLearnOpen(false)} A={A} pieceNames={M.ui.pieces} theme={settings.boardTheme} pieceSet={settings.pieceSet} />
       <SettingsSheet open={settingsOpen} onClose={() => setSettingsOpen(false)} settings={settings} update={update} engine={engine.status} engineError={engine.error} fen="" />
     </div>
   );

@@ -17,7 +17,7 @@ import { clearSavedGame, loadSavedGame, saveGame } from '../play/savedGame.ts';
 import { ChessClock, formatClock, isTimed, moveBudgetMs, TC_GROUPS, TIME_CONTROLS, timeControlById } from '../play/timeControl.ts';
 import { moveFeedback, useBoardInput } from '../play/useBoardInput.tsx';
 import { Game, type MoveResult } from '../state/game.ts';
-import { beatenCount, botStore, isBeaten, recordGame } from '../state/progress.ts';
+import { beatenCount, botStore, isBeaten, nextChallenger, recordGame } from '../state/progress.ts';
 import { useSettings } from '../state/settings.ts';
 import { useEngine } from '../state/useAnalysis.ts';
 import { useBotProgress } from '../state/useProgress.ts';
@@ -38,7 +38,7 @@ interface BotConfig {
   tc: string;
 }
 const CFG_KEY = 'vezir/bot/v2';
-const DEFAULT_CFG: BotConfig = { color: 'w', tc: '3+2' };
+const DEFAULT_CFG: BotConfig = { color: 'w', tc: 'none' };
 
 function loadCfg(): BotConfig {
   try {
@@ -593,6 +593,9 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
 
   // --- Oyun ---
   const rw = rewardsOfBot(opp.id);
+  // Kazanınca bir sonraki yenilmemiş rakibe tek dokunuşla geç
+  const nextId = outcome?.kind === 'win' ? nextChallenger(progress) : null;
+  const nextUp = nextId && nextId !== opp.id && !isBeaten(progress, nextId) ? botById(nextId) : null;
   const resultCard = outcome && (
     <div className={`result-veil ${outcome.kind}`} data-testid="bot-result" aria-live="polite">
       {outcome.kind === 'win' && <Burst big={firstWin} />}
@@ -615,8 +618,21 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
             {A.bots.newUnlock}: {[...rw.boards.map((b) => A.treasury.boardNames[b.id]), ...rw.pieces.map((p) => A.treasury.pieceNames[p.id])].join(', ')}
           </button>
         )}
+        {nextUp && (
+          <button
+            className="btn next-bot"
+            onClick={() => {
+              botStore.set((p) => ({ ...p, last: nextUp.id }));
+              start(nextUp);
+            }}
+            data-testid="bot-next"
+          >
+            <Portrait spec={nextUp.portrait} size={28} />
+            {A.bots.nextBot(A.bots.names[nextUp.id as BotKey])}
+          </button>
+        )}
         <div className="row-gap">
-          <button className="btn" onClick={() => start(opp)} data-testid="bot-rematch">{T.newGame}</button>
+          <button className={`btn${nextUp ? ' ghost' : ''}`} onClick={() => start(opp)} data-testid="bot-rematch">{T.newGame}</button>
           <button className="btn ghost" onClick={() => onAnalyze(game.context.startFen, game.context.moves)} data-testid="bot-analyze">
             {T.analyze}
           </button>

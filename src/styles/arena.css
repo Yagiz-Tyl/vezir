@@ -692,6 +692,8 @@ select:focus-visible {
   scrollbar-width: none;
   padding: 2px 0 4px;
   margin: 0 -4px;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
 }
 .roster-strip::-webkit-scrollbar {
   display: none;
@@ -1748,16 +1750,146 @@ select:focus-visible {
 }
 
 .puzzle-lesson {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(47, 180, 166, 0.08);
-  border: 1px solid rgba(47, 180, 166, 0.25);
+  display: flex;
+  align-items: center;
+  gap: 10px;
   animation: lessonIn 0.35s var(--ease) both;
+}
+.puzzle-lesson .lesson-label {
+  flex: none;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-2);
+}
+.puzzle-lesson .movelist {
+  flex: 1;
+  min-width: 0;
+  background: rgba(47, 180, 166, 0.08);
+  border-color: rgba(47, 180, 166, 0.25);
 }
 @keyframes lessonIn {
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+
+/* ---------- Taşları tanı ---------- */
+.learn-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+.learn-tile-pieces {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  width: 76px;
+  height: 48px;
+  padding: 0 4px;
+}
+.learn-tile-pieces .piece-svg {
+  width: 30px;
+  height: 30px;
+  margin-right: -8px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+}
+.learn-tile-pieces .piece-svg:nth-child(2) {
+  width: 38px;
+  height: 38px;
+  transform: translateY(-4px);
+}
+.learn-intro {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.learn-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.learn-card,
+.learn-rule {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.learn-board {
+  flex: none;
+  width: 128px;
+}
+.learn-board.small {
+  width: 84px;
+}
+.learn-text h3 {
+  margin: 0 0 4px;
+  font: 700 18px/1.2 'Playfair Display', Georgia, serif;
+  color: var(--gold-2);
+}
+.learn-text p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.learn-rules {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.learn-rule.goal {
+  border-color: rgba(217, 164, 65, 0.5);
+  background: linear-gradient(160deg, rgba(217, 164, 65, 0.14), transparent 70%), var(--card);
+}
+.mini-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+.mini-dot {
+  fill: rgba(20, 27, 44, 0.45);
+}
+.mini-ring {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 0.08;
+}
+@media (min-width: 560px) {
+  .learn-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.btn.next-bot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.btn.next-bot .portrait {
+  flex: none;
+}
+
+.ctl.primary:disabled {
+  opacity: 0.45;
+  filter: saturate(0.4);
+  box-shadow: none;
+}
+
+/* Uzun telefonlarda tahta bloğu dikeyde ortalanır: boşluk tahtanın üstüne ve kontrollerin üstüne paylaşılır */
+@media (max-width: 879px) and (min-height: 760px) {
+  .app.play .stage > .board-box {
+    margin-top: auto;
   }
 }

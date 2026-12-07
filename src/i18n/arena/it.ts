@@ -73,6 +73,7 @@ export const it: ArenaMessages = {
     challenge: (name) => `Gioca contro ${name}`,
     newUnlock: 'Aggiunto al tesoro',
     firstWin: (name) => `${name} sconfitto per la prima volta!`,
+    nextBot: (name) => `Prossimo avversario: ${name}`,
     lines: {
       cirak: {
         start: ['Mi tremano le mani, ma cominciamo!', 'Ho imparato le regole ieri sera. Credo di essere pronto.'],
@@ -150,6 +151,7 @@ export const it: ArenaMessages = {
     pickTheme: 'Scegli un tema',
     findWhite: 'Muove il Bianco. Trova la mossa vincente',
     findBlack: 'Muove il Nero. Trova la mossa vincente',
+    solution: 'Soluzione',
   },
   board: {
     white: 'Bianco',
@@ -158,6 +160,27 @@ export const it: ArenaMessages = {
     analysisTitle: 'Analisi',
     moves: 'Mosse',
     tapTip: 'Tocca un pezzo per vedere dove può andare.',
+  },
+  learn: {
+    tile: "Nuovo agli scacchi?",
+    tileSub: "Come si muovono i pezzi e qual è lo scopo, in due minuti.",
+    title: "Conosci i pezzi",
+    intro: "Ogni pezzo ha il suo modo di muoversi. I punti mostrano le case che raggiunge in una mossa.",
+    moves: {
+      p: "Avanza di una casa, o di due alla prima mossa. Cattura in diagonale in avanti.",
+      n: "Salta a \"L\": due case in una direzione e una di lato. È l’unico pezzo che può scavalcare gli altri.",
+      b: "Si muove in diagonale quanto vuole. Resta sempre su case dello stesso colore.",
+      r: "Si muove in linea retta, in orizzontale o in verticale, quanto vuole.",
+      q: "Il pezzo più forte: unisce le mosse di torre e alfiere.",
+      k: "Si muove di una casa in ogni direzione. Non può mai andare su una casa attaccata.",
+    },
+    rules: {
+      goal: { t: "Lo scopo: scacco matto", d: "Attacca il re avversario in modo che non possa né fuggire né essere salvato. Lì la partita finisce." },
+      check: { t: "Scacco", d: "Se il tuo re è attaccato devi rimediare subito: spostarlo, interporre un pezzo o catturare l’attaccante." },
+      castle: { t: "Arrocco", d: "Se re e torre non si sono mossi, le case in mezzo sono libere e il re non è sotto scacco, il re si sposta di due case verso la torre e la torre salta dall’altro lato." },
+      promo: { t: "Promozione", d: "Un pedone che raggiunge l’ultima traversa diventa donna, torre, alfiere o cavallo. Quasi sempre donna." },
+      ep: { t: "Presa en passant", d: "Se un pedone avversario avanza di due case e si ferma accanto al tuo, alla mossa successiva puoi catturarlo come se fosse avanzato di una sola." },
+    },
   },
   coach: {
     firstMove: 'Fai una mossa. L’allenatore commenterà brevemente ognuna.',

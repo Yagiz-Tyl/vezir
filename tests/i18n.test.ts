@@ -59,6 +59,7 @@ const SAMPLE: Record<string, unknown[][]> = {
   record: [[0, 0, 1], [1, 1, 2], [3, 0, 5], [12, 2, 22]],
   challenge: [['X']],
   firstWin: [['X']],
+  nextBot: [['X']],
   taskBot: [['X']],
   taskPuzzles: [[1], [3], [5], [22], [25]],
   taskStreak: [[1], [3], [5], [22]],

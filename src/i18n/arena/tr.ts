@@ -73,6 +73,7 @@ export const tr: ArenaMessages = {
     challenge: (name) => `${name} ile oyna`,
     newUnlock: 'Hazineye eklendi',
     firstWin: (name) => `${name} ilk kez yenildi!`,
+    nextBot: (name) => `Sıradaki rakip: ${name}`,
     lines: {
       cirak: {
         start: ['Ellerim titriyor ama başlayalım!', 'Kuralları dün akşam öğrendim, hazırım galiba.'],
@@ -150,6 +151,7 @@ export const tr: ArenaMessages = {
     pickTheme: 'Bir tema seç',
     findWhite: 'Beyaz oynar, kazandıran hamleyi bul',
     findBlack: 'Siyah oynar, kazandıran hamleyi bul',
+    solution: 'Çözüm',
   },
   board: {
     white: 'Beyaz',
@@ -158,6 +160,27 @@ export const tr: ArenaMessages = {
     analysisTitle: 'Analiz',
     moves: 'Hamleler',
     tapTip: 'Bir taşa dokun, gidebileceği kareler görünsün.',
+  },
+  learn: {
+    tile: "Satranca yeni misin?",
+    tileSub: "Taşlar nasıl gider, amaç ne? İki dakikada öğren.",
+    title: "Taşları tanı",
+    intro: "Her taşın kendine özgü bir yürüyüşü var. Noktalar, taşın tek hamlede gidebileceği kareleri gösterir.",
+    moves: {
+      p: "İleri bir kare gider; ilk hamlesinde iki kare. Çapraz ileriye doğru taş alır.",
+      n: "\"L\" biçiminde zıplar: iki kare bir yöne, bir kare yana. Taşların üstünden atlayabilen tek taştır.",
+      b: "Çapraz yönlerde istediği kadar gider. Hep aynı renk karede kalır.",
+      r: "Düz çizgide, yatay ya da dikey istediği kadar gider.",
+      q: "En güçlü taş: kalenin ve filin hareketlerini birleştirir.",
+      k: "Her yöne bir kare gider. Tehdit altındaki bir kareye giremez.",
+    },
+    rules: {
+      goal: { t: "Amaç: şah mat", d: "Rakip şahı, kaçamayacağı ve kurtarılamayacağı bir saldırının altına sok. O an oyun biter." },
+      check: { t: "Şah", d: "Şahın saldırı altındaysa hemen kurtarmalısın: kaç, araya taş koy ya da saldıran taşı al." },
+      castle: { t: "Rok", d: "Şah ve kale hiç oynamadıysa, aradaki kareler boşsa ve şah tehdit altında değilse, şah kaleye doğru iki kare gider ve kale onun yanına geçer." },
+      promo: { t: "Terfi", d: "Son sıraya ulaşan piyon, vezir, kale, fil ya da ata dönüşür. Çoğu zaman vezir seçilir." },
+      ep: { t: "Geçerken alma", d: "Rakip piyon iki kare ilerleyip senin piyonunun yanına gelirse, hemen ardından onu bir kare geçmiş gibi çapraz alabilirsin." },
+    },
   },
   coach: {
     firstMove: 'Bir hamle yap; koç her hamleden sonra kısaca yorumlasın.',

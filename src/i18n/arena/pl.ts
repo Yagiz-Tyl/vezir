@@ -78,6 +78,7 @@ export const pl: ArenaMessages = {
     challenge: (name) => `Zagraj: ${name}`,
     newUnlock: 'Dodano do skarbca',
     firstWin: (name) => `${name} pokonany po raz pierwszy!`,
+    nextBot: (name) => `Następny rywal: ${name}`,
     lines: {
       cirak: {
         start: ['Ręce mi drżą, ale zaczynajmy!', 'Nauczyłem się zasad wczoraj wieczorem. Chyba jestem gotów.'],
@@ -155,6 +156,7 @@ export const pl: ArenaMessages = {
     pickTheme: 'Wybierz motyw',
     findWhite: 'Ruch białych. Znajdź wygrywający ruch',
     findBlack: 'Ruch czarnych. Znajdź wygrywający ruch',
+    solution: 'Rozwiązanie',
   },
   board: {
     white: 'Białe',
@@ -163,6 +165,27 @@ export const pl: ArenaMessages = {
     analysisTitle: 'Analiza',
     moves: 'Ruchy',
     tapTip: 'Dotknij bierki, aby zobaczyć, dokąd może pójść.',
+  },
+  learn: {
+    tile: "Dopiero zaczynasz?",
+    tileSub: "Jak ruszają się bierki i jaki jest cel, w dwie minuty.",
+    title: "Poznaj bierki",
+    intro: "Każda bierka porusza się na swój sposób. Kropki pokazują pola, na które dojdzie w jednym ruchu.",
+    moves: {
+      p: "Idzie o jedno pole do przodu, w pierwszym ruchu także o dwa. Bije na skos do przodu.",
+      n: "Skacze w kształcie litery „L”: dwa pola w jedną stronę i jedno w bok. Jedyna bierka, która przeskakuje inne.",
+      b: "Porusza się po skosie dowolnie daleko. Zawsze zostaje na polach jednego koloru.",
+      r: "Porusza się po liniach prostych, poziomo lub pionowo, dowolnie daleko.",
+      q: "Najsilniejsza bierka: łączy ruchy wieży i gońca.",
+      k: "Idzie o jedno pole w każdą stronę. Nigdy nie może wejść na atakowane pole.",
+    },
+    rules: {
+      goal: { t: "Cel: mat", d: "Zaatakuj króla rywala tak, by nie mógł uciec ani zostać obroniony. Wtedy partia się kończy." },
+      check: { t: "Szach", d: "Gdy twój król jest atakowany, musisz od razu zareagować: uciec, zasłonić się albo zbić atakującego." },
+      castle: { t: "Roszada", d: "Jeśli król i wieża jeszcze się nie ruszały, pola między nimi są puste, a król nie jest szachowany, król idzie o dwa pola w stronę wieży, a wieża przeskakuje na jego drugą stronę." },
+      promo: { t: "Promocja", d: "Pionek, który dojdzie do ostatniego rzędu, zamienia się w hetmana, wieżę, gońca lub skoczka. Zwykle w hetmana." },
+      ep: { t: "Bicie w przelocie", d: "Jeśli pionek rywala ruszy się o dwa pola i stanie obok twojego, w następnym ruchu możesz go zbić tak, jakby poszedł tylko o jedno." },
+    },
   },
   coach: {
     firstMove: 'Wykonaj ruch. Trener krótko skomentuje każdy z nich.',

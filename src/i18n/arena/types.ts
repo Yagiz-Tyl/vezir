@@ -49,6 +49,7 @@ export interface ArenaMessages {
     challenge: (name: string) => string;
     newUnlock: string;
     firstWin: (name: string) => string;
+    nextBot: (name: string) => string;
     lines: Record<Archetype, Record<LineEvent, string[]>>;
   };
   treasury: {
@@ -74,6 +75,7 @@ export interface ArenaMessages {
     pickTheme: string;
     findWhite: string;
     findBlack: string;
+    solution: string;
   };
   board: {
     white: string;
@@ -82,6 +84,14 @@ export interface ArenaMessages {
     analysisTitle: string;
     moves: string;
     tapTip: string;
+  };
+  learn: {
+    tile: string;
+    tileSub: string;
+    title: string;
+    intro: string;
+    moves: Record<'p' | 'n' | 'b' | 'r' | 'q' | 'k', string>;
+    rules: Record<'goal' | 'check' | 'castle' | 'promo' | 'ep', { t: string; d: string }>;
   };
   coach: {
     firstMove: string;

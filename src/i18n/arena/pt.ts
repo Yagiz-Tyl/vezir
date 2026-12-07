@@ -73,6 +73,7 @@ export const pt: ArenaMessages = {
     challenge: (name) => `Jogar contra ${name}`,
     newUnlock: 'Adicionado ao tesouro',
     firstWin: (name) => `${name} derrotado pela primeira vez!`,
+    nextBot: (name) => `Próximo adversário: ${name}`,
     lines: {
       cirak: {
         start: ['Minhas mãos estão tremendo, mas vamos lá!', 'Aprendi as regras ontem à noite. Acho que estou pronto.'],
@@ -150,6 +151,7 @@ export const pt: ArenaMessages = {
     pickTheme: 'Escolha um tema',
     findWhite: 'Brancas jogam. Encontre o lance vencedor',
     findBlack: 'Pretas jogam. Encontre o lance vencedor',
+    solution: 'Solução',
   },
   board: {
     white: 'Brancas',
@@ -158,6 +160,27 @@ export const pt: ArenaMessages = {
     analysisTitle: 'Análise',
     moves: 'Lances',
     tapTip: 'Toque numa peça para ver para onde ela pode ir.',
+  },
+  learn: {
+    tile: "Novo no xadrez?",
+    tileSub: "Como as peças se movem e qual é o objetivo, em dois minutos.",
+    title: "Conheça as peças",
+    intro: "Cada peça tem seu próprio jeito de se mover. Os pontos mostram as casas que ela alcança num lance.",
+    moves: {
+      p: "Avança uma casa, ou duas no primeiro lance. Captura na diagonal para a frente.",
+      n: "Salta em \"L\": duas casas numa direção e uma para o lado. É a única peça que pula sobre outras.",
+      b: "Anda na diagonal quanto quiser. Fica sempre em casas da mesma cor.",
+      r: "Anda em linha reta, na horizontal ou na vertical, quanto quiser.",
+      q: "A peça mais forte: junta os movimentos da torre e do bispo.",
+      k: "Anda uma casa em qualquer direção. Nunca pode ir para uma casa atacada.",
+    },
+    rules: {
+      goal: { t: "O objetivo: xeque-mate", d: "Ataque o rei adversário de forma que ele não possa fugir nem ser salvo. Aí a partida termina." },
+      check: { t: "Xeque", d: "Se o seu rei for atacado, resolva na hora: mova-o, coloque uma peça no caminho ou capture o atacante." },
+      castle: { t: "Roque", d: "Se o rei e a torre não se moveram, as casas entre eles estão livres e o rei não está em xeque, o rei anda duas casas em direção à torre e a torre pula para o outro lado." },
+      promo: { t: "Promoção", d: "Um peão que chega à última fileira vira dama, torre, bispo ou cavalo. Quase sempre dama." },
+      ep: { t: "En passant", d: "Se um peão adversário avançar duas casas e parar ao lado do seu, no lance seguinte você pode capturá-lo como se ele tivesse avançado só uma." },
+    },
   },
   coach: {
     firstMove: 'Faça um lance. O treinador comentará cada um brevemente.',

@@ -73,6 +73,7 @@ export const es: ArenaMessages = {
     challenge: (name) => `Jugar contra ${name}`,
     newUnlock: 'Añadido al tesoro',
     firstWin: (name) => `¡${name} vencido por primera vez!`,
+    nextBot: (name) => `Siguiente rival: ${name}`,
     lines: {
       cirak: {
         start: ['Me tiemblan las manos, ¡pero empecemos!', 'Aprendí las reglas anoche. Creo que estoy listo.'],
@@ -150,6 +151,7 @@ export const es: ArenaMessages = {
     pickTheme: 'Elige un tema',
     findWhite: 'Juegan las blancas. Encuentra la jugada ganadora',
     findBlack: 'Juegan las negras. Encuentra la jugada ganadora',
+    solution: 'Solución',
   },
   board: {
     white: 'Blancas',
@@ -158,6 +160,27 @@ export const es: ArenaMessages = {
     analysisTitle: 'Análisis',
     moves: 'Jugadas',
     tapTip: 'Toca una pieza para ver adónde puede ir.',
+  },
+  learn: {
+    tile: "¿Nuevo en el ajedrez?",
+    tileSub: "Cómo se mueven las piezas y cuál es el objetivo, en dos minutos.",
+    title: "Conoce las piezas",
+    intro: "Cada pieza se mueve a su manera. Los puntos muestran las casillas que alcanza en una jugada.",
+    moves: {
+      p: "Avanza una casilla, o dos en su primer movimiento. Captura en diagonal hacia delante.",
+      n: "Salta en forma de \"L\": dos casillas en una dirección y una al lado. Es la única pieza que salta sobre otras.",
+      b: "Se mueve en diagonal todo lo que quiera. Siempre se queda en casillas del mismo color.",
+      r: "Se mueve en línea recta, en horizontal o en vertical, todo lo que quiera.",
+      q: "La pieza más fuerte: combina la torre y el alfil.",
+      k: "Se mueve una casilla en cualquier dirección. Nunca puede ir a una casilla atacada.",
+    },
+    rules: {
+      goal: { t: "El objetivo: jaque mate", d: "Ataca al rey rival de modo que no pueda escapar ni ser salvado. Ahí termina la partida." },
+      check: { t: "Jaque", d: "Si atacan a tu rey, debes responder enseguida: moverlo, interponer una pieza o capturar al atacante." },
+      castle: { t: "Enroque", d: "Si el rey y la torre no se han movido, las casillas entre ellos están libres y el rey no está en jaque, el rey avanza dos casillas hacia la torre y la torre salta a su otro lado." },
+      promo: { t: "Coronación", d: "Un peón que llega a la última fila se convierte en dama, torre, alfil o caballo. Casi siempre en dama." },
+      ep: { t: "Captura al paso", d: "Si un peón rival avanza dos casillas y queda junto al tuyo, en la jugada siguiente puedes capturarlo como si solo hubiera avanzado una." },
+    },
   },
   coach: {
     firstMove: 'Haz una jugada. El entrenador comentará brevemente cada una.',

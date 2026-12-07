@@ -73,6 +73,7 @@ export const de: ArenaMessages = {
     challenge: (name) => `Gegen ${name} spielen`,
     newUnlock: 'Zur Schatzkammer hinzugefügt',
     firstWin: (name) => `${name} zum ersten Mal besiegt!`,
+    nextBot: (name) => `Nächster Gegner: ${name}`,
     lines: {
       cirak: {
         start: ['Meine Hände zittern, aber los geht’s!', 'Die Regeln habe ich gestern Abend gelernt. Ich glaube, ich bin bereit.'],
@@ -150,6 +151,7 @@ export const de: ArenaMessages = {
     pickTheme: 'Wähle ein Thema',
     findWhite: 'Weiß am Zug. Finde den Gewinnzug',
     findBlack: 'Schwarz am Zug. Finde den Gewinnzug',
+    solution: 'Lösung',
   },
   board: {
     white: 'Weiß',
@@ -158,6 +160,27 @@ export const de: ArenaMessages = {
     analysisTitle: 'Analyse',
     moves: 'Züge',
     tapTip: 'Tippe auf eine Figur, um zu sehen, wohin sie ziehen kann.',
+  },
+  learn: {
+    tile: "Neu im Schach?",
+    tileSub: "Wie die Figuren ziehen und worum es geht, in zwei Minuten.",
+    title: "Die Figuren kennenlernen",
+    intro: "Jede Figur zieht auf ihre eigene Art. Die Punkte zeigen die Felder, die sie mit einem Zug erreicht.",
+    moves: {
+      p: "Zieht ein Feld vorwärts, beim ersten Zug auch zwei. Schlägt schräg nach vorn.",
+      n: "Springt im „L“: zwei Felder in eine Richtung, eins zur Seite. Die einzige Figur, die über andere springen kann.",
+      b: "Zieht diagonal beliebig weit. Bleibt immer auf Feldern einer Farbe.",
+      r: "Zieht geradeaus, waagerecht oder senkrecht, beliebig weit.",
+      q: "Die stärkste Figur: zieht wie Turm und Läufer zusammen.",
+      k: "Zieht ein Feld in jede Richtung. Darf nie auf ein angegriffenes Feld.",
+    },
+    rules: {
+      goal: { t: "Das Ziel: Schachmatt", d: "Greife den gegnerischen König so an, dass er weder fliehen noch gerettet werden kann. Dann ist die Partie vorbei." },
+      check: { t: "Schach", d: "Steht dein König im Schach, musst du sofort reagieren: wegziehen, dazwischenziehen oder den Angreifer schlagen." },
+      castle: { t: "Rochade", d: "Haben König und Turm noch nicht gezogen, sind die Felder dazwischen frei und steht der König nicht im Schach, zieht der König zwei Felder zum Turm und der Turm springt auf seine andere Seite." },
+      promo: { t: "Umwandlung", d: "Ein Bauer, der die letzte Reihe erreicht, wird zu Dame, Turm, Läufer oder Springer. Meist zur Dame." },
+      ep: { t: "En passant", d: "Zieht ein gegnerischer Bauer zwei Felder vor und landet neben deinem Bauern, darfst du ihn im nächsten Zug so schlagen, als wäre er nur ein Feld gezogen." },
+    },
   },
   coach: {
     firstMove: 'Mach einen Zug. Der Trainer kommentiert jeden Zug kurz.',

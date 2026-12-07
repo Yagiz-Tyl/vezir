@@ -73,6 +73,7 @@ export const fr: ArenaMessages = {
     challenge: (name) => `Jouer contre ${name}`,
     newUnlock: 'Ajouté au trésor',
     firstWin: (name) => `${name} vaincu pour la première fois !`,
+    nextBot: (name) => `Adversaire suivant : ${name}`,
     lines: {
       cirak: {
         start: ['Mes mains tremblent, mais allons-y !', 'J’ai appris les règles hier soir. Je crois que je suis prêt.'],
@@ -150,6 +151,7 @@ export const fr: ArenaMessages = {
     pickTheme: 'Choisis un thème',
     findWhite: 'Les Blancs jouent. Trouve le coup gagnant',
     findBlack: 'Les Noirs jouent. Trouve le coup gagnant',
+    solution: 'Solution',
   },
   board: {
     white: 'Blancs',
@@ -158,6 +160,27 @@ export const fr: ArenaMessages = {
     analysisTitle: 'Analyse',
     moves: 'Coups',
     tapTip: 'Touche une pièce pour voir où elle peut aller.',
+  },
+  learn: {
+    tile: "Nouveau aux échecs ?",
+    tileSub: "Comment bougent les pièces et quel est le but, en deux minutes.",
+    title: "Découvrir les pièces",
+    intro: "Chaque pièce a sa propre façon de se déplacer. Les points montrent les cases qu’elle atteint en un coup.",
+    moves: {
+      p: "Avance d’une case, ou de deux à son premier coup. Prend en diagonale vers l’avant.",
+      n: "Saute en « L » : deux cases dans un sens, une sur le côté. La seule pièce qui peut sauter par-dessus les autres.",
+      b: "Se déplace en diagonale aussi loin qu’il veut. Reste toujours sur des cases d’une même couleur.",
+      r: "Se déplace en ligne droite, horizontalement ou verticalement, aussi loin qu’elle veut.",
+      q: "La pièce la plus forte : elle combine la tour et le fou.",
+      k: "Se déplace d’une case dans toutes les directions. Ne peut jamais aller sur une case attaquée.",
+    },
+    rules: {
+      goal: { t: "Le but : l’échec et mat", d: "Attaque le roi adverse de sorte qu’il ne puisse ni fuir ni être sauvé. La partie s’arrête aussitôt." },
+      check: { t: "Échec", d: "Si ton roi est attaqué, tu dois réagir tout de suite : le déplacer, t’interposer ou prendre l’attaquant." },
+      castle: { t: "Roque", d: "Si le roi et la tour n’ont pas bougé, que les cases entre eux sont libres et que le roi n’est pas en échec, le roi va de deux cases vers la tour et la tour passe de l’autre côté." },
+      promo: { t: "Promotion", d: "Un pion qui atteint la dernière rangée devient dame, tour, fou ou cavalier. Le plus souvent une dame." },
+      ep: { t: "Prise en passant", d: "Si un pion adverse avance de deux cases et arrive à côté du tien, tu peux le prendre au coup suivant comme s’il n’avait avancé que d’une case." },
+    },
   },
   coach: {
     firstMove: 'Joue un coup. Le coach commentera brièvement chacun d’eux.',

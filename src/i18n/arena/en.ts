@@ -73,6 +73,7 @@ export const en: ArenaMessages = {
     challenge: (name) => `Play ${name}`,
     newUnlock: 'Added to the treasury',
     firstWin: (name) => `${name} defeated for the first time!`,
+    nextBot: (name) => `Next opponent: ${name}`,
     lines: {
       cirak: {
         start: ['My hands are shaking, but let’s begin!', 'I learned the rules last night. I think I’m ready.'],
@@ -150,6 +151,7 @@ export const en: ArenaMessages = {
     pickTheme: 'Pick a theme',
     findWhite: 'White to play. Find the winning move',
     findBlack: 'Black to play. Find the winning move',
+    solution: 'Solution',
   },
   board: {
     white: 'White',
@@ -158,6 +160,27 @@ export const en: ArenaMessages = {
     analysisTitle: 'Analysis',
     moves: 'Moves',
     tapTip: 'Tap a piece to see where it can go.',
+  },
+  learn: {
+    tile: "New to chess?",
+    tileSub: "How the pieces move and what the goal is, in two minutes.",
+    title: "Meet the pieces",
+    intro: "Every piece has its own way of moving. The dots show the squares a piece can reach in one move.",
+    moves: {
+      p: "Moves one square forward, or two on its first move. Captures one square diagonally forward.",
+      n: "Jumps in an \"L\": two squares one way, then one to the side. The only piece that can jump over others.",
+      b: "Moves diagonally as far as it likes. It always stays on squares of one colour.",
+      r: "Moves in straight lines, across or up and down, as far as it likes.",
+      q: "The strongest piece: it moves like a rook and a bishop combined.",
+      k: "Moves one square in any direction. It can never step onto an attacked square.",
+    },
+    rules: {
+      goal: { t: "The goal: checkmate", d: "Attack the enemy king so that it can neither escape nor be saved. The game ends right there." },
+      check: { t: "Check", d: "If your king is attacked you must deal with it at once: move it, block the attack, or capture the attacker." },
+      castle: { t: "Castling", d: "If the king and rook have not moved, the squares between them are empty and the king is not in check, the king moves two squares towards the rook and the rook jumps to its other side." },
+      promo: { t: "Promotion", d: "A pawn that reaches the last rank turns into a queen, rook, bishop or knight. Usually a queen." },
+      ep: { t: "En passant", d: "If an enemy pawn advances two squares and lands beside your pawn, on the very next move you may capture it as if it had moved only one." },
+    },
   },
   coach: {
     firstMove: 'Make a move. The coach will comment briefly after each one.',

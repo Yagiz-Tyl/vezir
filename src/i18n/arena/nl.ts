@@ -73,6 +73,7 @@ export const nl: ArenaMessages = {
     challenge: (name) => `Speel tegen ${name}`,
     newUnlock: 'Toegevoegd aan de schatkamer',
     firstWin: (name) => `${name} voor het eerst verslagen!`,
+    nextBot: (name) => `Volgende tegenstander: ${name}`,
     lines: {
       cirak: {
         start: ['Mijn handen trillen, maar laten we beginnen!', 'Ik heb gisteravond de regels geleerd. Ik denk dat ik klaar ben.'],
@@ -150,6 +151,7 @@ export const nl: ArenaMessages = {
     pickTheme: 'Kies een thema',
     findWhite: 'Wit aan zet. Vind de winnende zet',
     findBlack: 'Zwart aan zet. Vind de winnende zet',
+    solution: 'Oplossing',
   },
   board: {
     white: 'Wit',
@@ -158,6 +160,27 @@ export const nl: ArenaMessages = {
     analysisTitle: 'Analyse',
     moves: 'Zetten',
     tapTip: 'Tik op een stuk om te zien waar het heen kan.',
+  },
+  learn: {
+    tile: "Nieuw met schaken?",
+    tileSub: "Hoe de stukken bewegen en wat het doel is, in twee minuten.",
+    title: "Leer de stukken kennen",
+    intro: "Elk stuk beweegt op zijn eigen manier. De stippen tonen de velden die het in één zet bereikt.",
+    moves: {
+      p: "Gaat één veld vooruit, bij de eerste zet ook twee. Slaat schuin naar voren.",
+      n: "Springt in een \"L\": twee velden de ene kant op, één opzij. Het enige stuk dat over andere heen kan springen.",
+      b: "Gaat schuin zo ver als het wil. Blijft altijd op velden van één kleur.",
+      r: "Gaat in rechte lijnen, horizontaal of verticaal, zo ver als hij wil.",
+      q: "Het sterkste stuk: beweegt als toren en loper samen.",
+      k: "Gaat één veld in elke richting. Mag nooit op een aangevallen veld komen.",
+    },
+    rules: {
+      goal: { t: "Het doel: schaakmat", d: "Val de vijandelijke koning zo aan dat hij niet kan ontsnappen en niet gered kan worden. Dan is de partij voorbij." },
+      check: { t: "Schaak", d: "Staat je koning schaak, dan moet je meteen reageren: wegzetten, ertussen zetten of de aanvaller slaan." },
+      castle: { t: "Rokade", d: "Hebben koning en toren nog niet gezet, zijn de velden ertussen leeg en staat de koning niet schaak, dan gaat de koning twee velden richting de toren en springt de toren naar zijn andere kant." },
+      promo: { t: "Promotie", d: "Een pion die de laatste rij haalt, wordt een dame, toren, loper of paard. Meestal een dame." },
+      ep: { t: "En passant", d: "Zet een vijandelijke pion twee velden vooruit en belandt hij naast jouw pion, dan mag je hem de volgende zet slaan alsof hij maar één veld was gegaan." },
+    },
   },
   coach: {
     firstMove: 'Doe een zet. De coach geeft na elke zet kort commentaar.',
