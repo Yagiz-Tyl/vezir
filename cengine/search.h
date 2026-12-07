@@ -19,6 +19,27 @@ static const int SEE_VAL[7] = {0, 100, 320, 330, 500, 900, 20000};
 #ifndef HISTPRUNE
 #define HISTPRUNE 0
 #endif
+// Tam SEE budaması (aday, varsayılan kapalı): sığ derinlikte SEE eşiğin altındaki sessiz/alma hamleleri atlanır,
+// eski "piyonun vurduğu kareye taş" ve "kötü alma" sezgilerinin yerine geçer.
+#ifndef SEE_PRUNE
+#define SEE_PRUNE 0
+#endif
+#ifndef SEE_Q
+#define SEE_Q 60
+#endif
+#ifndef SEE_C
+#define SEE_C 25
+#endif
+// İleri futility derinliği ve payı (varsayılan eski değerler: derinlik ≤ 4, pay 90 + 90·derinlik)
+#ifndef FUT_DEPTH
+#define FUT_DEPTH 4
+#endif
+#ifndef FUT_BASE
+#define FUT_BASE 90
+#endif
+#ifndef FUT_MUL
+#define FUT_MUL 90
+#endif
 #ifndef RFP_MARGIN
 #define RFP_MARGIN 110
 #endif
@@ -446,12 +467,17 @@ static int negamax(int depth, int alpha, int beta, int ply, int allowNull, int k
     int cIdx = ctx >= 0 ? ctx + mPc * 64 + mTo : -1;
     int capI = (fl & F_CAP) ? cap_index(pos, m) : -1;
     int badSee = 0;
+#if SEE_PRUNE
+    if (!pvNode && !inCheck && depth <= 8 && legal > 0 && bestScore > -MATE + MAX_PLY && !M_PROMO(m))
+      badSee = see(pos, m) < (quiet ? -SEE_Q * depth : -SEE_C * depth * depth);
+#else
     if (!pvNode && !inCheck && depth <= 6 && legal > 0 && bestScore > -MATE + MAX_PLY) {
       if (quiet) {
         if ((pos->board[M_FROM(m)] & 7) > PAWN && depth <= 5)
           badSee = (PAWN_ATT[pos->side][mTo] & pos->bb[PC(PAWN, pos->side ^ 1)]) != 0;
       } else if (scores[i] < 0) badSee = depth <= 4;
     }
+#endif
 #if HISTPRUNE
     if (quiet && !pvNode && !inCheck && depth <= 3 && legal > 0 && bestScore > -MATE + MAX_PLY &&
         history_t[hIdx] + (cIdx >= 0 ? cont_t[cIdx] : 0) < -4000 * depth) continue;
@@ -485,8 +511,8 @@ static int negamax(int depth, int alpha, int beta, int ply, int allowNull, int k
     if (badSee && !givesCheck) continue;
     if (quiet && !pvNode && !inCheck && !givesCheck && depth <= 4 && legal > 1 && bestScore > -MATE + MAX_PLY &&
         legal > ((3 + depth * depth) >> (improving ? 0 : 1))) continue;
-    if (quiet && !pvNode && !inCheck && !givesCheck && depth <= 4 && legal > 1 &&
-        bestScore > -MATE + MAX_PLY && staticEval + 90 + 90 * depth <= alpha) continue;
+    if (quiet && !pvNode && !inCheck && !givesCheck && depth <= FUT_DEPTH && legal > 1 &&
+        bestScore > -MATE + MAX_PLY && staticEval + FUT_BASE + FUT_MUL * depth <= alpha) continue;
     if (!made) make_move_x(pos, child, m, 0);
 
     mv_pc[ply + 1] = (uint8_t)mPc;

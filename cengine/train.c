@@ -35,7 +35,9 @@ static inline int kctx(int persp, int ksq) {
   int b = BUCKETS == 1 ? 0 : KB_MAP[(s >> 3) * 4 + (s & 7)];
   return (b * 768) | (flip << 16);
 }
+#ifndef THREADS
 #define THREADS 2
+#endif
 #define BATCH 16384
 
 typedef struct { uint64_t occ; uint8_t pcs[16]; int16_t score; int8_t result; uint8_t stm; uint8_t pad[4]; } Rec;
