@@ -17,19 +17,30 @@ interface Props {
   count: number;
   label: string;
   emptyText?: string;
+  /** Geri alınmış, ileride oynanabilecek hamleler (soluk gösterilir) */
+  future?: readonly string[];
+  /** Verilirse hamleler dokunulabilir: o hamleden sonraki konuma gider (yarım hamle sayısı) */
+  onJump?: (ply: number) => void;
 }
 
-export const MoveList = memo(function MoveList({ sans, firstPly, count, label, emptyText }: Props) {
+export const MoveList = memo(function MoveList({ sans, firstPly, count, label, emptyText, future, onJump }: Props) {
   const ref = useRef<HTMLOListElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     // Yatayda sona kaydır (masaüstünde dikey liste ise aşağı)
-    el.scrollLeft = el.scrollWidth;
-    el.scrollTop = el.scrollHeight;
-  }, [count]);
+    // Güncel hamle görünür kalsın
+    const cur = el.querySelector<HTMLElement>('.mv.last');
+    if (cur && future?.length) {
+      el.scrollLeft = Math.max(0, cur.offsetLeft - el.clientWidth / 2);
+    } else {
+      el.scrollLeft = el.scrollWidth;
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [count, future?.length]);
 
-  if (!count) {
+  const total = count + (future?.length ?? 0);
+  if (!total) {
     return emptyText ? (
       <p className="movelist empty" aria-label={label}>
         {emptyText}
@@ -37,19 +48,28 @@ export const MoveList = memo(function MoveList({ sans, firstPly, count, label, e
     ) : null;
   }
   const items: ReactNode[] = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < total; i++) {
     const ply = firstPly + i;
     const white = ply % 2 === 0;
+    const ahead = i >= count;
+    const san = ahead ? future![i - count] : sans[i];
     if (white || i === 0) {
       items.push(
-        <li key={`n${i}`} className="mv-no" aria-hidden="true">
+        <li key={`n${i}`} className={`mv-no${ahead ? ' ahead' : ''}`} aria-hidden="true">
           {Math.floor(ply / 2) + 1}.{white ? '' : '..'}
         </li>,
       );
     }
+    const cls = `mv${i === count - 1 ? ' last' : ''}${ahead ? ' ahead' : ''}`;
     items.push(
-      <li key={i} className={`mv${i === count - 1 ? ' last' : ''}`}>
-        {figurine(sans[i])}
+      <li key={i} className={cls}>
+        {onJump ? (
+          <button type="button" onClick={() => onJump(i + 1)} aria-current={i === count - 1 ? 'step' : undefined}>
+            {figurine(san)}
+          </button>
+        ) : (
+          figurine(san)
+        )}
       </li>,
     );
   }

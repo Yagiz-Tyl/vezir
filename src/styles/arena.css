@@ -1893,3 +1893,23 @@ select:focus-visible {
     margin-top: auto;
   }
 }
+
+.movelist .mv button {
+  all: unset;
+  cursor: pointer;
+  padding: 1px 0;
+}
+.movelist .mv:has(button):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.movelist .mv.last:has(button):hover {
+  background: var(--gold-2);
+}
+.movelist .mv button:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.movelist .ahead {
+  opacity: 0.45;
+}

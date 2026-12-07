@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { parseUciMove } from '../chess/notation.ts';
 import { Position } from '../chess/position.ts';
 import { formatLine } from '../chess/notation.ts';
 import { BLACK, KING, PAWN, START_FEN, WHITE, from64, moveFlags, moveFrom, movePromo, moveTo, type GameStatus } from '../chess/types.ts';
@@ -61,6 +62,8 @@ type SettingsState = ReturnType<typeof useSettings>;
  */
 export function App({ onBack, initialGame, active = true, settingsState }: { onBack?: () => void; initialGame?: Game; active?: boolean; settingsState?: SettingsState } = {}) {
   const [game] = useState(() => initialGame ?? new Game());
+  // Geri alınan hamleler (ileri gitmek için): future[0] bir sonraki hamle
+  const future = useRef<string[]>([]);
   // Oyun başına çeşitlilik tohumu: aynı oyunda kitap kararı sabit, yeni oyunda farklı açılış
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
@@ -272,6 +275,9 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
         sfx.move();
         haptics.move();
       }
+      // Geri alınmış hatta aynı hamle oynandıysa ileri yığını korunur, farklıysa yeni hat başlar
+      if (future.current[0] === r.uci) future.current.shift();
+      else future.current = [];
       setSelected(null);
       setPromo(null);
       setAskNote(null);
@@ -400,7 +406,9 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
 
   // --- Komutlar ---
   const undo = useCallback(() => {
+    const last = game.context.moves.at(-1);
     if (game.undo()) {
+      if (last) future.current.unshift(last);
       setSelected(null);
       setPromo(null);
       setAskNote(null);
@@ -410,7 +418,38 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
     }
   }, [game, bump]);
 
+  // Hamle listesinden bir hamleye dokununca o konuma git (geri ya da ileri; hat kaybolmaz)
+  const jumpTo = useCallback(
+    (ply: number) => {
+      let n = game.moveCount;
+      while (n > ply) {
+        const last = game.context.moves.at(-1);
+        if (!game.undo()) break;
+        if (last) future.current.unshift(last);
+        n--;
+      }
+      while (n < ply && future.current.length) {
+        const m = parseUciMove(game.pos, future.current[0]);
+        if (m === null) {
+          future.current = [];
+          break;
+        }
+        game.play(m);
+        future.current.shift();
+        n++;
+      }
+      setSelected(null);
+      setPromo(null);
+      setAskNote(null);
+      sfx.move();
+      haptics.select();
+      bump();
+    },
+    [game, bump],
+  );
+
   const reset = useCallback(() => {
+    future.current = [];
     game.reset();
     setSeed(Math.floor(Math.random() * 2 ** 31));
     setSelected(null);
@@ -438,6 +477,7 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
     const cells = new Array<number>(64).fill(0);
     for (const p of editPieces) cells[p.idx] = p.code;
     const err = game.load(cellsToFen(cells, editTurn, editCastling));
+    if (!err) future.current = [];
     if (err) {
       setEditError(t.fenErrors[err]);
       return;
@@ -463,6 +503,7 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
   const loadFen = useCallback(
     (text: string): string | null => {
       const err = game.load(text);
+      if (!err) future.current = [];
       if (err) return t.fenErrors[err];
       evalMap.current.clear();
       lastCp.current = null;
@@ -572,7 +613,14 @@ export function App({ onBack, initialGame, active = true, settingsState }: { onB
 
         <div className="panel">
           {mode !== 'edit' && (
-            <MoveList sans={game.moveList.sans} firstPly={game.moveList.firstPly} count={game.moveList.sans.length} label={A.board.moves} />
+            <MoveList
+              sans={game.moveList.sans}
+              firstPly={game.moveList.firstPly}
+              count={game.moveList.sans.length}
+              label={A.board.moves}
+              future={future.current.length ? pvSan(fen, future.current) : undefined}
+              onJump={jumpTo}
+            />
           )}
           {mode === 'edit' ? (
             <EditorPanel

@@ -108,6 +108,16 @@ async function run(label, viewport, touch) {
     check('sürükle-bırak e7-e5 çalışır', (await pieceAt('e5')) === 'bP');
   }
 
+  // Hamle listesinde gezinme: 1.e4'e dön (e5 soluk kalır), sonra e5'e ilerle
+  {
+    await page.locator('[data-testid=movelist] .mv button').first().click();
+    await page.waitForTimeout(300);
+    const back = (await pieceAt('e7')) === 'bP' && (await page.locator('[data-testid=movelist] .mv.ahead').count()) === 1;
+    await page.locator('[data-testid=movelist] .mv button').last().click();
+    await page.waitForTimeout(300);
+    check('hamle listesinde geri/ileri gidilir', back && (await pieceAt('e5')) === 'bP' && (await page.locator('[data-testid=movelist] .mv.ahead').count()) === 0);
+  }
+
   // Yasadışı hamle reddedilir
   await tap('a1');
   await tap('a5'); // sıra beyazda ama a1 kalesi önünde piyon var → hedef yok

@@ -645,7 +645,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   const tcLabel = timed ? clock.tc.id : T.untimed;
   return (
     <div className="app play" onPointerDown={() => sfx.unlock()}>
-      <AppBar onBack={onBack} title={<span className="appbar-sub">{A.bots.tcGroups[clock.tc.group]} · {tcLabel}</span>} onSettings={() => setSettingsOpen(true)} />
+      <AppBar onBack={onBack} title={<span className="appbar-sub">{timed ? `${A.bots.tcGroups[clock.tc.group]} · ${tcLabel}` : A.bots.tcGroups[clock.tc.group]}</span>} onSettings={() => setSettingsOpen(true)} />
       <main className="stage">
         <div className="board-box">
           {topColor === bot ? botStrip(false) : youStrip}
