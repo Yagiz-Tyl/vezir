@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { parseUciMove } from '../chess/notation.ts';
 import { Position } from '../chess/position.ts';
 import { formatLine } from '../chess/notation.ts';
 import { BLACK, KING, PAWN, START_FEN, WHITE, from64, moveFlags, moveFrom, movePromo, moveTo, type GameStatus } from '../chess/types.ts';
@@ -17,9 +18,11 @@ import { CoachCard } from '../ui/CoachCard.tsx';
 import { Controls } from '../ui/Controls.tsx';
 import { EditorPanel, type Tool } from '../ui/EditorPanel.tsx';
 import { EvalBar } from '../ui/EvalBar.tsx';
-import { IconSettings } from '../ui/icons.tsx';
+import { AppBar } from '../ui/AppBar.tsx';
+import { captured, PlayerStrip } from '../ui/PlayerStrip.tsx';
 import { PieceSvg } from '../ui/pieces.tsx';
 import { SettingsSheet } from '../ui/SettingsSheet.tsx';
+import { MoveList } from '../ui/MoveList.tsx';
 import { langInfo, messages, openingName, resolveLang, type Lang } from '../i18n/index.ts';
 import { LangContext } from '../i18n/react.tsx';
 
@@ -51,17 +54,27 @@ interface CoachState {
   lang: Lang;
 }
 
-export function App() {
-  const [game] = useState(() => new Game());
+type SettingsState = ReturnType<typeof useSettings>;
+
+/**
+ * Analiz ekranı. `active` yanlışken (başka mod açıkken) ekran bağlı kalır ama motor analizi durur;
+ * `settingsState` verilirse ayarlar kabuktan paylaşılır.
+ */
+export function App({ onBack, initialGame, active = true, settingsState }: { onBack?: () => void; initialGame?: Game; active?: boolean; settingsState?: SettingsState } = {}) {
+  const [game] = useState(() => initialGame ?? new Game());
+  // Geri alınan hamleler (ileri gitmek için): future[0] bir sonraki hamle
+  const future = useRef<string[]>([]);
   // Oyun başına çeşitlilik tohumu: aynı oyunda kitap kararı sabit, yeni oyunda farklı açılış
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
 
   const [, setVersion] = useState(0);
   const bump = useCallback(() => setVersion((v) => v + 1), []);
 
-  const [settings, update] = useSettings();
+  const ownSettings = useSettings();
+  const [settings, update] = settingsState ?? ownSettings;
   const lang = resolveLang(settings.lang);
   const t = messages(lang).ui;
+  const A = messages(lang).arena;
   useEffect(() => {
     document.documentElement.lang = langInfo(lang).tag;
     document.title = messages(lang).ui.about.split(' · ')[0];
@@ -96,7 +109,7 @@ export function App() {
 
   const fen = game.fen;
   const status = game.status();
-  const playing = mode === 'play' && status.kind === 'ongoing';
+  const playing = active && mode === 'play' && status.kind === 'ongoing';
   const whiteToMove = game.pos.turn === WHITE;
 
   // Motor kararını verene kadar hiçbir hamle, ok, skor ya da yorum gösterilmez:
@@ -262,6 +275,9 @@ export function App() {
         sfx.move();
         haptics.move();
       }
+      // Geri alınmış hatta aynı hamle oynandıysa ileri yığını korunur, farklıysa yeni hat başlar
+      if (future.current[0] === r.uci) future.current.shift();
+      else future.current = [];
       setSelected(null);
       setPromo(null);
       setAskNote(null);
@@ -390,7 +406,9 @@ export function App() {
 
   // --- Komutlar ---
   const undo = useCallback(() => {
+    const last = game.context.moves.at(-1);
     if (game.undo()) {
+      if (last) future.current.unshift(last);
       setSelected(null);
       setPromo(null);
       setAskNote(null);
@@ -400,7 +418,38 @@ export function App() {
     }
   }, [game, bump]);
 
+  // Hamle listesinden bir hamleye dokununca o konuma git (geri ya da ileri; hat kaybolmaz)
+  const jumpTo = useCallback(
+    (ply: number) => {
+      let n = game.moveCount;
+      while (n > ply) {
+        const last = game.context.moves.at(-1);
+        if (!game.undo()) break;
+        if (last) future.current.unshift(last);
+        n--;
+      }
+      while (n < ply && future.current.length) {
+        const m = parseUciMove(game.pos, future.current[0]);
+        if (m === null) {
+          future.current = [];
+          break;
+        }
+        game.play(m);
+        future.current.shift();
+        n++;
+      }
+      setSelected(null);
+      setPromo(null);
+      setAskNote(null);
+      sfx.move();
+      haptics.select();
+      bump();
+    },
+    [game, bump],
+  );
+
   const reset = useCallback(() => {
+    future.current = [];
     game.reset();
     setSeed(Math.floor(Math.random() * 2 ** 31));
     setSelected(null);
@@ -428,6 +477,7 @@ export function App() {
     const cells = new Array<number>(64).fill(0);
     for (const p of editPieces) cells[p.idx] = p.code;
     const err = game.load(cellsToFen(cells, editTurn, editCastling));
+    if (!err) future.current = [];
     if (err) {
       setEditError(t.fenErrors[err]);
       return;
@@ -453,6 +503,7 @@ export function App() {
   const loadFen = useCallback(
     (text: string): string | null => {
       const err = game.load(text);
+      if (!err) future.current = [];
       if (err) return t.fenErrors[err];
       evalMap.current.clear();
       lastCp.current = null;
@@ -477,39 +528,45 @@ export function App() {
   const bestView = bestSan && decided ? { san: bestSan, scoreLabel: engineTop ? topLabel : '' } : null;
   const note = askNote && askNote.fen === fen && askNote.text ? askNote.text : null;
   const engineName = engine.status ? (engine.status.kind === 'builtin' ? t.engineBuiltin : engine.status.label) : null;
+  // Başlangıç konumunda, hiç hamle yapılmadan koç yorum yapmaz (yalnız kısa bir davet).
+  const atStart = mode === 'play' && !game.canUndo && fen === START_FEN;
+  const caps = (c: 0 | 1) => captured(livePieces, c);
+  const strip = (c: 0 | 1) => (
+    <PlayerStrip
+      avatar={
+        <span className={`you-avatar ${c === WHITE ? 'w' : 'b'}`}>
+          <PieceSvg code={KING | (c === BLACK ? 8 : 0)} />
+        </span>
+      }
+      name={<span className="who">{c === WHITE ? A.board.white : A.board.black}</span>}
+      sub={mode === 'play' && status.kind === 'ongoing' && game.pos.turn === c ? <span className="your-turn">{A.board.toMove}</span> : null}
+      active={mode === 'play' && status.kind === 'ongoing' && game.pos.turn === c}
+      caps={caps(c)}
+      capColor={(c ^ 1) as 0 | 1}
+      testid={c === WHITE ? 'strip-white' : 'strip-black'}
+    />
+  );
 
   return (
     <LangContext.Provider value={lang}>
-    <div className="app" onPointerDown={() => sfx.unlock()}>
-      <header className="topbar">
-        <div className="brand">
-          <span className="logo" aria-hidden="true">
-            <PieceSvg code={KING} />
-          </span>
-          <div>
-            <h1>Vezir</h1>
-            <p className="sub">
-              {mode === 'edit' ? t.editingBoard : status.kind === 'ongoing' ? t.toMove(whiteToMove) : t.gameOver}
-              <span className="dot-sep">·</span>
-              <span className={`eng ${engine.status?.kind ?? 'loading'}`} data-testid="engine-chip">
-                {engineName ?? (engine.error ? t.noEngine : t.enginePreparing)}
-              </span>
-            </p>
-          </div>
-        </div>
-        <button className="icon-btn" onClick={() => setSettingsOpen(true)} aria-label={t.settings} data-testid="btn-settings">
-          <IconSettings />
-        </button>
-      </header>
-
-      <EvalBar cp={barCp} label={barLabel} thinking={thinking} />
+    <div className={`app${mode === 'edit' ? ' editing' : ''}`} onPointerDown={() => sfx.unlock()}>
+      <AppBar
+        onBack={onBack}
+        title={<span className="appbar-sub">{mode === 'edit' ? t.editingBoard : A.board.analysisTitle}</span>}
+        onSettings={() => setSettingsOpen(true)}
+      />
 
       <main className="stage">
         <div className="board-box">
+          {strip(flipped ? WHITE : BLACK)}
+          <div className="board-row">
+          <EvalBar cp={barCp} label={barLabel} thinking={thinking} vertical flipped={flipped} />
+          <div className="board-frame">
           <Board
             pieces={mode === 'edit' ? editPieces : livePieces}
             flipped={flipped}
             theme={settings.boardTheme}
+            pieceSet={settings.pieceSet}
             coords={settings.coords}
             lastMove={mode === 'edit' ? null : game.lastMove}
             checkSq={mode === 'edit' ? -1 : game.checkSquare()}
@@ -549,9 +606,22 @@ export function App() {
               </div>
             )}
           </Board>
+          </div>
+          </div>
+          {strip(flipped ? BLACK : WHITE)}
         </div>
 
         <div className="panel">
+          {mode !== 'edit' && (
+            <MoveList
+              sans={game.moveList.sans}
+              firstPly={game.moveList.firstPly}
+              count={game.moveList.sans.length}
+              label={A.board.moves}
+              future={future.current.length ? pvSan(fen, future.current) : undefined}
+              onJump={jumpTo}
+            />
+          )}
           {mode === 'edit' ? (
             <EditorPanel
               tool={tool}
@@ -583,6 +653,7 @@ export function App() {
               askNote={note}
               fromBook={!!bookPick}
               opening={openingInfo}
+              idle={atStart && !note && !asking}
             />
           )}
 

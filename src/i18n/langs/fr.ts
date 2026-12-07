@@ -28,7 +28,7 @@ export const fr: Messages = {
     pieceLabel: (w, t) => `${PIECES[t]} ${w ? 'blanc' : 'noir'}${e(t)}`,
     promotion: 'Promotion',
     pawnRankError: 'Un pion ne peut pas être placé sur la 1re ou la 8e rangée.',
-    askNoKey: 'Le coup reste le même ; seule l’explication s’allonge. Ajoute une clé API dans les Réglages pour une explication plus naturelle par Claude.',
+    askNoKey: 'Le coup reste le même ; seule l’explication s’allonge. Ajoute une clé API dans les Réglages pour une explication plus naturelle rédigée par une IA.',
     askFailed: 'Le commentaire IA n’a pas pu être obtenu ; l’explication détaillée à base de règles est affichée.',
     bookFallbackName: 'Livre d’ouvertures',
     fenErrors: {
@@ -107,7 +107,7 @@ export const fr: Messages = {
     copyFailed: 'Impossible de copier dans le presse-papiers ; sélectionne le texte et copie-le à la main.',
     aiTitle: 'Coach IA (facultatif)',
     aiIntro:
-      'Le coach fonctionne entièrement sans clé : les explications sont générées sur ton appareil à partir de règles. Avec une clé, le bouton « Coach IA » fait expliquer le coup du moteur par Claude de façon plus naturelle. C’est toujours le moteur qui choisit le coup.',
+      'Le coach fonctionne entièrement sans clé : les explications sont générées sur ton appareil à partir de règles. Avec une clé, le bouton « Coach IA » fait expliquer le coup du moteur par une IA de façon plus naturelle. C’est toujours le moteur qui choisit le coup.',
     apiKeyPlaceholder: 'Clé API Anthropic (sk-ant-…)',
     apiKeyAria: 'Clé API',
     rememberKey: 'Mémoriser la clé sur cet appareil',

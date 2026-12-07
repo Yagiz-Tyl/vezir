@@ -2,13 +2,15 @@
 import type { Strength } from '../engine/manager.ts';
 import { isLang, type Lang } from '../i18n/index.ts';
 
-export type BoardTheme = 'arduvaz' | 'ahsap' | 'zumrut';
+import { isBoardTheme, isPieceSet, type BoardTheme, type PieceSet } from '../ui/cosmetics.ts';
+export type { BoardTheme, PieceSet } from '../ui/cosmetics.ts';
 
 export interface Settings {
   /** Arayüz ve koç dili; 'auto' = cihaz dili (desteklenmiyorsa İngilizce) */
   lang: Lang | 'auto';
   strength: Strength;
   boardTheme: BoardTheme;
+  pieceSet: PieceSet;
   arrows: boolean;
   /** Açılış kitabını kullan (bilinen açılışlarda motor yerine kitap hamlesi) */
   book: boolean;
@@ -27,6 +29,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: 'auto',
   strength: 'balanced',
   boardTheme: 'arduvaz',
+  pieceSet: 'klasik',
   arrows: true,
   book: true,
   variety: true,
@@ -43,7 +46,6 @@ const KEY = 'chess-vision/settings/v1';
 const API_KEY = 'chess-vision/apikey';
 
 const STRENGTHS: readonly Strength[] = ['fast', 'balanced', 'deep'];
-const THEMES: readonly BoardTheme[] = ['arduvaz', 'ahsap', 'zumrut'];
 const BOOL_KEYS = ['arrows', 'book', 'variety', 'coords', 'sound', 'haptics', 'rememberKey'] as const;
 const MODEL_RE = /^[a-z0-9][a-z0-9.\-]{0,63}$/;
 const KEY_RE = /^[\x21-\x7e]{1,256}$/; // yazdırılabilir ASCII, boşluksuz
@@ -61,7 +63,8 @@ export function sanitizeSettings(raw: unknown): Settings {
   for (const k of Object.keys(src)) r[k] = src[k];
   if (r.lang === 'auto' || isLang(r.lang)) out.lang = r.lang as Lang | 'auto';
   if (typeof r.strength === 'string' && (STRENGTHS as readonly string[]).includes(r.strength)) out.strength = r.strength as Strength;
-  if (typeof r.boardTheme === 'string' && (THEMES as readonly string[]).includes(r.boardTheme)) out.boardTheme = r.boardTheme as BoardTheme;
+  if (isBoardTheme(r.boardTheme)) out.boardTheme = r.boardTheme;
+  if (isPieceSet(r.pieceSet)) out.pieceSet = r.pieceSet;
   for (const k of BOOL_KEYS) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;
   if (typeof r.model === 'string' && MODEL_RE.test(r.model)) out.model = r.model;
   if (typeof r.apiKey === 'string' && KEY_RE.test(r.apiKey)) out.apiKey = r.apiKey;

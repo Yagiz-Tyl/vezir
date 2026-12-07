@@ -6,6 +6,7 @@ import { SYSTEM_PROMPT, systemPrompt } from '../src/coach/llmCoach.ts';
 import { START_FEN } from '../src/chess/types.ts';
 import { detectLang, LANGS, messages, openingName, resolveLang, type Lang } from '../src/i18n/index.ts';
 import { OPENING_EN } from '../src/i18n/openings.ts';
+import { THEME_KEYS } from '../src/i18n/play/types.ts';
 import { sanitizeSettings } from '../src/state/settingsCore.ts';
 
 const IDS = LANGS.map((l) => l.id);
@@ -51,6 +52,26 @@ const SAMPLE: Record<string, unknown[][]> = {
   materialBehind: [[1], [3], [9]],
   bookDetail: [['Sicilian Defense', 'B20', ['d4', 'c4']], ['Sicilian Defense', 'B20', []]],
   openingOver: [['Sicilian Defense']],
+  // Yeni arayüz (arena)
+  treasurySub: [[5, 15], [0, 15]],
+  conquered: [[0, 15], [1, 15], [3, 15], [15, 15]],
+  rating: [[1300]],
+  record: [[0, 0, 1], [1, 1, 2], [3, 0, 5], [12, 2, 22]],
+  challenge: [['X']],
+  firstWin: [['X']],
+  nextBot: [['X']],
+  taskBot: [['X']],
+  taskPuzzles: [[1], [3], [5], [22], [25]],
+  taskStreak: [[1], [3], [5], [22]],
+  count: [[1], [3], [5], [22], [25]],
+  // Bota karşı oyun ve bulmaca
+  botName: [['Easy']],
+  hintsUsed: [[0], [1], [2], [5], [22]],
+  puzzleFind: [[true], [false]],
+  puzzleRating: [[1500]],
+  streak: [[0], [1], [3], [12], [21]],
+  bestStreak: [[7]],
+  solvedCount: [[0], [1], [4], [25], [102]],
 };
 
 /** Bir değerin tüm yapraklarını (fonksiyonları örnek argümanlarla çağırarak) metin olarak toplar. */
@@ -90,6 +111,15 @@ test('i18n: her dilin mesaj tablosu Türkçeyle aynı yapıda ve boş/bozuk meti
     }
     for (const t of [1, 2, 3, 4, 5, 6]) assert.ok(m.ui.pieces[t], `${id} taş adı ${t}`);
   }
+});
+
+test('i18n: oyun ve bulmaca metinlerinde Türkçe kalıntı yok, her temanın adı var', () => {
+  for (const id of IDS.filter((x) => x !== 'tr')) {
+    const out: Array<[string, string]> = [];
+    leaves(messages(id).play, id, out);
+    for (const [path, text] of out) assert.doesNotMatch(text, /[ığş]|Bulmaca|İpucu/, `${path}: ${text}`);
+  }
+  for (const id of IDS) for (const k of THEME_KEYS) assert.ok(messages(id).play.themes[k], `${id} tema ${k}`);
 });
 
 test('i18n: cihaz dili seçimi', () => {

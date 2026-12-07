@@ -66,7 +66,8 @@ const appOptions = {
   outfile: path.join(dist, 'assets/app.js'),
   format: 'esm',
   jsx: 'automatic',
-  loader: { '.svg': 'text' },
+  loader: { '.svg': 'text', '.woff2': 'file' },
+  assetNames: '[name]-[hash]',
 };
 const workerOptions = {
   ...common,

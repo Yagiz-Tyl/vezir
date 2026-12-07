@@ -1,0 +1,1920 @@
+/* Yeniden tasarım: "Saray gecesi". Lapis gece mavisi zemin, İznik çinisinden turkuaz ve mercan, altın tezhip.
+   Tahta her ekranda ana sahne: kenardan kenara, altın çerçeveli. Süs yalnız çerçevede ve portrelerde;
+   geri kalan her şey sakin. Başlık yazıları Playfair Display (blogla aynı aile), gövde sistem yazısı. */
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('../fonts/playfair-display-latin-wght-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('../fonts/playfair-display-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url('../fonts/playfair-display-cyrillic-wght-normal.woff2') format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+:root {
+  --bg: #0d1322;
+  --bg-2: #111a2e;
+  --card: #16203a;
+  --card-2: #1e2a48;
+  --line: rgba(240, 226, 196, 0.08);
+  --line-strong: rgba(240, 226, 196, 0.17);
+  --text: #f4ecdb;
+  --text-2: #c3bba9;
+  --text-3: #8b90a1;
+  --accent: #2fb4a6;
+  --accent-2: #66d8ca;
+  --accent-ink: #04211e;
+  --gold: #d9a441;
+  --gold-2: #f2cd6b;
+  --coral: #e0634b;
+  --danger: #ef7a63;
+  --display: 'Playfair Display', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --radius: 16px;
+  --radius-sm: 11px;
+  --shadow: 0 14px 34px rgba(3, 6, 14, 0.55);
+}
+
+html,
+body {
+  background: var(--bg);
+}
+body {
+  background:
+    radial-gradient(700px 380px at 50% -120px, rgba(217, 164, 65, 0.13), transparent 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 6l5 11 11-5-5 11 11 5-11 5 5 11-11-5-5 11-5-11-11 5 5-11-11-5 11-5-5-11 11 5z' fill='none' stroke='%23f0e2c4' stroke-opacity='0.035'/%3E%3C/svg%3E"),
+    var(--bg);
+}
+#boot {
+  color: transparent;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--text-3);
+}
+.rating {
+  font-variant-numeric: tabular-nums;
+  color: var(--gold-2);
+  font-weight: 700;
+  font-size: 0.86em;
+  margin-left: 4px;
+}
+
+/* ---------- Üst çubuk ---------- */
+
+.appbar {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  padding: 2px 0 4px;
+}
+.appbar-spacer {
+  width: 40px;
+}
+.appbar-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.appbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.screen-title {
+  margin: 0;
+  font: 700 21px/1.2 var(--display);
+  letter-spacing: 0.005em;
+}
+.appbar-sub {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+.icon-btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.icon-btn.ghost:hover {
+  background: var(--card);
+}
+.pill {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pill.gold {
+  color: var(--gold-2);
+  border-color: rgba(217, 164, 65, 0.35);
+  background: rgba(217, 164, 65, 0.08);
+}
+
+/* ---------- Yerleşim ---------- */
+
+.app {
+  --pad: 8px;
+  --board: min(calc(100vw - 2 * var(--pad)), max(300px, calc(100dvh - 250px)));
+  padding: calc(var(--safe-t) + 4px) var(--pad) 0;
+}
+.app.play .board-box,
+.app .board-box {
+  width: var(--board);
+  max-width: 100%;
+}
+.app .stage {
+  gap: 10px;
+}
+
+/* Tahta düzenlerken telefonda tahta ve taş paleti aynı ekrana sığsın: oyuncu şeritleri gizlenir, tahta küçülür */
+@media (max-width: 879px) {
+  .app.editing {
+    --board: min(calc(100vw - 2 * var(--pad)), max(240px, calc(100dvh - 420px)));
+  }
+  .app.editing .board-box > .pstrip {
+    display: none;
+  }
+}
+
+/* Analiz ekranı: tahtanın solunda dikey değerlendirme çubuğu */
+.board-row {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 6px;
+  align-items: stretch;
+}
+
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .app {
+    --board: min(calc(100dvh - 200px), 760px);
+    max-width: 1180px;
+  }
+  .app .panel {
+    width: 380px;
+    padding-top: 56px;
+  }
+}
+
+/* ---------- Tahta: altın çerçeve ve çevirme ---------- */
+
+.board-frame {
+  position: relative;
+  padding: 4px;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #f2d27a 0%, #a8772a 22%, #e9c46a 48%, #8a5f16 74%, #f2d27a 100%);
+  box-shadow:
+    0 22px 46px rgba(2, 5, 12, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.board-frame::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 9px;
+  box-shadow: inset 0 0 0 1px rgba(40, 24, 4, 0.55);
+  pointer-events: none;
+}
+.board-frame .board {
+  border-radius: 8px;
+  box-shadow: none;
+}
+.board-inner {
+  position: absolute;
+  inset: 0;
+}
+.board.spinning .board-inner {
+  animation: boardSpin 0.55s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+.board.spinning .board-inner .piece-svg {
+  animation: pieceCounterSpin 0.55s cubic-bezier(0.45, 0.05, 0.25, 1) both;
+}
+.board.spinning .coord {
+  opacity: 0;
+}
+@keyframes boardSpin {
+  from {
+    transform: rotate(180deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@keyframes pieceCounterSpin {
+  from {
+    transform: rotate(-180deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.sq-last {
+  fill: rgba(242, 205, 107, 0.42);
+}
+.sq-selected {
+  fill: rgba(47, 180, 166, 0.55);
+}
+.arrow-best {
+  fill: rgba(47, 180, 166, 0.85);
+}
+.arrow-second {
+  fill: rgba(242, 205, 107, 0.7);
+}
+
+/* Tahta temaları */
+.board[data-theme='kum'] {
+  --sq-light: #f1e3c2;
+  --sq-dark: #c79b5e;
+  --coord-on-light: #b0844b;
+  --coord-on-dark: #f6ead0;
+}
+.board[data-theme='cini'] {
+  --sq-light: #eef3f0;
+  --sq-dark: #2f8f9d;
+  --coord-on-light: #2f8f9d;
+  --coord-on-dark: #eef3f0;
+}
+.board[data-theme='lale'] {
+  --sq-light: #f6e6df;
+  --sq-dark: #c0607a;
+  --coord-on-light: #b0506a;
+  --coord-on-dark: #fbeee8;
+}
+.board[data-theme='gece'] {
+  --sq-light: #c9d2e3;
+  --sq-dark: #2e3e66;
+  --coord-on-light: #2e3e66;
+  --coord-on-dark: #c9d2e3;
+}
+.board[data-theme='mermer'] {
+  --sq-light: #ecebe7;
+  --sq-dark: #8e949c;
+  --coord-on-light: #7a8088;
+  --coord-on-dark: #f4f3ef;
+}
+.board[data-theme='saray'] {
+  --sq-light: #f2dfb0;
+  --sq-dark: #8f2433;
+  --coord-on-light: #8f2433;
+  --coord-on-dark: #f2dfb0;
+}
+.board[data-theme='mermer'] .board-squares {
+  background: none;
+}
+.board[data-theme='mermer'] .sq-dark,
+.board[data-theme='mermer'] .sq-light {
+  filter: none;
+}
+
+/* Taş setleri (malzeme) */
+[data-pieces='kalem'] .piece-svg.is-white .piece-body {
+  fill: #fbf4e4;
+  stroke: #9c2a1f;
+}
+[data-pieces='kalem'] .piece-svg.is-white .detail {
+  stroke: #9c2a1f;
+}
+[data-pieces='kalem'] .piece-svg.is-white .eye {
+  fill: #9c2a1f;
+}
+[data-pieces='kalem'] .piece-svg.is-black .piece-body {
+  fill: #1f2f57;
+  stroke: #0b1530;
+}
+[data-pieces='kalem'] .piece-svg.is-black .detail {
+  stroke: #e2b04a;
+}
+[data-pieces='kalem'] .piece-svg.is-black .eye {
+  fill: #e2b04a;
+}
+
+[data-pieces='fildisi'] .piece-svg.is-white .piece-body {
+  fill: url(#g-fildisi-w);
+  stroke: #5b4326;
+}
+[data-pieces='fildisi'] .piece-svg.is-white .detail {
+  stroke: #8a6a3c;
+}
+[data-pieces='fildisi'] .piece-svg.is-black .piece-body {
+  fill: url(#g-fildisi-b);
+  stroke: #0d0805;
+}
+[data-pieces='fildisi'] .piece-svg.is-black .detail {
+  stroke: #c9a46a;
+}
+
+[data-pieces='cini'] .piece-svg.is-white .piece-body {
+  fill: #fdfdfb;
+  stroke: #1f4fa3;
+}
+[data-pieces='cini'] .piece-svg.is-white .detail {
+  stroke: #2fa3a8;
+}
+[data-pieces='cini'] .piece-svg.is-white .eye {
+  fill: #1f4fa3;
+}
+[data-pieces='cini'] .piece-svg.is-black .piece-body {
+  fill: #1f4fa3;
+  stroke: #0b2559;
+}
+[data-pieces='cini'] .piece-svg.is-black .detail {
+  stroke: #9fe3dc;
+}
+[data-pieces='cini'] .piece-svg.is-black .eye {
+  fill: #9fe3dc;
+}
+
+[data-pieces='saray'] .piece-svg.is-white .piece-body {
+  fill: #f7efdc;
+  stroke: #2a2016;
+}
+[data-pieces='saray'] .piece-svg.is-white .detail {
+  stroke: #b8862e;
+}
+[data-pieces='saray'] .piece-svg.is-black .piece-body {
+  fill: #2b2320;
+  stroke: #0a0806;
+}
+[data-pieces='saray'] .piece-svg.is-black .detail {
+  stroke: #e0b04e;
+}
+
+[data-pieces='altin'] .piece-svg.is-white .piece-body {
+  fill: url(#g-altin-w);
+  stroke: #4b525c;
+}
+[data-pieces='altin'] .piece-svg.is-white .detail {
+  stroke: #6b7480;
+}
+[data-pieces='altin'] .piece-svg.is-black .piece-body {
+  fill: url(#g-altin-b);
+  stroke: #4a300a;
+}
+[data-pieces='altin'] .piece-svg.is-black .detail {
+  stroke: #fff1c4;
+}
+[data-pieces='altin'] .piece-svg.is-black .eye {
+  fill: #4a300a;
+}
+
+/* ---------- Dikey değerlendirme çubuğu ---------- */
+
+.evalbar.vertical {
+  height: auto;
+  margin: 0;
+  width: 12px;
+}
+.evalbar.vertical .evalbar-track {
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column-reverse;
+  background: #262c3a;
+}
+.evalbar.vertical.flipped .evalbar-track {
+  flex-direction: column;
+}
+.evalbar.vertical .evalbar-white {
+  width: 100%;
+  border-radius: 0;
+  transition: height 0.55s var(--ease);
+  background: linear-gradient(0deg, #efe7d3, #fffaf0);
+}
+.evalbar.vertical .evalbar-mid {
+  left: 0;
+  right: 0;
+  top: 50%;
+  width: auto;
+  height: 1px;
+}
+.evalbar.vertical .evalbar-label {
+  top: auto;
+  bottom: 3px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%) rotate(-90deg);
+  transform-origin: center;
+  font-size: 0;
+}
+
+/* ---------- Oyuncu şeritleri ---------- */
+
+.strip-wrap {
+  position: relative;
+  /* konuşma balonu sonuç perdesinin (9) üstünde kalsın: botun son sözü okunur */
+  z-index: 12;
+}
+.pstrip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 4px;
+  border-radius: 12px;
+  transition: background 0.2s;
+}
+.pstrip-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.pstrip-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pstrip-name {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pstrip-caps {
+  display: flex;
+  align-items: center;
+  min-height: 18px;
+  gap: 0;
+}
+.cap {
+  width: 17px;
+  height: 17px;
+  margin-right: -5px;
+  display: inline-grid;
+}
+.cap .piece-svg {
+  width: 100%;
+  height: 100%;
+}
+.cap.t1 + .cap:not(.t1),
+.cap.t2 + .cap:not(.t2),
+.cap.t3 + .cap:not(.t3),
+.cap.t4 + .cap:not(.t4) {
+  margin-left: 7px;
+}
+.cap-diff {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.pstrip .clock {
+  font: 700 19px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #1a2238;
+  color: var(--text-3);
+  min-width: 82px;
+  text-align: right;
+  transition: background 0.2s, color 0.2s;
+}
+.pstrip.active .clock {
+  background: var(--text);
+  color: #141b2c;
+}
+.pstrip .clock.low {
+  color: #fff;
+  background: var(--coral);
+}
+.pstrip.active {
+  background: linear-gradient(90deg, rgba(217, 164, 65, 0.12), transparent 70%);
+}
+.pstrip.active .who {
+  color: var(--gold-2);
+}
+.you-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  border: 1px solid var(--line-strong);
+}
+.you-avatar .piece-svg {
+  width: 30px;
+  height: 30px;
+}
+.your-turn {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--accent-2);
+  margin-left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.your-turn::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(102, 216, 202, 0.2);
+  animation: turnPulse 1.6s ease-in-out infinite;
+}
+@keyframes turnPulse {
+  50% {
+    box-shadow: 0 0 0 6px rgba(102, 216, 202, 0);
+  }
+}
+.pstrip .think {
+  margin-left: 8px;
+}
+
+/* Bot konuşma balonu: şeridin üstünde, portrenin yanında; tahtayı asla örtmez.
+   Uzun cümlede yukarı doğru büyür (üst çubuğun üstüne taşar, tahtaya değil). */
+.speech {
+  position: absolute;
+  left: 58px;
+  right: 100px;
+  bottom: 6px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: #fbf4e4;
+  color: #2a1d10;
+  font-size: 13.5px;
+  line-height: 1.3;
+  font-weight: 600;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(217, 164, 65, 0.5);
+  animation: speechIn 0.32s var(--ease) both, speechOut 0.4s ease-in 3.8s both;
+  pointer-events: none;
+  transform-origin: left center;
+}
+.speech::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 50%;
+  margin-top: -6px;
+  border: 6px solid transparent;
+  border-left-width: 0;
+  border-right-color: #fbf4e4;
+}
+@keyframes speechIn {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.94);
+  }
+}
+@keyframes speechOut {
+  to {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech {
+    animation: speechOut 0.01s linear 4.2s both;
+  }
+}
+
+/* ---------- Ana sayfa ---------- */
+
+.home {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: calc(var(--safe-t) + 4px) 12px calc(20px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.home-bar {
+  grid-template-columns: 1fr auto;
+}
+.home-mark {
+  color: var(--gold);
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+}
+.hero {
+  position: relative;
+  border-radius: 22px;
+  padding: 16px 16px 14px;
+  background:
+    radial-gradient(420px 220px at 18% 0%, rgba(47, 180, 166, 0.16), transparent 70%),
+    linear-gradient(180deg, #1a2546, #141d36);
+  border: 1px solid rgba(217, 164, 65, 0.28);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.hero-main {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+.hero-main .portrait {
+  flex: none;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.45));
+}
+.hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hero-kicker {
+  font-size: 13px;
+  color: var(--accent-2);
+  font-weight: 650;
+}
+.hero-name {
+  font: 700 27px/1.1 var(--display);
+  color: var(--text);
+}
+.hero-meta {
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.hero-quote {
+  margin-top: 6px;
+  font: italic 500 14.5px/1.4 var(--display);
+  color: #e8dcc0;
+}
+.roster-strip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0 4px;
+  margin: 0 -4px;
+  mask-image: linear-gradient(90deg, #000 85%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent);
+}
+.roster-strip::-webkit-scrollbar {
+  display: none;
+}
+.mini-bot {
+  position: relative;
+  flex: none;
+  border: 0;
+  padding: 0;
+  background: none;
+  opacity: 0.55;
+  transition: opacity 0.15s, transform 0.15s var(--ease);
+}
+.mini-bot.won {
+  opacity: 0.95;
+}
+.mini-bot.won::after {
+  content: '';
+  position: absolute;
+  right: 1px;
+  bottom: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold-2);
+  box-shadow: 0 0 0 2px #141d36;
+}
+.mini-bot.on {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+.hero-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.hero-foot .muted {
+  font-size: 13px;
+  white-space: nowrap;
+}
+.hero-foot .cta {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0 22px;
+}
+
+.cta {
+  height: 50px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 750;
+  background: linear-gradient(180deg, #3fc4b5, #23998d);
+  color: #04211e;
+  box-shadow: 0 8px 22px rgba(47, 180, 166, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.cta:disabled {
+  opacity: 0.5;
+}
+
+.tile {
+  display: flex;
+  text-align: left;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: background 0.15s, transform 0.15s var(--ease);
+}
+.tile:active {
+  transform: scale(0.985);
+}
+.tile:hover {
+  background: var(--card-2);
+}
+.puzzle-tile {
+  align-items: center;
+}
+.tile-board {
+  flex: none;
+  width: 120px;
+}
+.mini-board {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.6), 0 8px 18px rgba(0, 0, 0, 0.4);
+  cursor: inherit;
+}
+.mini-board.sk {
+  background: var(--card-2);
+}
+.mini-board .piece {
+  transition: none;
+}
+.tile-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.tile-title {
+  font: 700 19px/1.2 var(--display);
+}
+.tile-sub {
+  font-size: 13px;
+  color: var(--text-3);
+  line-height: 1.35;
+}
+.tile-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tile.small {
+  flex-direction: column;
+  gap: 8px;
+}
+.tile.small .tile-title {
+  font-size: 17px;
+}
+.tile-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: rgba(47, 180, 166, 0.12);
+  color: var(--accent-2);
+}
+.tile-icon.gold {
+  background: rgba(217, 164, 65, 0.12);
+  color: var(--gold-2);
+}
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-3);
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.streak-pill.hot {
+  color: #ffb36b;
+  background: rgba(224, 99, 75, 0.14);
+}
+
+/* ---------- Bulmaca tema etiketleri ---------- */
+
+.ptag {
+  --c: #9aa3b5;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 4px 9px 4px 7px;
+  border-radius: 99px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  white-space: nowrap;
+}
+.ptag.big {
+  font: 700 22px/1.15 var(--display);
+  padding: 7px 16px 8px 12px;
+  gap: 8px;
+  border-radius: 14px;
+  color: #fff8e8;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 70%, #000 10%), color-mix(in srgb, var(--c) 40%, #0d1322));
+  border-color: color-mix(in srgb, var(--c) 60%, #fff 10%);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--c) 25%, transparent);
+}
+.ptag.big svg {
+  width: 20px;
+  height: 20px;
+}
+.tile .ptag.big {
+  font-size: 16px;
+  padding: 5px 11px 6px 9px;
+}
+.tile .ptag.big svg {
+  width: 15px;
+  height: 15px;
+}
+.cat-mate {
+  --c: #e0634b;
+}
+.cat-tactic {
+  --c: #2fb4a6;
+}
+.cat-attack {
+  --c: #e2a93b;
+}
+.cat-defense {
+  --c: #6fae5c;
+}
+.cat-endgame {
+  --c: #5b8fd9;
+}
+.cat-phase {
+  --c: #a490c9;
+}
+
+/* ---------- Bulmaca ekranı ---------- */
+
+.puzzle-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 2px 0 8px;
+}
+.puzzle-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.rating-badge {
+  font: 700 13px/1 var(--mono);
+  padding: 6px 9px;
+  border-radius: 9px;
+  color: var(--gold-2);
+  background: rgba(217, 164, 65, 0.1);
+  border: 1px solid rgba(217, 164, 65, 0.3);
+}
+.turn-line {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 8px 4px 10px;
+  min-height: 40px;
+}
+.turn-line.wrong {
+  color: var(--danger);
+}
+.turn-line.solved {
+  color: var(--accent-2);
+}
+.color-dot {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+.color-dot.w {
+  background: #f6efde;
+}
+.color-dot.b {
+  background: #1a1d24;
+}
+.color-dot.r {
+  background: linear-gradient(90deg, #f6efde 50%, #1a1d24 50%);
+}
+.flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  border-radius: 8px;
+  animation: flash 0.7s ease-out forwards;
+}
+.flash.ok {
+  box-shadow: inset 0 0 0 4px rgba(102, 216, 202, 0.9), inset 0 0 60px rgba(102, 216, 202, 0.35);
+}
+.flash.bad {
+  box-shadow: inset 0 0 0 4px rgba(224, 99, 75, 0.9), inset 0 0 60px rgba(224, 99, 75, 0.35);
+  animation: flash 0.7s ease-out forwards, shake 0.35s ease-in-out;
+}
+@keyframes flash {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes shake {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+.solved-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  pointer-events: none;
+  animation: badgeIn 0.45s var(--ease) both, fade 0.4s ease-in 1.8s reverse forwards;
+}
+.solved-badge span {
+  display: block;
+  font: 800 26px/1 var(--display);
+  padding: 14px 22px;
+  border-radius: 16px;
+  color: #04211e;
+  background: linear-gradient(180deg, #7fe6d8, #2fb4a6);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  white-space: nowrap;
+}
+@keyframes badgeIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -40%) scale(0.8);
+  }
+}
+.solved-badge {
+  animation: badgeIn 0.45s var(--ease) both, badgeOut 0.4s ease-in 1.6s forwards;
+}
+@keyframes badgeOut {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -60%);
+  }
+}
+.puzzle-opts {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.puzzle-opts .seg {
+  margin: 0;
+}
+.theme-btn {
+  height: 40px;
+  padding: 0 14px;
+}
+.theme-btn.on {
+  border-color: var(--accent);
+  color: var(--accent-2);
+}
+.puzzle-stats {
+  margin: 0;
+  text-align: center;
+}
+.result-row .btn {
+  flex: 1;
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  text-align: left;
+}
+.theme-card.on {
+  border-color: var(--gold);
+  background: rgba(217, 164, 65, 0.08);
+}
+.theme-card-name {
+  font-weight: 700;
+}
+.theme-card-count {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- Bot seçimi ---------- */
+
+.app.pick {
+  padding-bottom: calc(86px + var(--safe-b));
+}
+.roster-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px 4px;
+  margin: 4px 0 12px;
+}
+.roster-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0 2px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  transition: background 0.15s, transform 0.15s var(--ease);
+}
+.roster-card .portrait {
+  width: 100%;
+  max-width: 62px;
+  height: auto;
+}
+.roster-card.on {
+  background: rgba(217, 164, 65, 0.14);
+  box-shadow: inset 0 0 0 1.5px rgba(242, 205, 107, 0.7);
+}
+.roster-card:active {
+  transform: scale(0.96);
+}
+.roster-rating {
+  font: 700 11px/1 var(--mono);
+  color: var(--text-3);
+}
+.roster-card.won .roster-rating {
+  color: var(--gold-2);
+}
+.seal {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  color: #3a2504;
+  background: var(--gold-2);
+  clip-path: polygon(50% 0, 63% 13%, 82% 9%, 85% 29%, 100% 41%, 90% 58%, 97% 77%, 77% 83%, 68% 100%, 50% 91%, 32% 100%, 23% 83%, 3% 77%, 10% 58%, 0 41%, 15% 29%, 18% 9%, 37% 13%);
+}
+.seal svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.seal.big {
+  width: 40px;
+  height: 40px;
+  top: auto;
+  bottom: -6px;
+  right: -10px;
+}
+.seal.big svg {
+  width: 22px;
+  height: 22px;
+}
+.seal.stamp {
+  animation: stamp 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) 0.25s both;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-25deg);
+  }
+}
+.portrait.beaten {
+  filter: drop-shadow(0 0 10px rgba(242, 205, 107, 0.45));
+}
+.bot-detail {
+  border-radius: 20px;
+  padding: 14px;
+  background: linear-gradient(180deg, #1a2546, #151e38);
+  border: 1px solid rgba(217, 164, 65, 0.25);
+}
+.bot-detail-head {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.bot-detail-head .portrait {
+  flex: none;
+}
+.bot-name {
+  margin: 2px 0 2px;
+  font: 700 24px/1.15 var(--display);
+}
+.bot-title {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  align-items: center;
+}
+.beaten-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11.5px;
+  font-weight: 750;
+  color: #3a2504;
+  background: var(--gold-2);
+  border-radius: 99px;
+  padding: 2px 8px 2px 5px;
+}
+.beaten-chip svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.bot-bio {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.bot-quote {
+  margin: 12px 0 0;
+  padding: 9px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: #fbf4e4;
+  color: #2a1d10;
+  font: italic 550 15px/1.4 var(--display);
+}
+.bot-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin-top: 10px;
+}
+.bot-foot .small {
+  margin: 0;
+}
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--gold-2);
+  padding: 5px 10px 5px 6px;
+  border-radius: 99px;
+  border: 1px dashed rgba(242, 205, 107, 0.5);
+  background: rgba(217, 164, 65, 0.06);
+  text-align: left;
+}
+.reward-chip.glow {
+  border-style: solid;
+  background: rgba(217, 164, 65, 0.16);
+  margin: 4px auto 2px;
+}
+.vault-swatch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3);
+}
+.vault-swatch .sq-l {
+  background: var(--sq-light);
+}
+.vault-swatch .sq-d {
+  background: var(--sq-dark);
+}
+.vault-swatch.tiny {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+.tiny-piece {
+  width: 22px;
+  height: 22px;
+  display: inline-grid;
+  border-radius: 6px;
+  background: var(--sq-light);
+}
+.tiny-piece .piece-svg {
+  width: 100%;
+  height: 100%;
+}
+.options {
+  margin-top: 6px;
+}
+.options .set-label {
+  margin: 14px 2px 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.color-seg button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+.tc-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tc-row {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.tc-group {
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-weight: 650;
+}
+.tc-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tc-chip {
+  min-width: 56px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  font: 700 14px/1 var(--mono);
+  color: var(--text-2);
+}
+.tc-chip.on {
+  border-color: var(--accent);
+  background: rgba(47, 180, 166, 0.16);
+  color: var(--accent-2);
+}
+.sticky-cta {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 12px 12px calc(12px + var(--safe-b));
+  background: linear-gradient(180deg, transparent, var(--bg) 35%);
+  display: flex;
+  justify-content: center;
+  z-index: 20;
+}
+.sticky-cta .cta {
+  width: 100%;
+  max-width: 536px;
+  margin: 0;
+}
+
+/* ---------- Oyun sonu ---------- */
+
+.result-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  background: rgba(8, 12, 24, 0.62);
+  backdrop-filter: blur(2px);
+  animation: fade 0.3s ease-out;
+  padding: 10px;
+}
+.result-card {
+  width: min(320px, 100%);
+  text-align: center;
+  padding: 18px 16px 12px;
+  border-radius: 20px;
+  background: linear-gradient(180deg, #1c284a, #141d36);
+  border: 1px solid rgba(217, 164, 65, 0.4);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  animation: pop 0.35s var(--ease);
+}
+.result-portrait {
+  position: relative;
+}
+.result-card .end-title {
+  margin: 4px 0 0;
+  font: 800 28px/1.1 var(--display);
+}
+.result-veil.win .end-title {
+  color: var(--gold-2);
+}
+.result-veil.loss .end-title {
+  color: #f1b3a6;
+}
+.result-reason {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.first-win {
+  margin: 4px 0 0;
+  font-weight: 700;
+  color: var(--gold-2);
+}
+.result-card .row-gap {
+  margin-top: 8px;
+  width: 100%;
+}
+.result-card .row-gap .btn {
+  flex: 1;
+}
+
+.hint-line {
+  padding: 2px 4px;
+}
+.hint-line .coach-text {
+  min-height: 0;
+  font-size: 14.5px;
+}
+.san-chip.small {
+  font-size: 15px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  margin-right: 4px;
+  vertical-align: 1px;
+  display: inline-block;
+}
+.san-chip {
+  background: rgba(47, 180, 166, 0.14);
+  color: var(--accent-2);
+  border-color: rgba(47, 180, 166, 0.4);
+}
+
+/* ---------- Koç kartı ---------- */
+
+.card {
+  background: var(--card);
+}
+.eyebrow {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.coach-text {
+  min-height: 0;
+}
+.card.coach.idle {
+  padding: 14px 16px;
+}
+.card.coach.idle .coach-text {
+  color: var(--text-2);
+}
+.more-btn {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-2);
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+/* ---------- Hazine ---------- */
+
+.sheet-screen {
+  padding-bottom: calc(24px + var(--safe-b));
+}
+.screen-intro {
+  margin: 0 2px 12px;
+  color: var(--text-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.treasury-preview {
+  width: min(72%, 300px);
+  margin: 0 auto 6px;
+}
+.treasury-preview .mini-board {
+  box-shadow: 0 0 0 4px #c8952f, 0 0 0 5px rgba(0, 0, 0, 0.4), var(--shadow);
+}
+.section-title {
+  margin: 18px 2px 10px;
+  font: 700 19px/1.2 var(--display);
+}
+.vault-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 8px;
+}
+.vault {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  text-align: left;
+  min-height: 128px;
+}
+.vault.on {
+  border-color: var(--gold);
+  background: linear-gradient(160deg, rgba(217, 164, 65, 0.2), rgba(217, 164, 65, 0.04) 60%), var(--card);
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, 0.12);
+}
+.vault.locked .vault-swatch,
+.vault.locked .vault-pieces {
+  filter: saturate(0.6) brightness(0.8);
+  opacity: 0.85;
+}
+.vault-name {
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+.vault-state {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.vault-state.on {
+  color: var(--gold-2);
+}
+.lock-note {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 5px;
+  font-size: 11.5px;
+  line-height: 1.3;
+  color: var(--text-3);
+}
+.lock-note .portrait {
+  flex: none;
+}
+.lock-note .bar {
+  flex-basis: 100%;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.lock-note .bar i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+.vault-pieces {
+  display: flex;
+  width: auto;
+  aspect-ratio: auto;
+  height: 44px;
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--sq-light) 50%, var(--sq-dark) 50%);
+  overflow: visible;
+}
+.vault-pieces .piece-svg {
+  width: 28px;
+  height: 36px;
+}
+.piece-swatch {
+  display: grid;
+  place-items: center;
+  background: var(--sq-light, #d9d4c7);
+}
+.piece-swatch .piece-svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Kontroller ---------- */
+
+.controls {
+  background: linear-gradient(180deg, transparent, var(--bg) 30%);
+}
+.ctl.primary {
+  background: linear-gradient(180deg, #3fc4b5, #23998d);
+  color: #04211e;
+}
+.seg button.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .board.spinning .board-inner,
+  .board.spinning .board-inner .piece-svg,
+  .speech,
+  .seal.stamp,
+  .solved-badge,
+  .flash {
+    animation: none;
+  }
+}
+
+/* ---------- Hamle listesi ---------- */
+.movelist {
+  list-style: none;
+  margin: 0;
+  padding: 6px 8px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  font: 600 14px/1.5 var(--font);
+  font-variant-numeric: tabular-nums;
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+}
+.movelist::-webkit-scrollbar {
+  display: none;
+}
+.movelist .mv-no {
+  color: var(--text-3);
+  font-weight: 500;
+  font-size: 12.5px;
+  margin-left: 6px;
+}
+.movelist .mv-no:first-child {
+  margin-left: 10px;
+}
+.movelist .mv {
+  color: var(--text-2);
+  padding: 1px 5px;
+  border-radius: 6px;
+}
+.movelist .mv.last {
+  color: #141b2c;
+  background: var(--gold);
+}
+.movelist.empty {
+  color: var(--text-3);
+  font-weight: 500;
+}
+/* Tahtanın altındaki şeritte bot konuşursa balon aşağı doğru açılır (tahtayı örtmez) */
+.strip-wrap.below .speech {
+  bottom: auto;
+  top: 6px;
+}
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .movelist {
+    flex-wrap: wrap;
+    white-space: normal;
+    max-height: 220px;
+    overflow-y: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+    align-content: flex-start;
+  }
+}
+
+/* ---------- Masaüstü: bot seçimi iki sütun ---------- */
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .app.pick {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-areas:
+      'bar bar'
+      'roster options'
+      'detail options'
+      'detail cta';
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+    padding-bottom: 32px;
+  }
+  .app.pick > .appbar {
+    grid-area: bar;
+  }
+  .app.pick > .roster-grid {
+    grid-area: roster;
+    gap: 10px 8px;
+  }
+  .app.pick > .bot-detail {
+    grid-area: detail;
+  }
+  .app.pick > .options {
+    grid-area: options;
+    position: sticky;
+    top: 12px;
+  }
+  .app.pick > .sticky-cta {
+    grid-area: cta;
+    position: static;
+    padding: 16px 0 0;
+    background: none;
+  }
+  .app.pick .roster-card .portrait {
+    max-width: 96px;
+  }
+}
+
+/* ---------- Zafer patlaması ---------- */
+.burst {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+.burst i {
+  position: absolute;
+  left: -7px;
+  top: -7px;
+  width: 14px;
+  height: 14px;
+  background: var(--gold-2, #f2cd6b);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  opacity: 0;
+  transform: rotate(var(--a)) translateY(0) scale(var(--s));
+  animation: burstOut 1.1s var(--ease) var(--delay) both;
+}
+.burst i:nth-child(3n) {
+  background: var(--accent-2);
+}
+.burst i:nth-child(5n) {
+  background: #fbf4e4;
+}
+.burst.big i {
+  animation-duration: 1.5s;
+}
+@keyframes burstOut {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(0) scale(0.2);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(var(--s)) rotate(160deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst {
+    display: none;
+  }
+}
+
+.puzzle-lesson {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: lessonIn 0.35s var(--ease) both;
+}
+.puzzle-lesson .lesson-label {
+  flex: none;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--accent-2);
+}
+.puzzle-lesson .movelist {
+  flex: 1;
+  min-width: 0;
+  background: rgba(47, 180, 166, 0.08);
+  border-color: rgba(47, 180, 166, 0.25);
+}
+@keyframes lessonIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* ---------- Taşları tanı ---------- */
+.learn-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+}
+.learn-tile-pieces {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  width: 76px;
+  height: 48px;
+  padding: 0 4px;
+}
+.learn-tile-pieces .piece-svg {
+  width: 30px;
+  height: 30px;
+  margin-right: -8px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+}
+.learn-tile-pieces .piece-svg:nth-child(2) {
+  width: 38px;
+  height: 38px;
+  transform: translateY(-4px);
+}
+.learn-intro {
+  margin: 0 0 12px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+.learn-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+.learn-card,
+.learn-rule {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+}
+.learn-board {
+  flex: none;
+  width: 128px;
+}
+.learn-board.small {
+  width: 84px;
+}
+.learn-text h3 {
+  margin: 0 0 4px;
+  font: 700 18px/1.2 'Playfair Display', Georgia, serif;
+  color: var(--gold-2);
+}
+.learn-text p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+.learn-rules {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+}
+.learn-rule.goal {
+  border-color: rgba(217, 164, 65, 0.5);
+  background: linear-gradient(160deg, rgba(217, 164, 65, 0.14), transparent 70%), var(--card);
+}
+.mini-marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+.mini-dot {
+  fill: rgba(20, 27, 44, 0.45);
+}
+.mini-ring {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 0.08;
+}
+@media (min-width: 560px) {
+  .learn-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.btn.next-bot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.btn.next-bot .portrait {
+  flex: none;
+}
+
+.ctl.primary:disabled {
+  opacity: 0.45;
+  filter: saturate(0.4);
+  box-shadow: none;
+}
+
+/* Uzun telefonlarda tahta bloğu dikeyde ortalanır: boşluk tahtanın üstüne ve kontrollerin üstüne paylaşılır */
+@media (max-width: 879px) and (min-height: 760px) {
+  .app.play .stage::before {
+    content: '';
+    flex: 1 1 0;
+    max-height: 72px;
+  }
+  .app.play .stage > .panel {
+    flex: 2 1 auto;
+  }
+}
+
+.movelist .mv button {
+  all: unset;
+  cursor: pointer;
+  padding: 1px 0;
+}
+.movelist .mv:has(button):hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.movelist .mv.last:has(button):hover {
+  background: var(--gold-2);
+}
+.movelist .mv button:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.movelist .ahead {
+  opacity: 0.45;
+}

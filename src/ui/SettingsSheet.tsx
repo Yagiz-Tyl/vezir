@@ -1,11 +1,15 @@
 // Gelişmiş ayarlar: motor gücü, tahta teması, FEN, ses/titreşim, isteğe bağlı AI koç anahtarı.
 import { useEffect, useState } from 'react';
 import type { EngineStatus, Strength } from '../engine/manager.ts';
-import type { BoardTheme, Settings } from '../state/settings.ts';
+import type { Settings } from '../state/settings.ts';
 import { IconCopy } from './icons.tsx';
 import { Sheet } from './Sheet.tsx';
 import { LANGS, type Lang } from '../i18n/index.ts';
-import { useT } from '../i18n/react.tsx';
+import { useArenaT, useT } from '../i18n/react.tsx';
+import { BOARDS, isUnlocked, PIECES } from './cosmetics.ts';
+import { useUnlockContext } from '../state/useProgress.ts';
+import { PieceSvg } from './pieces.tsx';
+import { KNIGHT } from '../chess/types.ts';
 
 interface Props {
   open: boolean;
@@ -15,15 +19,10 @@ interface Props {
   engine: EngineStatus | null;
   engineError: string | null;
   fen: string;
-  /** Hata metni ya da başarıda null döner */
-  onLoadFen: (fen: string) => string | null;
+  /** Hata metni ya da başarıda null döner. Verilmezse FEN bölümü gizlenir (bota karşı oyun, bulmaca). */
+  onLoadFen?: (fen: string) => string | null;
 }
 
-const THEMES: { id: BoardTheme; light: string; dark: string }[] = [
-  { id: 'arduvaz', light: '#D9D4C7', dark: '#667589' },
-  { id: 'ahsap', light: '#EBD2A8', dark: '#A8734A' },
-  { id: 'zumrut', light: '#E8EFD8', dark: '#4F8F6B' },
-];
 const STRENGTHS: Strength[] = ['fast', 'balanced', 'deep'];
 
 function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; onChange: (v: boolean) => void; testid: string }) {
@@ -39,6 +38,8 @@ function Toggle({ label, on, onChange, testid }: { label: string; on: boolean; o
 
 export function SettingsSheet(p: Props) {
   const t = useT();
+  const A = useArenaT();
+  const unlockCtx = useUnlockContext();
   const [fenText, setFenText] = useState(p.fen);
   const [fenMsg, setFenMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -51,7 +52,7 @@ export function SettingsSheet(p: Props) {
   }, [p.open, p.fen]);
 
   const load = () => {
-    const err = p.onLoadFen(fenText.trim());
+    const err = p.onLoadFen?.(fenText.trim()) ?? null;
     setFenMsg(err ? { ok: false, text: err } : { ok: true, text: t.fenLoaded });
   };
 
@@ -95,6 +96,7 @@ export function SettingsSheet(p: Props) {
           ))}
         </div>
         <p className="muted small">{t.depthNote}</p>
+        {(!p.engine || p.engine.kind !== 'builtin' || p.engine.noteKey) && (
         <p className="muted small">
           {p.engine
             ? t.engineLine(
@@ -105,15 +107,27 @@ export function SettingsSheet(p: Props) {
               ? t.engineFailed(p.engineError)
               : `${t.enginePreparing}…`}
         </p>
+        )}
       </section>
 
       <section className="set-group">
         <h3>{t.boardTitle}</h3>
         <div className="themes" role="group" aria-label={t.boardTheme}>
-          {THEMES.map((th) => (
+          {BOARDS.filter((th) => isUnlocked(th.unlock, unlockCtx)).map((th) => (
             <button key={th.id} className={`theme${p.settings.boardTheme === th.id ? ' on' : ''}`} onClick={() => p.update({ boardTheme: th.id })} aria-pressed={p.settings.boardTheme === th.id} data-testid={`theme-${th.id}`}>
               <span className="swatch" style={{ background: `linear-gradient(135deg, ${th.light} 50%, ${th.dark} 50%)` }} />
-              {t.themes[th.id]}
+              {A.treasury.boardNames[th.id]}
+            </button>
+          ))}
+        </div>
+        <h4 className="set-sub">{A.treasury.pieces}</h4>
+        <div className="themes" role="group" aria-label={A.treasury.pieces}>
+          {PIECES.filter((ps) => isUnlocked(ps.unlock, unlockCtx)).map((ps) => (
+            <button key={ps.id} className={`theme${p.settings.pieceSet === ps.id ? ' on' : ''}`} onClick={() => p.update({ pieceSet: ps.id })} aria-pressed={p.settings.pieceSet === ps.id} data-testid={`pieces-${ps.id}`}>
+              <span className="swatch piece-swatch" data-pieces={ps.id}>
+                <PieceSvg code={KNIGHT} shape={ps.shape} />
+              </span>
+              {A.treasury.pieceNames[ps.id]}
             </button>
           ))}
         </div>
@@ -125,6 +139,7 @@ export function SettingsSheet(p: Props) {
         <Toggle label={t.tgHaptics} on={p.settings.haptics} onChange={(v) => p.update({ haptics: v })} testid="tg-haptics" />
       </section>
 
+      {p.onLoadFen && (
       <section className="set-group">
         <h3>{t.fenTitle}</h3>
         <textarea
@@ -150,6 +165,7 @@ export function SettingsSheet(p: Props) {
           </p>
         )}
       </section>
+      )}
 
       <section className="set-group">
         <h3>{t.aiTitle}</h3>

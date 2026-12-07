@@ -29,6 +29,8 @@ export interface CoachInput {
 
 export interface CoachExplanation {
   text: string;
+  /** Kısa hali (tek cümle; rakip hatası varsa iki): kartta varsayılan olarak bu gösterilir. */
+  short?: string;
   tags: string[];
   source: 'kural' | 'ai';
   facts: MoveFacts;
@@ -51,7 +53,7 @@ export function evalSentence(score: Score, lang?: Lang): string | null {
   if (cp >= 600) return e.won;
   if (cp >= 250) return e.clear;
   if (cp >= 80) return e.slight;
-  if (cp > -80) return e.equal;
+  if (cp > -80) return null; // denge bilgisi bir şey katmıyor (kullanıcı "pozisyon dengede" yorumlarını istemedi)
   if (cp > -250) return e.slightBehind;
   if (cp > -600) return e.hard;
   return e.lost;
@@ -139,8 +141,10 @@ export function explainRuleBased(input: CoachInput): CoachExplanation | null {
 
   const sentences = [p.s1];
   const mistake = opponentMistake(input, moverWhite);
-  if (mistake && !facts.mate) {
-    sentences.push(c.oppMistake(input.prev?.lastMoveSan ?? null, mistake.swing >= 300));
+  const mistakeText = mistake && !facts.mate ? c.oppMistake(input.prev?.lastMoveSan ?? null, mistake.swing >= 300) : null;
+  const short = input.book ? c.book(input.book.name) : mistakeText ? [p.s1, mistakeText].join(c.joiner) : p.s1;
+  if (mistakeText) {
+    sentences.push(mistakeText);
   } else if (p.principle && !facts.mate) {
     sentences.push(p.principle);
   }
@@ -151,7 +155,7 @@ export function explainRuleBased(input: CoachInput): CoachExplanation | null {
     sentences.unshift(c.book(input.book.name));
   }
   const tags = [...new Set([...(input.book ? ['Açılış'] : []), ...p.tags])].slice(0, 3);
-  return { text: sentences.join(c.joiner), tags, source: 'kural', facts };
+  return { text: sentences.join(c.joiner), short, tags, source: 'kural', facts };
 }
 
 function countUndeveloped(pos: Position, color: number): number {
@@ -242,7 +246,7 @@ export function explainDetailed(input: CoachInput): CoachExplanation | null {
 
   const ev = input.noScore ? null : evalSentence(input.score, input.lang);
   if (ev && !f.mate) paras.push(ev);
-  return { ...base, text: paras.join('\n\n') };
+  return { ...base, short: undefined, text: paras.join('\n\n') };
 }
 
 /** Test/arayüz yardımcısı: ana hattı SAN olarak verir. */

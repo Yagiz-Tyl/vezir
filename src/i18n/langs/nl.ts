@@ -25,7 +25,7 @@ export const nl: Messages = {
     pieceLabel: (w, t) => `${w ? 'Wit' : 'Zwart'}${neuter(t) ? '' : 'e'} ${N[t]}`,
     promotion: 'Promotie',
     pawnRankError: 'Pionnen kunnen niet op de 1e of 8e rij staan.',
-    askNoKey: 'De zet blijft hetzelfde; alleen de uitleg wordt uitgebreider. Voeg in Instellingen een API-sleutel toe voor een natuurlijkere uitleg door Claude.',
+    askNoKey: 'De zet blijft hetzelfde; alleen de uitleg wordt uitgebreider. Voeg in Instellingen een API-sleutel toe voor een natuurlijkere uitleg door AI.',
     askFailed: 'Het AI-commentaar kon niet worden opgehaald; de uitgebreide regelgebaseerde uitleg wordt getoond.',
     bookFallbackName: 'Openingsboek',
     fenErrors: {
@@ -104,7 +104,7 @@ export const nl: Messages = {
     copyFailed: 'Kopiëren naar het klembord is mislukt; selecteer de tekst en kopieer hem handmatig.',
     aiTitle: 'AI-coach (optioneel)',
     aiIntro:
-      'De coach werkt ook zonder sleutel volledig: de uitleg wordt op je apparaat met regels gemaakt. Met een sleutel laat de knop "AI-coach" Claude de zet van de engine natuurlijker uitleggen. De engine kiest altijd de zet.',
+      'De coach werkt ook zonder sleutel volledig: de uitleg wordt op je apparaat met regels gemaakt. Met een sleutel laat de knop "AI-coach" een AI de zet van de engine natuurlijker uitleggen. De engine kiest altijd de zet.',
     apiKeyPlaceholder: 'Anthropic API-sleutel (sk-ant-…)',
     apiKeyAria: 'API-sleutel',
     rememberKey: 'Sleutel op dit apparaat onthouden',

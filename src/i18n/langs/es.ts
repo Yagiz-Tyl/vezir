@@ -27,7 +27,7 @@ export const es: Messages = {
     pieceLabel: (w, t) => `${PIECES[t]} ${w ? 'blanc' : 'negr'}${o(t)}`,
     promotion: 'Coronación',
     pawnRankError: 'Los peones no se pueden colocar en la 1.ª ni en la 8.ª fila.',
-    askNoKey: 'La jugada no cambia; solo se amplía la explicación. Añade una clave API en Ajustes para que Claude la explique de forma más natural.',
+    askNoKey: 'La jugada no cambia; solo se amplía la explicación. Añade una clave API en Ajustes para que una IA la explique de forma más natural.',
     askFailed: 'No se pudo obtener el comentario de IA; se muestra la explicación detallada basada en reglas.',
     bookFallbackName: 'Libro de aperturas',
     fenErrors: {
@@ -106,7 +106,7 @@ export const es: Messages = {
     copyFailed: 'No se pudo copiar al portapapeles; selecciona el texto y cópialo a mano.',
     aiTitle: 'Entrenador IA (opcional)',
     aiIntro:
-      'El entrenador funciona por completo sin clave: las explicaciones se generan en tu dispositivo a partir de reglas. Con una clave, el botón «Entrenador IA» hace que Claude explique la jugada del motor de forma más natural. La jugada siempre la elige el motor.',
+      'El entrenador funciona por completo sin clave: las explicaciones se generan en tu dispositivo a partir de reglas. Con una clave, el botón «Entrenador IA» hace que una IA explique la jugada del motor de forma más natural. La jugada siempre la elige el motor.',
     apiKeyPlaceholder: 'Clave API de Anthropic (sk-ant-…)',
     apiKeyAria: 'Clave API',
     rememberKey: 'Recordar la clave en este dispositivo',

@@ -28,7 +28,7 @@ export const it: Messages = {
     pieceLabel: (w, t) => `${PIECES[t]} ${w ? 'bianc' : 'ner'}${o(t)}`,
     promotion: 'Promozione',
     pawnRankError: 'I pedoni non possono stare sulla 1ª o sull’8ª traversa.',
-    askNoKey: 'La mossa resta la stessa; si allunga solo la spiegazione. Aggiungi una chiave API nelle Impostazioni per una spiegazione più naturale da parte di Claude.',
+    askNoKey: 'La mossa resta la stessa; si allunga solo la spiegazione. Aggiungi una chiave API nelle Impostazioni per una spiegazione più naturale scritta da un’IA.',
     askFailed: 'Impossibile ottenere il commento IA; viene mostrata la spiegazione dettagliata basata su regole.',
     bookFallbackName: 'Libro delle aperture',
     fenErrors: {
@@ -107,7 +107,7 @@ export const it: Messages = {
     copyFailed: 'Impossibile copiare negli appunti; seleziona il testo e copialo a mano.',
     aiTitle: 'Coach IA (facoltativo)',
     aiIntro:
-      'Il coach funziona completamente anche senza chiave: le spiegazioni vengono generate sul tuo dispositivo a partire da regole. Con una chiave, il pulsante «Coach IA» fa spiegare a Claude la mossa del motore in modo più naturale. La mossa la sceglie sempre il motore.',
+      'Il coach funziona completamente anche senza chiave: le spiegazioni vengono generate sul tuo dispositivo a partire da regole. Con una chiave, il pulsante «Coach IA» fa spiegare a un’IA la mossa del motore in modo più naturale. La mossa la sceglie sempre il motore.',
     apiKeyPlaceholder: 'Chiave API Anthropic (sk-ant-…)',
     apiKeyAria: 'Chiave API',
     rememberKey: 'Ricorda la chiave su questo dispositivo',

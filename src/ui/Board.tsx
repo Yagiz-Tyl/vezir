@@ -2,7 +2,7 @@
 // Dokun-dokun ve sürükle-bırak aynı işaretçi (pointer) olaylarıyla çalışır.
 import { memo, useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactElement, type ReactNode } from 'react';
 import type { PieceView } from '../state/game.ts';
-import type { BoardTheme } from '../state/settings.ts';
+import type { BoardTheme, PieceSet } from './cosmetics.ts';
 import { PieceSvg } from './pieces.tsx';
 import { useT } from '../i18n/react.tsx';
 
@@ -21,6 +21,8 @@ interface Props {
   pieces: PieceView[];
   flipped: boolean;
   theme: BoardTheme;
+  /** Taş seti (malzeme renkleri CSS'ten) */
+  pieceSet?: PieceSet;
   coords: boolean;
   lastMove: { from: number; to: number } | null;
   checkSq: number;
@@ -95,6 +97,22 @@ export const Board = memo(function Board(props: Props) {
   const [ghosts, setGhosts] = useState<PieceView[]>([]);
   const prev = useRef<PieceView[]>([]);
 
+  // Çevirme animasyonu: yeni yerleşim hemen çizilir ve tahta 180°'den 0°'ye döner (taşlar dik kalır).
+  // İç katman yeniden kurulur (anahtar), böylece taşlar karşı köşeye kayarak gitmez.
+  const [shownFlip, setShownFlip] = useState(flipped);
+  const [spin, setSpin] = useState(0);
+  const [doneSpin, setDoneSpin] = useState(0);
+  if (shownFlip !== flipped) {
+    setShownFlip(flipped);
+    setSpin((n) => n + 1);
+  }
+  const spinning = spin !== doneSpin;
+  useEffect(() => {
+    if (spin === doneSpin) return undefined;
+    const t = window.setTimeout(() => setDoneSpin(spin), 600);
+    return () => window.clearTimeout(t);
+  }, [spin, doneSpin]);
+
   // Alınan taşın sönerek kaybolması: yalnızca "yeni kimlik gelmeden taş eksildiyse" (= hamle).
   useEffect(() => {
     const now = new Set(pieces.map((p) => p.id));
@@ -133,7 +151,7 @@ export const Board = memo(function Board(props: Props) {
   function onPointerDown(e: RPointerEvent<HTMLDivElement>): void {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Terfi seçici gibi üst katmanlar kendi tıklamalarını almalı (işaretçiyi yakalama).
-    if ((e.target as Element).closest('.promo')) return;
+    if ((e.target as Element).closest('.promo, .result-veil, button')) return;
     const idx = squareAt(e.clientX, e.clientY);
     if (idx < 0) return;
     const piece = pieces.find((p) => p.idx === idx);
@@ -246,8 +264,9 @@ export const Board = memo(function Board(props: Props) {
   return (
     <div
       ref={ref}
-      className={`board${editing ? ' editing' : ''}`}
+      className={`board${editing ? ' editing' : ''}${spinning ? ' spinning' : ''}`}
       data-theme={theme}
+      data-pieces={props.pieceSet ?? 'klasik'}
       data-testid="board"
       role="application"
       aria-label={tr.chessboard}
@@ -256,6 +275,7 @@ export const Board = memo(function Board(props: Props) {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
     >
+      <div className="board-inner" key={spin}>
       <svg className="board-squares" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true">
         {squares}
       </svg>
@@ -278,6 +298,7 @@ export const Board = memo(function Board(props: Props) {
           );
         })}
       </svg>
+      </div>
       {children}
     </div>
   );

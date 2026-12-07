@@ -27,7 +27,7 @@ export const pt: Messages = {
     pieceLabel: (w, t) => `${PIECES[t]} ${w ? 'branc' : 'pret'}${o(t)}`,
     promotion: 'Promoção',
     pawnRankError: 'Peões não podem ficar na 1ª ou na 8ª fileira.',
-    askNoKey: 'O lance continua o mesmo; só a explicação fica mais longa. Adicione uma chave de API nas Configurações para uma explicação mais natural do Claude.',
+    askNoKey: 'O lance continua o mesmo; só a explicação fica mais longa. Adicione uma chave de API nas Configurações para uma explicação mais natural feita por IA.',
     askFailed: 'Não foi possível obter o comentário da IA; mostrando a explicação detalhada baseada em regras.',
     bookFallbackName: 'Livro de aberturas',
     fenErrors: {
@@ -106,7 +106,7 @@ export const pt: Messages = {
     copyFailed: 'Não foi possível copiar; selecione o texto e copie manualmente.',
     aiTitle: 'Treinador IA (opcional)',
     aiIntro:
-      'O treinador funciona totalmente sem chave: as explicações são geradas no seu aparelho a partir de regras. Com uma chave, o botão "Treinador IA" faz o Claude explicar o lance do motor de forma mais natural. Quem escolhe o lance é sempre o motor.',
+      'O treinador funciona totalmente sem chave: as explicações são geradas no seu aparelho a partir de regras. Com uma chave, o botão "Treinador IA" faz uma IA explicar o lance do motor de forma mais natural. Quem escolhe o lance é sempre o motor.',
     apiKeyPlaceholder: 'Chave de API da Anthropic (sk-ant-…)',
     apiKeyAria: 'Chave de API',
     rememberKey: 'Lembrar a chave neste aparelho',

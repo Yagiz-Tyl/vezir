@@ -44,6 +44,11 @@ async function run(label, viewport, touch) {
   page.on('pageerror', (e) => errors.push(String(e)));
 
   await page.goto(base, { waitUntil: 'networkidle' });
+  // Açılış ekranı: önce mod seçilir (üstte uygulama adı yazmaz)
+  await page.waitForSelector('[data-testid=home-analysis]');
+  check('açılışta mod seçim ekranı gelir', (await page.locator('[data-testid=home-play-btn]').count()) === 1);
+  check('üstte uygulama adı/motor yazısı yok', !/Vezir|dahili motor/i.test(await page.locator('.home-top, header').first().innerText().catch(() => '')));
+  await page.locator('[data-testid=home-analysis]').click();
   await page.waitForSelector('[data-testid=board]');
 
   const box = async () => (await page.locator('[data-testid=board]').boundingBox());
@@ -66,15 +71,10 @@ async function run(label, viewport, touch) {
   check('tahta 32 taşla açılır', (await count()) === 32);
   await page.screenshot({ path: `${SHOTS}/${label}-1-acilis.png` });
 
-  // Motor yanıt veriyor mu? (en iyi hamle kartı)
-  await page.waitForSelector('[data-testid=best-san]', { timeout: 15000 });
-  const san1 = await page.locator('[data-testid=best-san]').innerText();
-  check('açılışta motor en iyi hamleyi bulur', /^[a-hNBRQKO]/.test(san1), san1);
-  const coach1 = await page.locator('[data-testid=coach-text]').innerText();
-  check('koç açıklaması Türkçe cümle içerir', coach1.length > 25, coach1);
+  // İlk hamleden önce koç yorum yapmaz ("pozisyon dengede" yok), kısa bir davet gösterir
   await page.waitForTimeout(1500);
-  check('ok çizilir', (await page.locator('.arrow-best').count()) === 1);
-  check('açılış kitabı rozeti görünür', (await page.locator('[data-testid=book-badge]').count()) === 1);
+  check('ilk hamleden önce koç boşta', (await page.locator('.coach.idle').count()) === 1 && (await page.locator('[data-testid=best-san]').count()) === 0);
+  check('ilk hamleden önce "dengede" yorumu yok', !/denge/i.test(await page.locator('[data-testid=coach-card]').innerText()));
   await page.screenshot({ path: `${SHOTS}/${label}-2-analiz.png` });
 
   // Hamle: e2-e4 (dokun-dokun)
@@ -87,7 +87,11 @@ async function run(label, viewport, touch) {
   await page.waitForSelector('[data-testid=best-san]', { timeout: 15000 });
   await page.waitForTimeout(2600);
   const san2 = await page.locator('[data-testid=best-san]').innerText();
-  check('siyah için yeni analiz gelir', san2.length > 1, san2);
+  check('ilk hamleden sonra motor en iyi hamleyi bulur', /^[a-hNBRQKO]/.test(san2), san2);
+  const coach1 = await page.locator('[data-testid=coach-text]').innerText();
+  check('koç kısa bir cümle yazar', coach1.length > 10 && coach1.length < 260, coach1);
+  check('ok çizilir', (await page.locator('.arrow-best').count()) === 1);
+  check('açılış kitabı rozeti görünür', (await page.locator('[data-testid=book-badge]').count()) === 1);
   await page.screenshot({ path: `${SHOTS}/${label}-4-e4-sonrasi.png` });
   check('açılış adı gösterilir', ((await page.locator('[data-testid=opening-name]').innerText().catch(() => '')) || '').includes('Açılış:'));
 
@@ -102,6 +106,16 @@ async function run(label, viewport, touch) {
     await page.mouse.up();
     await page.waitForTimeout(350);
     check('sürükle-bırak e7-e5 çalışır', (await pieceAt('e5')) === 'bP');
+  }
+
+  // Hamle listesinde gezinme: 1.e4'e dön (e5 soluk kalır), sonra e5'e ilerle
+  {
+    await page.locator('[data-testid=movelist] .mv button').first().click();
+    await page.waitForTimeout(300);
+    const back = (await pieceAt('e7')) === 'bP' && (await page.locator('[data-testid=movelist] .mv.ahead').count()) === 1;
+    await page.locator('[data-testid=movelist] .mv button').last().click();
+    await page.waitForTimeout(300);
+    check('hamle listesinde geri/ileri gidilir', back && (await pieceAt('e5')) === 'bP' && (await page.locator('[data-testid=movelist] .mv.ahead').count()) === 0);
   }
 
   // Yasadışı hamle reddedilir
@@ -197,10 +211,15 @@ async function run(label, viewport, touch) {
   // Her oyun farklı açılış: yeni oyunlarda ilk hamle çeşitlenir
   {
     const firsts = new Set();
-    for (let i = 0; i < 12; i++) {
+    // Başlangıçta koç susar; 1.e4 sonrası önerilen cevap oyundan oyuna çeşitlenir
+    for (let i = 0; i < 8; i++) {
       await page.locator('[data-testid=btn-reset]').click();
       await page.waitForTimeout(250);
-      firsts.add(await page.locator('[data-testid=best-san]').innerText().catch(() => '?'));
+      if (i === 0) check('yeni oyunda koç ilk hamleyi bekler', (await page.locator('.coach.idle').count()) === 1);
+      await tap('e2');
+      await tap('e4');
+      await page.waitForSelector('[data-testid=best-san]', { timeout: 10000 }).catch(() => {});
+      firsts.add(await page.locator('[data-testid=best-san]').innerText({ timeout: 2000 }).catch(() => '?'));
     }
     check('yeni oyunlarda farklı açılış önerilir', firsts.size >= 2, [...firsts].join(','));
   }
@@ -254,7 +273,7 @@ async function run(label, viewport, touch) {
   await page.locator('[data-testid=btn-ask]').click();
   await page.waitForFunction(() => !document.querySelector('[data-testid=btn-ask]')?.disabled, null, { timeout: 30000 });
   const note = await page.locator('.ask-note').innerText().catch(() => '');
-  check('AI Koça Sor anahtarsız da tamamlanır', note.includes('API'), note);
+  check('AI Koça Sor anahtarsız da tamamlanır', note.includes('anahtar'), note);
   await page.screenshot({ path: `${SHOTS}/${label}-11-koca-sor.png` });
 
   // Dil: Almancaya geç, arayüz ve koç değişsin; "Otomatik" ile cihaz diline (tr-TR) dön

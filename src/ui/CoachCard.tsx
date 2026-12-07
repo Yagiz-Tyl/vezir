@@ -1,9 +1,9 @@
 // "En İyi Hamle & Koç Yorumu" kartı: tek bakışta en iyi hamle, 2 cümlelik açıklama, alternatif.
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import type { GameStatus } from '../chess/types.ts';
 import type { CoachExplanation } from '../coach/ruleCoach.ts';
 import type { UiMessages } from '../i18n/index.ts';
-import { useT } from '../i18n/react.tsx';
+import { useArenaT, useT } from '../i18n/react.tsx';
 
 export interface BestView {
   san: string;
@@ -36,6 +36,8 @@ interface Props {
   fromBook: boolean;
   /** Bu oyunda görülen en son açılış adı */
   opening: OpeningView | null;
+  /** Henüz hamle yapılmadı (başlangıç konumu): yorum yerine kısa davet gösterilir */
+  idle?: boolean;
 }
 
 function endTitle(s: GameStatus, t: UiMessages): { title: string; text: string } | null {
@@ -56,7 +58,11 @@ function endTitle(s: GameStatus, t: UiMessages): { title: string; text: string }
 
 export const CoachCard = memo(function CoachCard(p: Props) {
   const t = useT();
+  const A = useArenaT();
   const end = endTitle(p.status, t);
+  const [more, setMore] = useState(false);
+  const exText = p.explanation?.text ?? '';
+  useEffect(() => setMore(false), [exText]);
 
   if (end) {
     return (
@@ -70,7 +76,17 @@ export const CoachCard = memo(function CoachCard(p: Props) {
     );
   }
 
+  if (p.idle) {
+    return (
+      <section className="card coach idle" data-testid="coach-card" aria-live="polite">
+        <p className="coach-text" data-testid="coach-text">{A.coach.firstMove}</p>
+      </section>
+    );
+  }
+
   const waiting = !p.best;
+  const short = p.explanation?.short;
+  const hasMore = !!short && short !== p.explanation?.text;
   return (
     <section className="card coach" data-testid="coach-card" aria-live="polite">
       <div className="card-head">
@@ -102,7 +118,12 @@ export const CoachCard = memo(function CoachCard(p: Props) {
             </p>
           )}
           <p className="coach-text" data-testid="coach-text">
-            {p.explanation?.text ?? t.explanationPending}
+            {p.explanation ? (hasMore && !more ? short : p.explanation.text) : t.explanationPending}
+            {hasMore && (
+              <button className="more-btn" onClick={() => setMore((m) => !m)} data-testid="coach-more">
+                {more ? A.coach.less : A.coach.more}
+              </button>
+            )}
           </p>
           {p.askNote && <p className="ask-note">{p.askNote}</p>}
         </>
@@ -116,9 +137,8 @@ export const CoachCard = memo(function CoachCard(p: Props) {
         ) : (
           <span className="alt muted">&nbsp;</span>
         )}
-        <span className="meta">
-          {p.depth > 0 ? `d${p.depth} · ` : ''}
-          {p.engineLabel}
+        <span className="meta" title={p.engineLabel}>
+          {p.depth > 0 ? `d${p.depth}` : ''}
         </span>
       </div>
       {p.line && !waiting && (

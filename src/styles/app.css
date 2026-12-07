@@ -75,7 +75,7 @@ textarea:focus-visible {
 /* ---------- Yerleşim ---------- */
 
 .app {
-  --board: min(calc(100vw - 2 * var(--pad)), calc(100dvh - 372px));
+  --board: min(calc(100vw - 2 * var(--pad)), calc(100dvh - 414px));
   max-width: 560px;
   margin: 0 auto;
   min-height: 100dvh;
@@ -1160,4 +1160,129 @@ select.text-input {
 .opening-name b {
   color: var(--text);
   font-weight: 700;
+}
+
+/* ---------- Mod seçici, bota karşı oyun, bulmaca ---------- */
+.modebar {
+  margin: 0 0 10px;
+}
+.modebar button {
+  padding: 7px 6px;
+}
+.app.play {
+  --board: min(calc(100vw - 2 * var(--pad)), calc(100dvh - 430px));
+}
+@media (min-width: 880px) and (min-aspect-ratio: 5/4) {
+  .app.play {
+    --board: min(calc(100dvh - 240px), 680px);
+  }
+}
+.player-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.player-strip.active .pname {
+  color: var(--text);
+}
+.pdot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+.pdot.w {
+  background: #eef1f5;
+}
+.pdot.b {
+  background: #1b1e24;
+}
+.player-strip .clock {
+  margin-left: auto;
+  font: 700 17px/1 var(--mono);
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  min-width: 78px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.player-strip.active .clock {
+  background: var(--card-2);
+  color: var(--text);
+  border-color: rgba(16, 185, 129, 0.5);
+}
+.player-strip .clock.low {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.player-strip .think {
+  opacity: 0.9;
+}
+.card.setup .seg {
+  margin-bottom: 4px;
+}
+.set-label {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-2);
+}
+.card.setup .cta {
+  margin-top: 10px;
+}
+.card.setup .muted.small {
+  margin: 4px 0 0;
+}
+.card.compact {
+  padding-bottom: 12px;
+}
+.card.compact .coach-text {
+  margin: 0;
+}
+.card.result .end-title {
+  margin: 2px 0 6px;
+}
+.card.result.win .end-title {
+  color: var(--accent-2);
+}
+.card.result.loss .end-title {
+  color: var(--danger);
+}
+.card .row-gap {
+  margin-top: 10px;
+}
+.ctl.danger {
+  color: var(--danger);
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 99px;
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+}
+.card.puzzle.solved {
+  border-color: rgba(16, 185, 129, 0.55);
+}
+.card.puzzle.wrong {
+  border-color: rgba(248, 113, 113, 0.55);
+}
+.source {
+  margin: 0;
+  text-align: center;
 }
