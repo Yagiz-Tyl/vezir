@@ -1889,8 +1889,13 @@ select:focus-visible {
 
 /* Uzun telefonlarda tahta bloğu dikeyde ortalanır: boşluk tahtanın üstüne ve kontrollerin üstüne paylaşılır */
 @media (max-width: 879px) and (min-height: 760px) {
-  .app.play .stage > .board-box {
-    margin-top: auto;
+  .app.play .stage::before {
+    content: '';
+    flex: 1 1 0;
+    max-height: 72px;
+  }
+  .app.play .stage > .panel {
+    flex: 2 1 auto;
   }
 }
 
