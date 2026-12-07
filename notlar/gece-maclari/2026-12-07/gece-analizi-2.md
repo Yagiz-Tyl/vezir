@@ -31,10 +31,16 @@ Gerçek karşılaştırma için Mac'te aynı havuzla 10+0.1 ve 1+1 (ya da 3+2) g
 
 ## Yeni veri (veri-202612062223-0..4.bin)
 - 56,7 M konum, bozuk 0, %97,8 benzersiz; oyun sonu (≤10 taş) %36.
-- Eski 31,0 M ile toplam 87,7 M konum, 85,3 M benzersiz (%97,3), bozuk 0. Net 3 hedefi (30–50 M) aşıldı.
+- 6 Ara 22:23'te başlayan üretim: Windows'ta datagen 6 Ara akşamı Net 3'e geçmişti, yani bu veri Net 3 etiketli = **Net 4 verisi**.
+- Eski 31,0 M (net 2 etiketli) ile toplam 87,7 M konum, 85,3 M benzersiz (%97,3), bozuk 0.
+
+## Önemli: Mac maçı Net 2 ile oynandı
+- Mac paketi repodaki `cengine/build-uci.sh` ile derleniyor; varsayılan ağ `nets/cv-nnue-2.nnue`. Net 3 yalnız Windows'ta, repoda yok.
+- Yani −75 Elo Net 2'nin sonucu. Lichess botu ise 6 Ara akşamından beri Net 3 ile oynuyor (dün gece 2410 → 2480).
 
 ## Sonraki adımlar
-1. Net 3'ü 87,7 M konumla eğit (Mac M3 ya da Windows), SPRT net 2'ye karşı, sonra Mac havuzunda gece maçı.
-2. Mac gece maçı ayarları: CONC=6 + hakem kararı; ölçüm gecelerinde 10+0.1.
-3. Arama: tam SEE budaması, futility (derinlik açığı 22 vs 27–30).
-4. Bot: gece 2 oyun ve geniş eşleşme aralığı.
+1. Net 3'ü repoya ekle (Windows'tan, Yağız onayıyla), Mac paketini Net 3 ile yeniden derle, bu gece aynı havuzla maç: Net 3'ün dış rakiplere karşı gerçek farkı.
+2. Net 4: yeni 56,7 M (net 3 etiketli) + eski veriyle eğit, SPRT Net 3'e karşı.
+3. Mac gece maçı ayarları: CONC=6 + hakem kararı; ölçüm gecelerinde 10+0.1.
+4. Arama: tam SEE budaması, futility (derinlik açığı 22 vs 27–30).
+5. Bot: gece 2 oyun ve geniş eşleşme aralığı.
