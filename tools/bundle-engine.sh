@@ -9,4 +9,4 @@ export { Searcher } from '$SRC/engine/search.ts';
 export { parseUciMove, moveToUci } from '$SRC/chess/notation.ts';
 export { START_FEN } from '$SRC/chess/types.ts';
 EOT
-/opt/npm-tools/node_modules/.bin/esbuild $T/entry.ts --bundle --platform=node --format=esm --outfile=$OUT --log-level=warning
+"${ESBUILD:-/opt/npm-tools/node_modules/.bin/esbuild}" $T/entry.ts --bundle --platform=node --format=esm --outfile=$OUT --log-level=warning

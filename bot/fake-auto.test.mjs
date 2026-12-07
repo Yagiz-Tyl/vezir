@@ -47,7 +47,8 @@ const near = new Set(['yakinbot', 'yakinbot2']);
 const checks = [
   ['en az iki davet gönderildi', challenges.length >= 2],
   ['yalnız puanı yakın botlar davet edildi (kendisi ve 2600 puanlı değil)', challenges.every((c) => near.has(c.to))],
-  ['davetler puanlı 3+2', challenges.every((c) => c.rated === 'true' && c.limit === '180' && c.inc === '2')],
+  ['davetler puanlı, ilki 3+2', challenges.every((c) => c.rated === 'true') && challenges[0]?.limit === '180' && challenges[0]?.inc === '2'],
+  ['süreler sırayla dönüyor (3+2, 5+3, 3+2, 2+1)', challenges.every((c, i) => `${c.limit}+${c.inc}` === ['180+2', '300+3', '180+2', '120+1'][i % 4])],
   ['reddeden bot tekrar davet edilmedi', challenges.length < 2 || challenges[1].to !== challenges[0].to],
 ];
 let ok = 0;

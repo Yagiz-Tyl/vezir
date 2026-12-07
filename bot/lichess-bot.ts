@@ -605,11 +605,24 @@ async function onEvent(e: Record<string, any>): Promise<void> {
 const AUTO = flag('auto');
 const AUTO_MIN = Number(process.env.BOT_AUTO_MINUTES ?? 3);
 const AUTO_INC = Number(process.env.BOT_AUTO_INC ?? 2);
+// Davet süreleri sırayla döner (farklı sürelerde performans verisi birikir, 3+2'yi reddeden botlar başka süreyi kabul edebilir).
+// BOT_AUTO_TCS="3+2,5+3" gibi verilir; BOT_AUTO_MINUTES/BOT_AUTO_INC verilmişse yalnız o süre kullanılır. Varsayılan: yarısı 3+2.
+export function parseTcs(spec: string): { min: number; inc: number }[] {
+  return spec.split(',').map((x) => x.trim().match(/^(\d+(?:\.\d+)?)\+(\d+)$/)).filter((m): m is RegExpMatchArray => !!m)
+    .map((m) => ({ min: Number(m[1]), inc: Number(m[2]) })).filter((t) => t.min > 0 && t.min * 60 + t.inc * 40 >= 60);
+}
+const AUTO_TCS = (() => {
+  if (process.env.BOT_AUTO_MINUTES || process.env.BOT_AUTO_INC) return [{ min: AUTO_MIN, inc: AUTO_INC }];
+  const l = parseTcs(process.env.BOT_AUTO_TCS ?? '3+2,5+3,3+2,2+1');
+  return l.length ? l : [{ min: AUTO_MIN, inc: AUTO_INC }];
+})();
+let autoTcIdx = 0;
+const tcText = (t: { min: number; inc: number }) => `${t.min}+${t.inc}`;
 const AUTO_GAP_MS = Number(process.env.BOT_AUTO_GAP_MS ?? 60_000);
 // Gönderilen davete bu süre içinde cevap gelmezse davet Lichess'te geri çekilir
 const PENDING_MS = Number(process.env.BOT_PENDING_MS ?? 30_000);
 let myRating = 1500;
-let ratingWindow = 250;
+let ratingWindow = 350;
 let pending: { id: string; target: string; at: number } | null = null;
 let lastChallengeAt = 0;
 const declinedAt = new Map<string, number>();
@@ -681,8 +694,9 @@ async function autoTickInner(): Promise<void> {
   if (!pool.length) pool = fresh.filter((b) => Math.abs(b.rating - myRating) <= ratingWindow * 2);
   if (!pool.length) { log('uygun çevrimiçi bot yok; daha sonra yeniden denenecek'); onlineCache = null; return; }
   const t = pool[Math.floor(Math.random() * pool.length)];
+  const tc = AUTO_TCS[autoTcIdx++ % AUTO_TCS.length];
   const r = await api('POST', `/api/challenge/${encodeURIComponent(t.id)}`, {
-    rated: 'true', 'clock.limit': String(AUTO_MIN * 60), 'clock.increment': String(AUTO_INC), variant: 'standard', color: 'random',
+    rated: 'true', 'clock.limit': String(Math.round(tc.min * 60)), 'clock.increment': String(tc.inc), variant: 'standard', color: 'random',
   }, { essential: false });
   if (r.status === 429) return; // duraklama api() içinde ayarlandı
   if (!r.ok) { declinedAt.set(t.id, now); log(`${t.username} davet edilemedi (HTTP ${r.status})`); return; }
@@ -690,7 +704,7 @@ async function autoTickInner(): Promise<void> {
   const j = (await r.json().catch(() => ({}))) as { id?: string; challenge?: { id?: string } };
   pending = { id: j.id ?? j.challenge?.id ?? '', target: t.id, at: now };
   recordInvite(now);
-  log(`${t.username} (${t.rating}) puanlı ${AUTO_MIN}+${AUTO_INC} oyuna davet edildi`);
+  log(`${t.username} (${t.rating}) puanlı ${tcText(tc)} oyuna davet edildi`);
 }
 
 // ------------------------------------------------------------------ Lichess ile giriş (OAuth PKCE)
@@ -787,7 +801,7 @@ async function main(): Promise<void> {
   const provisional = !!bl?.prov || (bl?.games ?? 0) < 20;
   // Geçici puan (yeni hesapta Lichess varsayılanı) gerçek gücü yansıtmaz: o zaman ulaşılabilir bir hedefle başla
   myRating = provisional ? Number(process.env.BOT_START_RATING ?? 2200) : (bl?.rating ?? 1500);
-  ratingWindow = provisional ? 400 : 250;
+  ratingWindow = provisional ? 400 : Number(process.env.BOT_RATING_WINDOW ?? 350);
   log(`blitz puanı: ${bl?.rating ?? '-'} (oyun ${bl?.games ?? 0}${bl?.prov ? ', geçici' : ''}) → eşleşme aralığı ±${ratingWindow}`);
   if (acc.title !== 'BOT') {
     if (flag('setup')) {
@@ -820,7 +834,7 @@ async function main(): Promise<void> {
   }
 
   if (AUTO) {
-    log(`otomatik eşleşme açık: boştayken puanı yakın botlara ${AUTO_MIN}+${AUTO_INC} puanlı davet (puanım ≈ ${myRating})`);
+    log(`otomatik eşleşme açık: boştayken puanı yakın botlara puanlı davet, süreler sırayla ${AUTO_TCS.map(tcText).join(', ')} (puanım ≈ ${myRating})`);
     setInterval(() => { void autoTick().catch((e) => log('eşleşme hatası: ' + (e as Error).message)); }, Number(process.env.BOT_AUTO_TICK_MS ?? 15_000));
   }
   for (;;) {
