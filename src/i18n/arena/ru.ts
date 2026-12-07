@@ -84,6 +84,9 @@ export const ru: ArenaMessages = {
     newUnlock: 'Добавлено в сокровищницу',
     firstWin: (name) => `${name}: первая победа!`,
     nextBot: (name) => `Следующий соперник: ${name}`,
+    drawOffer: 'Ничья',
+    drawDeclined: 'Спасибо, но партия ещё не окончена.',
+    drawAgreed: 'Ничья по соглашению',
     lines: {
       cirak: {
         start: ['Руки дрожат, но давай начнём!', 'Я выучил правила вчера вечером. Кажется, я готов.'],

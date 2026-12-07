@@ -25,7 +25,8 @@ import { dayNumber } from '../puzzle/puzzles.ts';
 import { AppBar } from '../ui/AppBar.tsx';
 import { Board, type ArrowSpec } from '../ui/Board.tsx';
 import { rewardsOfBot } from '../ui/cosmetics.ts';
-import { IconBulb, IconCheck, IconFlag, IconFlip, IconPlus, IconUndo } from '../ui/icons.tsx';
+import { IconBulb, IconCheck, IconFlag, IconFlip, IconHalf, IconPlus, IconUndo } from '../ui/icons.tsx';
+import { DRAW_COOLDOWN, botAcceptsDraw } from '../bots/draw.ts';
 import { PieceSvg } from '../ui/pieces.tsx';
 import { captured, PlayerStrip } from '../ui/PlayerStrip.tsx';
 import { MoveList } from '../ui/MoveList.tsx';
@@ -53,7 +54,7 @@ function loadCfg(): BotConfig {
   }
 }
 
-type Outcome = { kind: 'win' | 'loss' | 'draw'; reason: 'checkmate' | 'timeout' | 'timeoutDraw' | 'resign' | 'stalemate' | 'repetition' | 'insufficient' | 'fifty' };
+type Outcome = { kind: 'win' | 'loss' | 'draw'; reason: 'checkmate' | 'timeout' | 'timeoutDraw' | 'resign' | 'agreement' | 'stalemate' | 'repetition' | 'insufficient' | 'fifty' };
 
 interface Hint {
   fen: string;
@@ -140,6 +141,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
   const [speech, setSpeech] = useState<Speech | null>(null);
   const chat = useRef<ChatMemory>(newChatMemory());
   const lastBotEval = useRef<number | null>(null);
+  const drawAskedAt = useRef(-DRAW_COOLDOWN);
 
   useEffect(() => {
     sfx.setEnabled(settings.sound);
@@ -349,6 +351,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
       clockRef.current = new ChessClock(timeControlById(cfg.tc));
       chat.current = newChatMemory();
       lastBotEval.current = null;
+      drawAskedAt.current = -DRAW_COOLDOWN;
       setGame(new Game());
       setOpp(botDef);
       setHuman(color);
@@ -399,6 +402,18 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
     }
     finish({ kind: 'loss', reason: 'resign' });
   }, [live, confirmResign, finish]);
+
+  // --- Beraberlik teklifi: bot kendi değerlendirmesine göre kabul eder; reddedince bir süre yeni teklif yok ---
+  const canOfferDraw = live && humanTurn && Math.abs(game.moveCount - drawAskedAt.current) >= DRAW_COOLDOWN;
+  const offerDraw = useCallback(() => {
+    if (!canOfferDraw) return;
+    drawAskedAt.current = game.moveCount;
+    if (botAcceptsDraw(lastBotEval.current, game.moveCount, opp.rating)) finish({ kind: 'draw', reason: 'agreement' });
+    else {
+      setSpeech({ text: A.bots.drawDeclined, id: Date.now() });
+      bump();
+    }
+  }, [canOfferDraw, game, opp.rating, finish, A, bump]);
 
   // --- İpucu: 1. basış hangi taş, 2. basış hamle + koç açıklaması ---
   const askHint = useCallback(() => {
@@ -610,7 +625,7 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
         </div>
         <h2 className="end-title">{T.result[outcome.kind]}</h2>
         <p className="result-reason">
-          {T.reason[outcome.reason]} {T.hintsUsed(hintsUsed)}.
+          {outcome.reason === 'agreement' ? A.bots.drawAgreed : T.reason[outcome.reason]} {T.hintsUsed(hintsUsed)}.
         </p>
         {firstWin && <p className="first-win">{A.bots.firstWin(oppName)}</p>}
         {firstWin && (rw.boards.length > 0 || rw.pieces.length > 0) && (
@@ -705,10 +720,17 @@ export function BotScreen({ onBack, onAnalyze, onTreasury, onLiveChange, active,
               <IconFlag />
               <span>{confirmResign ? T.resignConfirm : T.resign}</span>
             </button>
-            <button className="ctl" onClick={toPick} aria-label={T.newGame} data-testid="btn-new">
-              <IconPlus />
-              <span>{T.newGame}</span>
-            </button>
+            {live ? (
+              <button className="ctl" onClick={offerDraw} disabled={!canOfferDraw} aria-label={A.bots.drawOffer} data-testid="btn-draw">
+                <IconHalf />
+                <span>{A.bots.drawOffer}</span>
+              </button>
+            ) : (
+              <button className="ctl" onClick={toPick} aria-label={T.newGame} data-testid="btn-new">
+                <IconPlus />
+                <span>{T.newGame}</span>
+              </button>
+            )}
           </nav>
         </div>
       </main>

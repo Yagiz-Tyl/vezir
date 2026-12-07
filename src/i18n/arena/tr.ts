@@ -74,6 +74,9 @@ export const tr: ArenaMessages = {
     newUnlock: 'Hazineye eklendi',
     firstWin: (name) => `${name} ilk kez yenildi!`,
     nextBot: (name) => `Sıradaki rakip: ${name}`,
+    drawOffer: 'Berabere',
+    drawDeclined: 'Teklifin için sağ ol, ama oyun daha bitmedi.',
+    drawAgreed: 'Anlaşmalı beraberlik',
     lines: {
       cirak: {
         start: ['Ellerim titriyor ama başlayalım!', 'Kuralları dün akşam öğrendim, hazırım galiba.'],

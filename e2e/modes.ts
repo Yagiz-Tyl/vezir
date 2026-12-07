@@ -136,6 +136,12 @@ async function run(label: string, viewport: { width: number; height: number }, t
   const piecesReload = await page.locator(S + '.piece:not(.ghost)').evaluateAll((els: Element[]) => els.map((e) => e.getAttribute('data-sq')).sort().join(','));
   check('yenilemeden sonra taşlar ve hamle listesi yerinde', piecesReload === piecesAfter && (await page.locator(S + '[data-testid=movelist] .mv').count()) >= 2);
 
+  // Erken beraberlik teklifi: bot reddeder, düğme bir süre kapanır
+  await page.waitForFunction(() => !(document.querySelector('.screen:not([hidden]) [data-testid=btn-draw]') as HTMLButtonElement)?.disabled, null, { timeout: 15000 });
+  await page.locator(S + '[data-testid=btn-draw]').click();
+  await page.waitForTimeout(200);
+  check('erken beraberlik teklifi reddedilir', (await page.locator(S + '[data-testid=bot-result]').count()) === 0 && /bitmedi/.test(await page.locator(S + '[data-testid=bot-speech]').innerText()) && (await page.locator(S + '[data-testid=btn-draw]').isDisabled()));
+
   // Teslim ol (iki basış)
   await page.locator(S + '[data-testid=btn-resign]').click();
   check('teslim onay ister', (await page.locator(S + '[data-testid=bot-result]').count()) === 0);

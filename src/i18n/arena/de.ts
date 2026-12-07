@@ -74,6 +74,9 @@ export const de: ArenaMessages = {
     newUnlock: 'Zur Schatzkammer hinzugefügt',
     firstWin: (name) => `${name} zum ersten Mal besiegt!`,
     nextBot: (name) => `Nächster Gegner: ${name}`,
+    drawOffer: 'Remis',
+    drawDeclined: 'Nett gemeint, aber die Partie ist noch nicht vorbei.',
+    drawAgreed: 'Remis vereinbart',
     lines: {
       cirak: {
         start: ['Meine Hände zittern, aber los geht’s!', 'Die Regeln habe ich gestern Abend gelernt. Ich glaube, ich bin bereit.'],

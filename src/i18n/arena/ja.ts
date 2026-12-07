@@ -74,6 +74,9 @@ export const ja: ArenaMessages = {
     newUnlock: '宝物庫に追加されました',
     firstWin: (name) => `${name}に初勝利！`,
     nextBot: (name) => `次の相手：${name}`,
+    drawOffer: '引き分け提案',
+    drawDeclined: 'ありがたいけれど、まだ勝負はついていません。',
+    drawAgreed: '合意による引き分け',
     lines: {
       cirak: {
         start: ['手が震えるけど、始めましょう！', 'ルールは昨夜覚えました。たぶん大丈夫。'],

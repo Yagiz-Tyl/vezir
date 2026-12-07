@@ -79,6 +79,9 @@ export const pl: ArenaMessages = {
     newUnlock: 'Dodano do skarbca',
     firstWin: (name) => `${name} pokonany po raz pierwszy!`,
     nextBot: (name) => `Następny rywal: ${name}`,
+    drawOffer: 'Remis',
+    drawDeclined: 'Miło z twojej strony, ale partia jeszcze trwa.',
+    drawAgreed: 'Remis za zgodą',
     lines: {
       cirak: {
         start: ['Ręce mi drżą, ale zaczynajmy!', 'Nauczyłem się zasad wczoraj wieczorem. Chyba jestem gotów.'],

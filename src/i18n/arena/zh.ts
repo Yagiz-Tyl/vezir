@@ -74,6 +74,9 @@ export const zh: ArenaMessages = {
     newUnlock: '已加入宝库',
     firstWin: (name) => `首次击败${name}！`,
     nextBot: (name) => `下一位对手：${name}`,
+    drawOffer: '提和',
+    drawDeclined: '谢谢你的好意，但这盘棋还没结束。',
+    drawAgreed: '双方同意和棋',
     lines: {
       cirak: {
         start: ['我的手在发抖，不过开始吧！', '我昨晚才学会规则，应该准备好了。'],

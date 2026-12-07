@@ -74,6 +74,9 @@ export const nl: ArenaMessages = {
     newUnlock: 'Toegevoegd aan de schatkamer',
     firstWin: (name) => `${name} voor het eerst verslagen!`,
     nextBot: (name) => `Volgende tegenstander: ${name}`,
+    drawOffer: 'Remise',
+    drawDeclined: 'Vriendelijk aangeboden, maar de partij is nog niet voorbij.',
+    drawAgreed: 'Remise overeengekomen',
     lines: {
       cirak: {
         start: ['Mijn handen trillen, maar laten we beginnen!', 'Ik heb gisteravond de regels geleerd. Ik denk dat ik klaar ben.'],

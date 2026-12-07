@@ -50,6 +50,9 @@ export interface ArenaMessages {
     newUnlock: string;
     firstWin: (name: string) => string;
     nextBot: (name: string) => string;
+    drawOffer: string;
+    drawDeclined: string;
+    drawAgreed: string;
     lines: Record<Archetype, Record<LineEvent, string[]>>;
   };
   treasury: {

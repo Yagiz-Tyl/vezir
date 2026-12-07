@@ -74,6 +74,9 @@ export const en: ArenaMessages = {
     newUnlock: 'Added to the treasury',
     firstWin: (name) => `${name} defeated for the first time!`,
     nextBot: (name) => `Next opponent: ${name}`,
+    drawOffer: 'Offer draw',
+    drawDeclined: 'Kind of you, but this game is not over yet.',
+    drawAgreed: 'Draw agreed',
     lines: {
       cirak: {
         start: ['My hands are shaking, but let’s begin!', 'I learned the rules last night. I think I’m ready.'],

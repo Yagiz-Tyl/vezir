@@ -142,3 +142,10 @@ export const IconFlame = () => (
     <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.6 1.2 2.6 2.2 2.8C10.5 8.6 11 5.5 12 3z" />
   </Svg>
 );
+export const IconHalf = () => (
+  <Svg>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 3v18" />
+    <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none" />
+  </Svg>
+);

@@ -106,3 +106,14 @@ test('uygulama metinlerinde Claude adı geçmez', async () => {
     assert.doesNotMatch(flat, /Claude/, id);
   }
 });
+
+test('beraberlik teklifi: bot önde ya da oyun çok erkense reddeder, kaybediyorsa kabul eder', async () => {
+  const { botAcceptsDraw } = await import('../src/bots/draw.ts');
+  assert.equal(botAcceptsDraw(-400, 24, 2000), true);
+  assert.equal(botAcceptsDraw(300, 60, 400), false);
+  assert.equal(botAcceptsDraw(0, 10, 400), false);
+  assert.equal(botAcceptsDraw(0, 24, 400), true);
+  assert.equal(botAcceptsDraw(0, 24, 2000), false);
+  assert.equal(botAcceptsDraw(10, 44, 2000), true);
+  assert.equal(botAcceptsDraw(null, 60, 400), false);
+});
