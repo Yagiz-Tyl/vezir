@@ -42,7 +42,7 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 | **Mac gece maçı (rakip motorlar)** | **6 Ara kuruldu.** Paket GitHub Actions ile derlenir (`.github/workflows/gece-maci-mac.yml`, `tools/gece-maci/`), sürüm `gece-maci` → `Gece-Maci-Mac.tar.gz`. Rakipler: Patricia, Radiance, Tofiks, Lynx, Eubos, Weiawaga, Pawn; fastchess gauntlet, 8moves_v3 açılışları, 1+1, 4 oyun paralel, en çok 9 saat | Kurulum (Mac Terminal): `curl -L https://github.com/Yagiz-Tyl/vezir/releases/download/gece-maci/Gece-Maci-Mac.tar.gz \| tar xz -C ~/Desktop && ~/Desktop/Gece-Maci/baslat.sh`. Sonraki geceler `Gece-Maci.command`. Oyunlar `~/Desktop/Gece-Maci/oyunlar/`. **İlk gece (7 Ara, 455 oyun):** havuza −75 ± 35; Eubos/Tofiks/Radiance'a 119G 21M 60B, Lynx/Patricia/Pawn/Weiawaga'ya 3G 200M 63B. Kayıplar orta oyunda, derinlik açığı (22 vs 27–30). Rapor + PGN + 148 kritik konum: `notlar/gece-maclari/2026-12-07/`. |
 | **Windows UCI .exe** (`vezir-uci-windows.zip`) | Kullanıcı çalıştığını teyit etmedi | Sor. |
 | **Son Windows paketi kuruldu mu?** | Teyit yok | Kurulum: zip'teki `Chess Bot` içeriğini mevcut `Masaüstü\vezir-windows\Chess Bot` klasörünün üstüne kopyala, botu yeniden başlat. |
-| **Net 3 (üçüncü NNUE ağı)** | Planlandı | §4'e bak. |
+| **Net 3 (üçüncü NNUE ağı)** | **Veri hazır (7 Ara):** `veri-202612012029-0..4` (31,0 M) + `veri-202612062223-0..4` (56,7 M) = 87,7 M konum, bozuk 0, %97,3 benzersiz | Eğit → SPRT net 2'ye karşı → Mac havuzunda gece maçı. §4'e bak. Gece analizi: `notlar/gece-maclari/2026-12-07/gece-analizi-2.md` (Mac maçı 01:48–09:38 TR sürdü, saatte ~60 oyun normal; hızlandırma: CONC=6 + hakem kararı). |
 | **Blog / maskot** | Kapaklar Canva'da hazır, indirilmedi | §6'ya bak. |
 
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
