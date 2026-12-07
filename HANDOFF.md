@@ -85,8 +85,11 @@ Gece testlerinde **işe yaramayanlar** (tekrar denemeye gerek yok): düzeltme ge
 
 - **7 Ara 2026: blog baştan yapıldı** (Yağız PR #1'deki blogu beğenmedi: görünüm ve kapaklar "AI elinden çıkmış gibi" duruyordu). Yeni blog **"Vezir'in Divanı"**, ayrıntı `blog/BENIOKU.md`.
 - Kaynak `blog/tr/*.md` + `blog/en/*.md`, üretici `node blog/site.js` → `docs/` (GitHub Pages) ve `blog/lichess/<dil>/` (Lichess'e yapıştırmalık: başlık, giriş, kapak, gövde).
-- Ton: likeawizard'ın (Tofiks) Lichess blogu gibi birinci tekil şahıs, kendiyle dalga geçen, hikâyeli; her sayı ölçülmüş sonuçtan. Seri: I Doğuş (Stockfish'i indiremeyince), II NNUE ölçek hatası (K=2,6), III Tutmayan fikirler mezarlığı, IV Bot bir fare tıklamasıyla dondu, V Süre yönetimi +159.
-- Kapaklar kodla çizilir (`blog/kapak-kaynak/`, tasarım felsefesi "Divan Geometrisi"): İznik paleti, kâğıt dokusu, tezhip çerçeve, her kapakta tek fikir ve tek sayı. Maskot **Vezir Paşa**: satranç taşı gövdeli, kallavi sarıklı, bıyıklı. TR ve EN (`-en`) sürümleri var.
+- Ton (Yağız geri bildirimi, 7 Ara 02:40): birinci tekil şahıs, hikâyeli ama sade; şaka abartısı yok, sayı kalabalığı yok (yaklaşık sayılar). Herkesin bilmediği terimler roman gibi dipnotla (¹ ²) açılır, yazı sonunda "## Notlar"/"## Notes" (site.js bunları bağlantılı dipnota çevirir). "Gece testi" gibi iç adlar yazılmaz, sadece "test". Rakip motor/bot adı ve credit yok ("biz gördük"). Metin kapakla birebir tutmalı (mezar taşı sayısı/sırası/etiketi, sarık süsü vb.). Seri bölümleri "Bölüm"/"Part" (eski "Levha" kaldırıldı); seri adı "Divan Defteri".
+- Seri: I Doğuş (Stockfish'i indiremeyince), II Unutulan katsayı (K=2,6), III Tutmayan fikirler mezarlığı (8 taş: tekil uzatma, düzeltme geçmişi, güçlü boş hamle RET, LMR 2,25 RET, dar pencere, aynalı ağ −113, 50 hamle ölçeği, çoklu ponder MAÇSIZ), IV Bot bir fare tıklamasıyla dondu (+ oyun sonu tablosuyla üç sorun: beraberlikte ilk hamle, boş dtm ile kaçan tek hamlede mat, DTM/DTZ ve 50 hamle kuralı), V Satranç bilgisi eklemeden +159 Elo.
+- Yazılarda geçen Net 3 verisi: Windows'ta 143,6 M konum (6 Ara veri kontrolü, ≤10 taş ~%35). 50 hamle/DTZ sorunu bir oyunda yaşanmadı, kodda fark edildi; yazı bunu böyle anlatıyor.
+- Profesyonel okuyucu turları (7 Ara gecesi): TR editör, EN editör, dış okur, satranç programcısı (olgu kontrolü), tasarımcı; iki tur, düzeltmeler uygulandı.
+- Yağız kendi yaşadıklarını kendi cümleleriyle anlatacak; bunlar yazılara harmanlanacak.
 - Site: lacivert "gece divanı" + kâğıt okuma yüzeyi, Gloock + Crimson Pro (OFL, kendi sunucumuzdan).
 - PR #1'deki eski blog ve Canva kapakları artık kullanılmıyor.
 - **Sitede ve yazılarda Claude adı geçmeyecek.** Bot hesabının adı metinde geçmez; Yağız kararı (7 Ara): yalnız profil linki verilir (yazı I ve IV, site menüsü).

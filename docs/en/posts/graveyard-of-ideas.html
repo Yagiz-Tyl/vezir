@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The graveyard of ideas that didn’t work | The Vizier’s Divan</title>
-<meta name="description" content="Ideas that win Elo in strong engines and came out zero or negative in mine. A tombstone for each, and a turban on every stone.">
-<meta property="og:title" content="The graveyard of ideas that didn’t work | The Vizier’s Divan">
-<meta property="og:description" content="Ideas that win Elo in strong engines and came out zero or negative in mine. A tombstone for each, and a turban on every stone.">
-<meta property="og:image" content="../../assets/kapaklar/03-mezarlik-en.jpg"><meta name="twitter:card" content="summary_large_image">
+<title>Here lie good ideas: a graveyard of engine features that didn’t work | The Vizier’s Divan</title>
+<meta name="description" content="Eight ideas that have worked in strong engines for years and gained Vezir nothing. A tombstone for each.">
+<meta property="og:title" content="Here lie good ideas: a graveyard of engine features that didn’t work | The Vizier’s Divan">
+<meta property="og:description" content="Eight ideas that have worked in strong engines for years and gained Vezir nothing. A tombstone for each.">
+<meta property="og:image" content="https://yagiz-tyl.github.io/vezir/assets/kapaklar/03-mezarlik-en.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,7 +18,7 @@
 <header class="bar">
   <a class="mark" href="../../en/index.html">The Vizier’s Divan</a>
   <nav>
-    <a href="../../en/index.html#levhalar">Posts</a>
+    <a href="../../en/index.html#bolumler">Posts</a>
     <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Challenge the bot</a>
     <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Code</a>
     <a href="../../index.html" lang="tr" hreflang="tr">Türkçe</a>
@@ -27,88 +27,128 @@
 
 <main id="icerik">
   <header class="post-head">
-    <p class="num">Plate III</p>
-    <h1>The graveyard of ideas that didn’t work</h1>
-    <p class="sum">Ideas that win Elo in strong engines and came out zero or negative in mine. A tombstone for each, and a turban on every stone.</p>
-    <p class="meta">December 7, 2026, 6 min read</p>
+    <p class="num">Part III</p>
+    <h1>Here lie good ideas: a graveyard of engine features that didn’t work</h1>
+    <p class="sum">Eight ideas that have worked in strong engines for years and gained Vezir nothing. A tombstone for each.</p>
+    <p class="meta">December 7, 2026, 7 min read</p>
   </header>
   <figure class="cover"><img src="../../assets/kapaklar/03-mezarlik-en.jpg" alt="" width="1600" height="900"></figure>
   <article class="prose">
-<p>There is a side of chess programming you don’t see much on social media. You read about an idea. The idea is beautiful, logical, has a cool name, has a page on the Chess Programming Wiki and is used in every strong engine in the world. You sit down one evening and implement it. Overnight your computer plays thousands of games. In the morning you get up and look at the result:</p>
-<p><strong>+0.4 ± 7.1 Elo.</strong></p>
-<p>In other words, nothing. In statistics speak: &quot;maybe a bit better, maybe a bit worse, most likely the same&quot;. A whole night, a pasha’s sleepless divan, and the result is zero.</p>
-<p>This post is in memory of those ideas. Before we tour the graveyard, I need to tell you what killed them.</p>
-<h2 id="the-executioner-sprt">The executioner: SPRT</h2>
-<p>The only honest way to know whether a change makes the engine stronger is to play the new version against the old one for a lot of games. But how many? 50 is not enough; luck is so big that two identical engines can easily show a 30 Elo gap over 50 games. 10,000 games gives a clear answer, but you can’t spend days on every experiment.</p>
-<p>The answer is <strong>SPRT</strong>, the sequential probability ratio test. The test asks two questions up front: &quot;does this change gain at least this much Elo, or nothing at all?&quot; After every game it weighs the evidence. The moment the evidence tips far enough to one side, it stops and gives its verdict: <strong>ACCEPT</strong> or <strong>REJECT</strong>. Sometimes it decides in 300 games, sometimes it takes 3,000.</p>
-<p>My rule is simple: <strong>nothing goes into the engine without being measured.</strong> No matter how pretty it is. No matter whose engine it worked in.</p>
-<p>The tests run at night on my Windows desktop. The first thing I do in the morning, before coffee, is check the results. Some mornings go well. Most mornings I put up another stone in this graveyard.</p>
-<p>Let’s take a walk.</p>
+<p>There’s a side of engine writing nobody brags about. You read about an idea. It makes sense, it has a cool name, strong engines have used it for years. You sit down one evening and write it. All night the computer plays the new version against the old one. In the morning you check: nothing. Or worse, the engine got weaker.</p>
+<p>This part is dedicated to the memory of those ideas. The eight tombstones on the cover are the eight ideas in this post. Before the tour, let me explain what killed them.</p>
+<h2 id="how-an-idea-dies">How an idea dies</h2>
+<p>The only honest way to know whether a change made the engine stronger is to play the new version against the old one, many times. But how many games? Luck plays a bigger role in chess than people think. Either of two equally strong engines can easily win a 50-game match. Catching a small difference takes thousands of games; even 10,000 games only pin a small difference down to about ±5 Elo. You can’t spend days on every idea.</p>
+<p>For this I use a test called <strong>SPRT</strong><sup class="fn"><a href="#fn-1" id="ref-1">1</a></sup>. After every game, it weighs the evidence. The moment the evidence leans far enough one way, it stops and gives its verdict: accept or reject. Sometimes it decides in a few hundred games, sometimes it takes a few thousand.</p>
+<p>My rule is simple: <strong>no change goes into the engine without being measured.</strong> However good it looks.</p>
+<p>To read the tombstones, you only need two things:</p>
+<ul><li>A number like <strong>+0.4 ± 7.1</strong> is the difference the test found. The first number is the estimate; the part after ± is the uncertainty<sup class="fn"><a href="#fn-2" id="ref-2">2</a></sup>. “+0.4 ± 7.1” means the real difference is somewhere between losing about 7 Elo and gaining about 8. Most likely zero.</li><li><strong>REJECTED</strong> means the test stopped and concluded “this change doesn’t make the engine stronger.” Its effect is most likely zero or negative.</li></ul>
+<p>One more note: some of these stones date from the engine’s earlier JavaScript days. Those ideas were measured on that version, and died there.</p>
+<p>Let’s take the tour. Left to right.</p>
 <div class="orn" role="separator"><span></span></div>
-<h3 id="singular-extensions">Singular extensions</h3>
-<p><em>Here lies the idea that realised the best move was truly the only good move, and thought about it deeper.</em></p>
-<p>Magnificent on paper. If one move is much better than all the others, it is probably critical. Search it one ply deeper. Considered a backbone of modern engines.</p>
-<p>In mine: <strong>+0.4 ± 7.1 Elo.</strong> Zero. Either Vezir already saw those critical moves deep enough, or my implementation couldn’t win back the extra time it spent. I still don’t know which. Neither does the tombstone.</p>
-<h3 id="correction-history">Correction history</h3>
-<p><em>Here lies the idea that remembered which pawn structures fooled the evaluation and tried to correct them.</em></p>
-<p>The idea: the engine evaluates a position, then the search finds something quite different. Write that difference into a table keyed by pawn structure, and correct the evaluation by that much next time. A pasha who learns from his own mistakes. How romantic.</p>
-<p>In mine: <strong>−5.6 ± 9.1 Elo.</strong> Slightly negative. Probably there weren’t long enough games and searches to fill the table, or the neural network was already making those corrections itself.</p>
-<h3 id="aggressive-null-move-pruning">Aggressive null-move pruning</h3>
-<p><em>Here lies the idea that took &quot;even if I pass, my opponent can’t do anything&quot; a little too seriously.</em></p>
-<p>Null-move pruning is already in Vezir and it works very well: if you can pass your turn and the opponent still can’t hurt you, the branch is good enough, stop looking. So I thought: &quot;if I prune harder, it’ll be faster.&quot;</p>
-<p>In mine: <strong>REJECTED.</strong> Faster, yes. But some of the branches it pruned contained real dangers. An overconfident pasha had silenced exactly the advisor he needed to hear.</p>
-<h3 id="lmr-2-25">LMR 2.25</h3>
-<p><em>Here lies the setting that thought it knew better than me how to treat the moves at the end of the list.</em></p>
-<p>LMR searches moves late in the ordering more shallowly, because they are usually bad. How much more shallowly? That depends on a constant. I set it to 2.25: <strong>REJECTED.</strong> I set it to 1.75: neutral. The value in the middle was already fine. Sometimes the best setting is the one you started with, and the only way to learn that is to spend two nights.</p>
-<h3 id="narrow-window">Narrow window</h3>
-<p><em>Here lies the idea that hoped to save time by starting the search with a narrower window.</em></p>
-<p>Aspiration windows: start with a narrow range around the previous search’s result and widen it if it fails. I narrowed my window to 15 centipawns.</p>
-<p>In mine: <strong>+1.8 ± 7.3 Elo.</strong> Inside the noise again. This stone just says &quot;maybe&quot;.</p>
-<h3 id="the-mirrored-network">The mirrored network</h3>
-<p><em>Here lies the network that beat everyone on paper and lost to everyone in games.</em></p>
-<p>I told this one in the last post, but it deserves a place in the graveyard. The mirror-symmetric network had lower validation loss and lost <strong>−113 ± 47 Elo</strong> to the plain network. It has the biggest stone in the graveyard. And the fanciest turban.</p>
-<h3 id="fifty-move-scaling">Fifty-move scaling</h3>
-<p><em>Here lies the idea that learned not to get excited about positions that are obviously heading for a draw.</em></p>
-<p>This is the newest one, the soil is still fresh. Pull the evaluation towards zero as the fifty-move rule approaches: &quot;I’m three pawns up, but nobody has captured anything for 40 moves, maybe I’m not that far ahead.&quot; Plus a separate scaling for drawish endgames.</p>
-<p>The result was interesting. When Vezir was ahead, his draw rate dropped from 22% to 16.5%. So he really did fall into fewer draws. But the overall score didn’t change: <strong>−4 ± 18 Elo</strong> over 760 games. Both together: <strong>−9 ± 19</strong>. Fewer draws, but the same score. I haven’t fully buried this one; one day I’ll dig it up again for longer time controls. For now the stone says &quot;temporary&quot;.</p>
-<h3 id="multi-move-pondering">Multi-move pondering</h3>
-<p><em>Here lies the greedy idea that tried to think ahead about all of the opponent’s likely moves.</em></p>
-<p>This one never even played a match. Pondering means thinking on the opponent’s time about the move you expect them to play. I said, &quot;why only one move? Think about the three most likely ones.&quot; I worked it out on paper: with the time split three ways, each one stays so shallow that thinking deeply about a single move comes out better on average. It died on the calculation and arrived at the graveyard on a stretcher.</p>
+<h3 id="1-singular-extension">1. Singular extension</h3>
+<p>In some positions there’s only one move that saves you, and everything else loses. When you find a move like that, you double-check it. That’s the idea: think about the one good move a little deeper than usual, because the game probably hinges on it.</p>
+<p>The verdict: <strong>+0.4 ± 7.1.</strong> No difference at all. Either Vezir already saw those critical moves deeply enough, or the cost of the extra thinking ate up the gain. I still don’t know which.</p>
+<h3 id="2-correction-history">2. Correction history</h3>
+<p>If you keep telling yourself “I’m fine in this structure” and keep losing in it, sooner or later you’ll see that structure and think “careful, don’t overrate it.” That’s the idea: when the engine’s first impression says “good” and deeper thought shows the position is actually bad, it notes the mistake. Next time a similar position comes up, it corrects its first impression accordingly.</p>
+<p>The verdict: <strong>−5.6 ± 9.1.</strong> Slightly negative, but within the uncertainty. Most likely Vezir’s neural network was already making those corrections on its own, and the extra bookkeeping only slowed things down.</p>
+<h3 id="3-aggressive-null-move">3. Aggressive null move</h3>
+<p>Vezir has a shortcut that works very well: “Even if I give my opponent a free extra move, they can’t hurt me, so this position is good and there’s no need to think further.” It’s called the <strong>null move</strong><sup class="fn"><a href="#fn-3" id="ref-3">3</a></sup>. I tried using this shortcut more aggressively, reaching the “they can’t hurt me” verdict with less checking.</p>
+<p>The test <strong>rejected</strong> it. Vezir did think faster, but in some of the places where it declared “no danger” and moved on, there was danger. Remember that Vezir’s weak spot was zugzwang: positions where you’d love to pass but can’t. A shortcut built on “what if I pass?” goes wrong exactly there.</p>
+<h3 id="4-lmr-2-25">4. LMR 2.25</h3>
+<p>When time is short, you properly calculate the first three of the ten moves that come to mind and only glance at the rest. Vezir does the same: it sorts the moves from most to least promising and looks at the ones at the bottom more briefly. This is called <strong>LMR</strong><sup class="fn"><a href="#fn-4" id="ref-4">4</a></sup>. A single setting decides how brief that glance is. I pushed it to 2.25.</p>
+<p>The test <strong>rejected</strong> this one too. Pushing it the other way changed nothing either. The value I’d started with was already good. Sometimes the best setting is the first one, and the only way to find that out is to spend two tests on it.</p>
+<h3 id="5-narrow-window">5. Narrow window</h3>
+<p>If you’re sure a product costs between 100 and 120, you only look on that shelf and you’re done quickly. If it turns out to cost 150, you search the whole shop again. Each round, Vezir uses the previous round’s result to pick a range, “the score will probably land around here”, and only looks inside it. It already did this; I tried narrowing the range further.</p>
+<p>The verdict: <strong>+1.8 ± 7.3.</strong> Within the uncertainty again. This stone should say “maybe”.</p>
+<h3 id="6-mirrored-network">6. Mirrored network</h3>
+<p>I covered this in the previous part, but it deserves a place in the graveyard. I changed the network’s structure so that it always looks at the position from the same half of the board, whichever side the king is on. The measured error came out lower. In games, it scored <strong>−113 ± 47</strong> against the old network.</p>
+<p>It has the tallest stone in the graveyard, and the most ornate turban: a gold band like the pasha’s own, and a star on top. It was the idea I believed in most.</p>
+<h3 id="7-fifty-move-scaling">7. Fifty-move scaling</h3>
+<p>In chess, if 50 moves go by with no capture and no pawn move, the game ends in a draw<sup class="fn"><a href="#fn-5" id="ref-5">5</a></sup>. The idea: as you get close to that limit, gradually tone down the feeling of “I’m winning.” “I’m three pawns up, but nothing has happened for 40 moves. Maybe I’m not as far ahead as I think. I should do something.”</p>
+<p>The result was interesting. When Vezir was ahead, its draw rate really did go down. But it didn’t show up in the overall score: <strong>−4 ± 18.</strong> I haven’t buried this idea for good; one day I’ll try it again in longer games. The soil is still fresh.</p>
+<h3 id="8-multi-move-ponder">8. Multi-move ponder</h3>
+<p>Vezir doesn’t sit idle while its opponent thinks. It guesses the opponent’s most likely move and starts thinking as if that move had been played. This is called <strong>pondering</strong><sup class="fn"><a href="#fn-6" id="ref-6">6</a></sup>. If the guess is right, time is saved. I thought: why one move? Think about the three most likely moves at once.</p>
+<p>This idea never made it to a match, which is why its stone says <strong>NO MATCH</strong>. I worked it out on paper first. Prepare for three replies at once and you’re properly prepared for none: split the time three ways and each guess stays so shallow that thinking deeply about a single move does better on average. It died on paper.</p>
 <div class="orn" role="separator"><span></span></div>
 <h2 id="leaving-the-graveyard">Leaving the graveyard</h2>
-<p>None of these ideas are bad. Most of them have been working for years in engines far stronger than mine. But the value of a technique depends on the rest of the engine. An idea that gives +20 Elo in another engine can give zero in yours, because your engine has already closed that gap some other way, or is not yet strong enough to reach it.</p>
-<p>So &quot;everyone does it&quot; is not a reason. It is a hypothesis to test.</p>
-<p>And I should say this too: the graveyard is crowded, but it isn’t the whole story. Ideas were accepted in the same process. Searching with two threads (Lazy SMP): <strong>+83 Elo</strong>. The second neural network: <strong>+68</strong>. And a <strong>+159</strong> won without adding any chess knowledge, just by using the clock more wisely. That one comes two posts from now.</p>
-<p>In the next post, it’s not the engine but the bot that gets into trouble. Including how a single mouse click lost a game.</p>
+<p>None of these ideas is bad. Most of them have been working for years in engines far stronger than Vezir. But an idea’s value depends on the rest of the engine. An idea that makes one engine stronger may do nothing in yours. Maybe your engine already covers that gap another way; maybe it isn’t yet strong enough for that gap to matter.</p>
+<p>So “everyone does it” is not a reason. It’s a guess waiting to be tested.</p>
 <p>Rest in Elo.</p>
+<p>The graveyard is crowded, but Vezir’s story isn’t only tombstones. In the same period some ideas passed the test. Thinking on two cores instead of one brought more than 80 Elo. The second neural network, around 70. And <strong>+159</strong>, gained without adding any chess knowledge at all, just by using the clock more wisely. That’s Part V.</p>
+<p>The next part leaves the engine and turns to the bot, including the mouse click that cost a game.</p>
 <p>Vezir is open source: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+<div class="orn" role="separator"><span></span></div>
+<h2 class="notes-h" id="notlar">Notes</h2>
+<ol class="notes"><li id="fn-1"><strong>SPRT:</strong> Short for “sequential probability ratio test”. Instead of fixing the number of games in advance, it looks at the evidence after every game and stops once there is enough. It is the standard yardstick of chess engine development. <a class="fn-back" href="#ref-1" aria-label="Back to the text">↩︎</a></li><li id="fn-2"><strong>Uncertainty (±):</strong> Shows the range the true difference lies in with about 95% confidence. If the range includes zero, there isn’t enough evidence to say there’s a difference. <a class="fn-back" href="#ref-2" aria-label="Back to the text">↩︎</a></li><li id="fn-3"><strong>Null move:</strong> The engine pretends to hand the move to its opponent for free and checks whether the position is still good. If it is, it cuts that branch without thinking further. <a class="fn-back" href="#ref-3" aria-label="Back to the text">↩︎</a></li><li id="fn-4"><strong>LMR:</strong> Short for “late move reductions”. Moves near the end of the list are searched less deeply; if one turns out surprisingly good, it’s searched again at full depth. <a class="fn-back" href="#ref-4" aria-label="Back to the text">↩︎</a></li><li id="fn-5"><strong>Fifty-move rule:</strong> If both sides make 50 moves in a row without a capture or a pawn move, the game can be declared a draw. On Lichess and in computer matches the draw is applied automatically. <a class="fn-back" href="#ref-5" aria-label="Back to the text">↩︎</a></li><li id="fn-6"><strong>Pondering:</strong> Thinking on the opponent’s time by guessing their most likely move in advance. If the guess is right, that time is gained for free. <a class="fn-back" href="#ref-6" aria-label="Back to the text">↩︎</a></li></ol>
   </article>
   <nav class="pager">
-    <a class="prev" href="../../en/posts/why-was-my-network-losing.html"><span>Previous plate</span>Why was my neural network losing?</a>
-    <a class="next" href="../../en/posts/bot-froze-on-a-mouse-click.html"><span>Next plate</span>My bot froze because of a mouse click</a>
+    <a class="prev" href="../../en/posts/why-was-my-network-losing.html"><span>Previous part</span>Kilograms in one pan, pounds in the other: why my neural network kept losing</a>
+    <a class="next" href="../../en/posts/bot-froze-on-a-mouse-click.html"><span>Next part</span>One mouse click, and my bot lost on time</a>
   </nav>
 </main>
 <footer class="foot">
   <div class="foot-in">
     <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
-    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
-    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
-    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
-    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
-    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
-    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
-    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
-    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
-    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
-       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
-    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
-    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
-    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+    <defs><pattern id="vz13p" width="58" height="52" patternUnits="userSpaceOnUse" patternTransform="translate(-29 -10)">
+      <circle cx="14" cy="9" r="4.6" fill="#c39338"/><circle cx="24" cy="9" r="4.6" fill="#c39338"/><circle cx="19" cy="1" r="4.6" fill="#c39338"/>
+      <path d="M 7 21 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/><path d="M 7 27 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/>
+      <circle cx="43" cy="35" r="4.6" fill="#c39338"/><circle cx="53" cy="35" r="4.6" fill="#c39338"/><circle cx="48" cy="27" r="4.6" fill="#c39338"/>
+      <path d="M 36 47 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/></pattern><clipPath id="vz13c"><path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z"/></clipPath><clipPath id="vz13k"><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z"/></clipPath></defs>
+    <path d="M -104 0 L 104 0 C 108 -8 106 -18 96 -22 C 104 -26 104 -36 92 -38 L 78 -44 C 70 -46 70 -52 76 -56 L -76 -56 C -70 -52 -70 -46 -78 -44 L -92 -38 C -104 -36 -104 -26 -96 -22 C -106 -18 -108 -8 -104 0 Z" fill="#1f4aa0" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -97 -22 L 97 -22" stroke="#dcb468" stroke-width="1.4"/><g transform="translate(-66 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(-33 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(0 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(33 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(66 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g>
+    <path d="M -84 -41 L 84 -41" stroke="#c39338" stroke-width="5"/>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="#c4442f"/>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="url(#vz13p)" opacity=".8"/>
+    <g clip-path="url(#vz13c)"><path d="M -50 -126 C -60 -96 -76 -74 -86 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M -36 -128 C -40 -100 -48 -78 -54 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M 36 -128 C 40 -100 48 -78 54 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M 50 -126 C 60 -96 76 -74 86 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="-110" y="-70" width="220" height="10" fill="#c39338"/><path d="M -110 -70 L 110 -70" stroke="#1d1b29" stroke-width="1"/></g>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="none" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -21 -58 L -12 -234 L 12 -234 L 21 -58 Z" fill="#13295e" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M -13.09090909090909 -78 C -6.545454545454545 -81 6.545454545454545 -81 13.09090909090909 -78" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-13.09090909090909" cy="-78" r="2.4" fill="#c39338"/><circle cx="13.09090909090909" cy="-78" r="2.4" fill="#c39338"/><path d="M -12.181818181818182 -98 C -6.090909090909091 -101 6.090909090909091 -101 12.181818181818182 -98" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-12.181818181818182" cy="-98" r="2.4" fill="#c39338"/><circle cx="12.181818181818182" cy="-98" r="2.4" fill="#c39338"/><path d="M -11.272727272727273 -118 C -5.636363636363637 -121 5.636363636363637 -121 11.272727272727273 -118" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-11.272727272727273" cy="-118" r="2.4" fill="#c39338"/><circle cx="11.272727272727273" cy="-118" r="2.4" fill="#c39338"/><path d="M -8.181818181818182 -186 C -4.090909090909091 -189 4.090909090909091 -189 8.181818181818182 -186" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-8.181818181818182" cy="-186" r="2.4" fill="#c39338"/><circle cx="8.181818181818182" cy="-186" r="2.4" fill="#c39338"/><path d="M -7.2727272727272725 -206 C -3.6363636363636362 -209 3.6363636363636362 -209 7.2727272727272725 -206" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-7.2727272727272725" cy="-206" r="2.4" fill="#c39338"/><circle cx="7.2727272727272725" cy="-206" r="2.4" fill="#c39338"/>
+    <path d="M -34 -58 L -21 -58 L -10 -232 L -24 -234 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M 34 -58 L 21 -58 L 10 -232 L 24 -234 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <g clip-path="url(#vz13c)"><rect x="-100" y="-154" width="200" height="22" fill="#c39338"/>
+      <rect x="-100" y="-145" width="200" height="4" fill="#c4442f"/>
+      <path d="M -100 -150.5 L 100 -150.5 M -100 -135.5 L 100 -135.5" stroke="#dcb468" stroke-width="1.1" stroke-dasharray="2 3"/></g>
+      <path d="M -100 -154 L 100 -154 M -100 -132 L 100 -132" stroke="#1d1b29" stroke-width="1.1" clip-path="url(#vz13c)"/>
+      <path d="M -40 -134 C -42 -122 -46 -112 -48 -100 L -40 -101 C -38 -112 -35 -122 -33 -134 Z" fill="#c39338" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M -49 -100 L -51 -92 M -45 -100.5 L -45 -92 M -41 -101 L -39 -93" stroke="#c39338" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M -82 -218 C -68 -198 -57 -172 -57 -150 L -44 -148 L -26 -150 L -26 -165 L -42 -168 C -52 -174 -60 -192 -70 -214 Z" fill="#8d3122" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M -22 -168 C -30 -171 -38 -170 -42 -167 L -44 -148 C -38 -145 -30 -146 -22 -148 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M 82 -218 C 68 -198 57 -172 57 -150 L 44 -148 L 26 -150 L 26 -165 L 42 -168 C 52 -174 60 -192 70 -214 Z" fill="#8d3122" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 22 -168 C 30 -171 38 -170 42 -167 L 44 -148 C 38 -145 30 -146 22 -148 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <g transform="rotate(-6 0 -160)">
+      <path d="M -30 -166 L 30 -166 L 29 -118 C 20 -112 8 -121 -2 -115 C -12 -110 -22 -118 -30 -113 Z" fill="#f8f1e1" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M -8 -156 c -9 -7 -10 5 -1 3 c 9 -2 10 -10 1 -6 M 2 -154 q 4 -8 8 0 M -14 -152 l 30 0" stroke="#c39338" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M -22 -144 q 5 -3.5 10 0 t 10 0 t 10 0 t 10 0" stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/><path d="M -22 -136 q 5 -3.5 10 0 t 10 0 t 10 0 t 10 0" stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/><path d="M -22 -128 q 5 -3.5 10 0 t 10 0 t 10 0 " stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/>
+      <path d="M 20 -118 l -3 20 l 4 -3 l 3 4 Z" fill="#c4442f" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><circle cx="20" cy="-120" r="6.5" fill="#c4442f" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><circle cx="20" cy="-120" r="2.6" fill="#c39338"/>
+      <rect x="-46" y="-173" width="92" height="12" rx="6" fill="#f8f1e1" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <ellipse cx="-46" cy="-167" rx="3.5" ry="6" fill="#d8cbb0" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="46" cy="-167" rx="3.5" ry="6" fill="#d8cbb0" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <ellipse cx="-23" cy="-165" rx="9.5" ry="7.5" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="23" cy="-165" rx="9.5" ry="7.5" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/></g>
+    <g><ellipse cx="0" cy="-230" rx="92" ry="20" fill="#5e412d" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/><circle cx="-80.0" cy="-237.4" r="4.6" fill="#5e412d"/><circle cx="-71.1" cy="-240.1" r="4.6" fill="#5e412d"/><circle cx="-62.2" cy="-242.0" r="4.6" fill="#5e412d"/><circle cx="-53.3" cy="-243.5" r="4.6" fill="#5e412d"/><circle cx="-44.4" cy="-244.6" r="4.6" fill="#5e412d"/><circle cx="-35.6" cy="-245.5" r="4.6" fill="#5e412d"/><circle cx="-26.7" cy="-246.2" r="4.6" fill="#5e412d"/><circle cx="-17.8" cy="-246.6" r="4.6" fill="#5e412d"/><circle cx="-8.9" cy="-246.9" r="4.6" fill="#5e412d"/><circle cx="0.0" cy="-247.0" r="4.6" fill="#5e412d"/><circle cx="8.9" cy="-246.9" r="4.6" fill="#5e412d"/><circle cx="17.8" cy="-246.6" r="4.6" fill="#5e412d"/><circle cx="26.7" cy="-246.2" r="4.6" fill="#5e412d"/><circle cx="35.6" cy="-245.5" r="4.6" fill="#5e412d"/><circle cx="44.4" cy="-244.6" r="4.6" fill="#5e412d"/><circle cx="53.3" cy="-243.5" r="4.6" fill="#5e412d"/><circle cx="62.2" cy="-242.0" r="4.6" fill="#5e412d"/><circle cx="71.1" cy="-240.1" r="4.6" fill="#5e412d"/><circle cx="80.0" cy="-237.4" r="4.6" fill="#5e412d"/><circle cx="-86.0" cy="-224.3" r="5.2" fill="#5e412d"/><circle cx="-78.2" cy="-221.0" r="5.2" fill="#5e412d"/><circle cx="-70.4" cy="-218.8" r="5.2" fill="#5e412d"/><circle cx="-62.5" cy="-217.1" r="5.2" fill="#5e412d"/><circle cx="-54.7" cy="-215.7" r="5.2" fill="#5e412d"/><circle cx="-46.9" cy="-214.7" r="5.2" fill="#5e412d"/><circle cx="-39.1" cy="-213.8" r="5.2" fill="#5e412d"/><circle cx="-31.3" cy="-213.1" r="5.2" fill="#5e412d"/><circle cx="-23.5" cy="-212.6" r="5.2" fill="#5e412d"/><circle cx="-15.6" cy="-212.3" r="5.2" fill="#5e412d"/><circle cx="-7.8" cy="-212.1" r="5.2" fill="#5e412d"/><circle cx="0.0" cy="-212.0" r="5.2" fill="#5e412d"/><circle cx="7.8" cy="-212.1" r="5.2" fill="#5e412d"/><circle cx="15.6" cy="-212.3" r="5.2" fill="#5e412d"/><circle cx="23.5" cy="-212.6" r="5.2" fill="#5e412d"/><circle cx="31.3" cy="-213.1" r="5.2" fill="#5e412d"/><circle cx="39.1" cy="-213.8" r="5.2" fill="#5e412d"/><circle cx="46.9" cy="-214.7" r="5.2" fill="#5e412d"/><circle cx="54.7" cy="-215.7" r="5.2" fill="#5e412d"/><circle cx="62.5" cy="-217.1" r="5.2" fill="#5e412d"/><circle cx="70.4" cy="-218.8" r="5.2" fill="#5e412d"/><circle cx="78.2" cy="-221.0" r="5.2" fill="#5e412d"/><circle cx="86.0" cy="-224.3" r="5.2" fill="#5e412d"/><path d="M -78.0 -232.8 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -12.0 -229.1 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 54.0 -229.1 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -36.0 -227.5 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 30.0 -226.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -60.0 -226.5 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 6.0 -224.0 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 72.0 -225.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -18.0 -222.1 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 48.0 -221.9 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -42.0 -220.7 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 24.0 -219.2 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -66.0 -219.8 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 0.0 -230.0 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 66.0 -230.8 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -24.0 -228.2 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 42.0 -227.7 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -48.0 -226.9 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 18.0 -225.1 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -72.0 -226.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -6.0 -223.0 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 60.0 -223.5 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -30.0 -221.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 36.0 -220.5 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -54.0 -220.1 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 12.0 -218.1 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/></g>
+    <ellipse cx="-38" cy="-277" rx="5" ry="8" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="38" cy="-277" rx="5" ry="8" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="-281" rx="38" ry="45" fill="#e6c19a" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -36 -268 C -39 -252 -38 -238 -32 -224 C -28 -208 -18 -198 -8 -194 L 0 -190 L 8 -194 C 18 -198 28 -208 32 -224 C 38 -238 39 -252 36 -268 C 31 -260 22 -256 12 -255 C 4 -259 -4 -259 -12 -255 C -22 -256 -31 -260 -36 -268 Z" fill="#4a3829" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M -22 -240 C -22 -228 -19 -218 -14 -209 M -9 -246 C -10 -232 -8 -220 -5 -207 M 9 -246 C 10 -232 8 -220 5 -207 M 22 -240 C 22 -228 19 -218 14 -209 M 0 -250 L 0 -205" stroke="#5c4636" stroke-width="1.3" fill="none"/>
+      <path d="M -16 -244 C -17 -232 -14 -222 -10 -213 M 15 -238 C 15 -228 13 -220 10 -213 M -29 -246 C -29 -236 -27 -228 -24 -222" stroke="#f8f1e1" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/><path d="M -2 -285 C -4 -275 -9 -267 -7.5 -262 C -4.5 -258.5 2.5 -258.5 5.5 -261.5 C 3.5 -266 2.5 -276 2.5 -285 Z" fill="#c49a74"/><path d="M 0 -259 C 10 -264 24 -262 32 -254 C 38 -248 42 -240 44 -232 C 45 -228 41 -227 40 -231 C 36 -241 26 -249 12 -253 C 6 -254.5 2 -255 0 -255 Z" fill="#291f17" stroke="#1d1b29" stroke-width="1"/><path d="M 8 -258 C 18 -259 26 -255 32 -249" stroke="#f8f1e1" stroke-width="1.1" fill="none" opacity=".45"/><path d="M 0 -259 C -10 -264 -24 -262 -32 -254 C -38 -248 -42 -240 -44 -232 C -45 -228 -41 -227 -40 -231 C -36 -241 -26 -249 -12 -253 C -6 -254.5 -2 -255 0 -255 Z" fill="#291f17" stroke="#1d1b29" stroke-width="1"/><path d="M -8 -258 C -18 -259 -26 -255 -32 -249" stroke="#f8f1e1" stroke-width="1.1" fill="none" opacity=".45"/><ellipse cx="-21" cy="-266" rx="7" ry="5" fill="#c4442f" opacity=".22"/><ellipse cx="21" cy="-266" rx="7" ry="5" fill="#c4442f" opacity=".22"/><path d="M -25 -282 C -20 -287 -10 -287 -5 -282 C -10 -278 -20 -278 -25 -282 Z" fill="#f8f1e1"/>
+      <circle cx="-15" cy="-281.4" r="3.9" fill="#1d1b29"/>
+      <path d="M -26 -281.4 C -21 -289 -9 -289 -4 -281.4 C -9 -284.2 -21 -284.2 -26 -281.4 Z" fill="#1d1b29"/>
+      <path d="M -21 -278.4 Q -15 -276.4 -9 -278.4" stroke="#c49a74" stroke-width="1" fill="none"/><path d="M 5 -282 C 10 -287 20 -287 25 -282 C 20 -278 10 -278 5 -282 Z" fill="#f8f1e1"/>
+      <circle cx="15" cy="-281.4" r="3.9" fill="#1d1b29"/>
+      <path d="M 4 -281.4 C 9 -289 21 -289 26 -281.4 C 21 -284.2 9 -284.2 4 -281.4 Z" fill="#1d1b29"/>
+      <path d="M 9 -278.4 Q 15 -276.4 21 -278.4" stroke="#c49a74" stroke-width="1" fill="none"/><path d="M -5 -292 C -12 -297 -20 -298 -28 -293 C -20 -292 -12 -291.5 -5 -287 Z" fill="#1d1b29"/><path d="M 5 -292 C 12 -297 20 -298 28 -293 C 20 -292 12 -291.5 5 -287 Z" fill="#1d1b29"/><path d="M -2.5 -291 L -1.5 -285 M 2.5 -291 L 1.5 -285" stroke="#c49a74" stroke-width="1" stroke-linecap="round"/>
+    <g transform="translate(0 -6)"><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z" fill="#f8f1e1"/><g clip-path="url(#vz13k)"><path d="M -40.06 -337 Q 0 -331 40.06 -343" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -42.22 -366 Q 0 -355 42.22 -362" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -44.83 -391 Q 0 -384 44.83 -395" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -47.35 -422 Q 0 -412 47.35 -420" stroke="#d8cbb0" stroke-width="1.7" fill="none"/></g><g clip-path="url(#vz13k)"><path d="M -60 -334 L 60 -424 L 60 -400 L -60 -310 Z" fill="#c39338"/>
+      <path d="M -60 -322 L 60 -412" stroke="#c4442f" stroke-width="2.6"/>
+      <path d="M -60 -331 L 60 -421 M -60 -313 L 60 -403" stroke="#dcb468" stroke-width="1.2" stroke-dasharray="2 3"/>
+      <path d="M 32 -310 C 36 -350 39 -400 40 -444 L 50 -440 L 50 -300 Z" fill="#d8cbb0" opacity=".55"/></g><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z" fill="none" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/><path d="M -49 -300 C -54 -312 -50 -326 -36 -330 C -12 -336 12 -336 36 -330 C 50 -326 54 -312 49 -300 C 40 -290 -40 -290 -49 -300 Z" fill="#f8f1e1" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -48 -303 C -22 -294 18 -294 48 -304" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -313 C -16 -302 24 -305 50 -315" stroke="#d8cbb0" stroke-width="1.6" fill="none"/>
+    <path d="M -42 -324 C -12 -316 14 -315 42 -325" stroke="#d8cbb0" stroke-width="1.3" fill="none"/></g>
   </g></svg>
     <p>Vezir is an open source chess engine. It runs as WebAssembly in the browser and as C on the desktop.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Source code on GitHub</a></p>
   </div>

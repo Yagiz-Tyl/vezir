@@ -1,113 +1,85 @@
 TITLE: I couldn’t download Stockfish, so I wrote my own engine
-INTRO: A chess coach app, a computer cut off from the internet and the number 4,865,609. This is how Vezir was born.
+INTRO: I wanted a chess coach app powered by Stockfish. I couldn’t install Stockfish. So I wrote my own engine, and within two weeks it was beating bots on Lichess.
 COVER: blog/kapaklar/01-dogus-en.jpg
 TOPICS: Chess engine, Chess bot, Software Development
 ------------------------------------------------------------------ paste everything below into the body
 
-In the last week of November I had a perfectly reasonable plan. I was going to build a chess coach app. Stockfish would analyse the position and I would explain the move in plain human language. "You should play your knight here, because..." Leave the engine work to the strongest engine in the world and focus on the explaining. Smart, right?
+In the last week of November I had a simple plan: a chess coach app. Stockfish would analyse the position, and I would explain the move it found in plain language. “Play your knight here, because...” The strongest engine in the world would do the thinking; I'd do the explaining.
 
-Then I tried to get Stockfish into my development environment and it didn't work. The environment was cut off from the outside world; downloading packages was not allowed. I stared at the screen for a few minutes and then said what may be the most dangerous sentence in the history of chess programming:
+Then I tried to install Stockfish and couldn't. My development environment had no internet access for security reasons: no downloads, no packages. I had two options: drop the project, or write the engine myself.
 
-> "Fine, I'll write the engine myself. How hard can it be?"
+I chose the second. This series is the story of that decision, and this first part covers its first two weeks.
 
-This post is the story of the first two weeks of paying for that sentence.
+## Vezir
 
-## Who is Vezir?
+The engine is called **Vezir**, Turkish for vizier.
 
-Let me introduce him first. The engine is called **Vezir**.
+In chess, the *vezir* is the queen, the strongest piece on the board. In the Ottoman Empire, a vizier sat in the *divan*, the imperial council, and made decisions on behalf of the state. Both fit a chess engine. Before every move, an engine holds a small council of its own: dozens of candidate moves come to the table, each one is weighed, and one is chosen.
 
-In Turkish, *vezir* is the chess queen, the strongest piece on the board. In the Ottoman Empire, a *vezir* (vizier) was the man who sat in the imperial council, the *divan*, and made decisions in the sultan's name. Both felt right. A chess engine holds a divan on every move: hundreds of proposals are made, each one is weighed, most are rejected, one is chosen.
+The Vezir Pasha on the covers is that kind of figure: a tall ceremonial turban, a fur-collared kaftan, a decree in his hands. He takes his decisions very seriously. They aren't always right, as you'll see. I think of this series as his notebook, so I called it *The Divan Notebook*.
 
-My Vezir is that kind of pasha. A big turban and an even bigger ego. He is certain about every move he makes. Sometimes he is even right. You will see both in these posts.
+## What is an engine made of?
 
-## How hard can it be? (Spoiler: perft)
+Roughly speaking, a chess engine does four things:
 
-A chess engine roughly does four things:
+1. It keeps the board in memory and finds the legal moves in every position.
+2. It searches moves, replies and replies to replies, opening them up like the branches of a tree.
+3. Where the search stops, it gives the position a score: “How good is this for White?”
+4. And the one most write-ups skip: it measures whether a change actually made the engine stronger.
 
-1. It keeps the board in memory and finds the legal moves.
-2. It searches moves, replies, and replies to replies, like a tree.
-3. Where the search stops, it gives the position a score: "how good is this for White?"
-4. And the fourth job nobody talks about: measuring whether your change actually made the engine stronger.
+## First, the numbers have to match
 
-The first step looks like the boring one, but it is the dangerous one. If your move generator has a single bug, say you forgot en passant in some corner, or you didn't clear a castling right when a rook moved, the rest of the engine can be as clever as it likes and it won't matter. And you will never find that bug by watching games. The engine does something silly once in a thousand games and you think "hmm, interesting idea".
+The first step looks like the most boring one, but it is the most dangerous. If the move generator has a single bug, say en passant is mishandled in one rare case, or castling rights aren't cleared when a rook moves, nothing else in the engine matters. Worse, bugs like these don't show up when you watch games. They show up once in a thousand games, if that.
 
-The cure is called **perft**. From a position, you count every legal move sequence up to a given depth and compare it with the number everyone knows is correct:
+There is a test for this called **perft**¹. From a given position, you count every legal sequence of moves up to a fixed depth and compare the total with the known correct number. Five half-moves² from the starting position there are exactly **4,865,609** different games. One more or one less, and the move generator has a bug.
 
-```
-perft(position, depth):
-  if depth == 0: return 1
-  total = 0
-  for each legal move:
-    make the move
-    total += perft(position, depth - 1)
-    unmake the move
-  return total
-```
+Vezir matches these numbers exactly on all six standard test positions that chess programmers use. Those numbers would come to my rescue a few days later.
 
-From the starting position there are exactly **4,865,609** different games after 5 plies. Not one more, not one less. Until you hit that number, you have to accept that your engine is not an engine but a random move generator with good manners.
+## How Vezir thinks
 
-Today Vezir matches the perft numbers exactly in all six test positions that chess programmers treat as the standard. Those six numbers would later save my life. I'll get to that.
+The search rests on an old idea: I pick the move that pushes my score as high as possible, and my opponent picks the one that pushes it as low as possible. In other words, I assume my opponent always finds the best reply.
 
-A word on the board, because I loved this when I first heard it: **bitboards**. A chessboard has 64 squares and a computer word has 64 bits. Coincidence? No. "White pawns" is one number, "black knights" is another. Each bit is a square. "Which empty squares can my knight jump to?" becomes a single AND. For bishops, rooks and queens there is a trick called *magic bitboards*: multiply the pattern of blocking pieces by a special number, shift, and you get a table index. They call it magic because it genuinely feels like it.
+The problem is that the chess tree grows very fast. An average position has around 30 legal moves; even six half-moves deep means hundreds of millions of positions. This is where **alpha-beta**³ comes in, and every chess player already knows the idea. When you're considering a move and you find one strong reply that refutes it, you don't check the opponent's other replies. That move is already out. Alpha-beta stops looking at a branch the moment it proves the move is worse than an option it already has.
 
-## How does Vezir think?
+How much this helps depends on the order in which moves are examined. Look at the best move first and most of the tree never has to be opened. That's why Vezir's council has a strict speaking order: first the move remembered from the previous search, then profitable captures, then moves that worked in other branches, and only then everything else.
 
-The core of search is a very old idea: **minimax**. I pick the move that makes my score as high as possible, my opponent picks the one that makes it as low as possible. I assume my opponent is not stupid.
+Then there's the **horizon effect**. Stop the search at exactly the sixth half-move and the engine may happily take the opponent's queen, not seeing that its own queen falls on the very next move. The cure is to keep going when the depth runs out, looking only at captures, until the position calms down.
 
-The problem is that the chess tree grows terrifyingly fast. There are about 30 legal moves in an average position. Even six plies deep means hundreds of millions of positions. This is where **alpha-beta** comes in, and the idea is familiar from real life:
+## From JavaScript to C
 
-You are reading a restaurant menu. You already like the first dish. The first ingredient of the second dish is "boiled liver". Do you need to read the rest? No. That dish is already worse than the first. Alpha-beta does exactly this: the moment it proves a move is worse than what it already has, it stops looking at that branch.
+I wrote the first engine in JavaScript, because the app ran in the browser. It worked, and over a few rounds of improvements it got clearly stronger than its own earlier versions. But it hit its limit quickly: it could look at roughly 300,000 positions per second. In chess, speed is strength. Seeing one move deeper in the same time is worth more than many “clever” ideas.
 
-How well this works depends on move order. Look at the best move first and most of the tree never gets opened. So Vezir's divan has a strict speaking order: first the move remembered from the previous search, then winning captures, then "killer" moves that worked in other branches, and only then the rest. Isn't that how a council works anyway? The senior members speak first.
+I actually wanted to use Rust, but I couldn't fetch the Rust toolchain into that closed environment. I did have a C compiler. So I rewrote the engine in C. The same code now runs both in the browser and on the desktop.
 
-Then there is the **horizon effect**. Cut the search at exactly ply six and Vezir might capture the enemy queen and celebrate: "I won a queen!" Meanwhile, on the very next move, his own queen is lost. A pasha who can't see past the horizon. The cure is **quiescence search**: when the depth runs out, keep looking at captures only until the position "calms down".
+I also changed how the board is stored and switched to **bitboards**⁴. A chessboard has 64 squares, and a modern computer works with numbers 64 bits at a time. One number per piece type, one bit per square. Questions like “which empty squares can my knight reach?” are then answered in a single operation. The grid on the cover is one such number: every square occupied in the starting position. In the computer's notation it's 0xFFFF00000000FFFF.
 
-The rest is a list of accelerators: iterative deepening, a transposition table, null-move pruning, LMR... Each of them deserves its own post. Some of them won me Elo. Some of them only won me sleepless nights.
+How did I know the rewrite was correct? Numbers again. The C version gave those six perft counts exactly, and on 8,946 different positions both engines calculated exactly the same score. A number either matches or it doesn't.
 
-## From JavaScript to C: forgive me, Rustaceans
-
-I wrote the first engine in JavaScript, because the app ran in the browser and that was the easy path. And it worked. It searched about **316 thousand** positions per second. Over four rounds of improvements it gained about **+190 Elo** against its own older versions. Not bad.
-
-But I hit the ceiling quickly. In chess, speed is strength: looking one move deeper in the same time is worth more than many "clever" ideas.
-
-I wanted Rust. I really did. Modern, fast, safe, cool. But in that offline environment I couldn't download Rust's WebAssembly and Windows targets. What did I have? A C compiler. Old, plain, unforgiving C.
-
-I ported the engine to C. It compiles to WebAssembly for the browser and to native code for the desktop. And this is where perft saved my life: the two engines searching **exactly the same number of nodes** at the same depth in the same position was the cleanest possible proof that the port was correct. The number matches or it doesn't. No debate.
-
-The result:
-
-| | Positions per second |
-|---|---|
-| JavaScript | ~316 thousand |
-| WebAssembly (browser) | 0.9 – 1.5 million |
-| Native C | over 2 million |
-
-And the C version went **+137 −12 =52** against the JavaScript version over 201 games. That is **+253 ± 47 Elo**. Without a single new chess idea, just by thinking faster.
-
-Moving to Rust is still on my mind. One day. Maybe.
+The C version looks at about a million positions per second in the browser and more than two million on the desktop. Against the JavaScript version it came out roughly **250 Elo**⁵ stronger. Same chess knowledge; it just thought faster.
 
 ## Vezir takes the field
 
-An engine playing itself on your own computer is like a man shadow boxing in front of a mirror. The real test is other engines.
+Playing your own older versions measures progress. The real test is other engines.
 
-I opened [a bot account](https://lichess.org/@/CLAUDE_BOT-1) for Vezir on Lichess. My Windows desktop is on day and night, and Vezir sits there challenging other bots. On the night of December 1st, at an hour when I should have been asleep, he won his first game against Lichess's Stockfish level 8. Then another one:
+I opened [a bot account](https://lichess.org/@/CLAUDE_BOT-1) for Vezir on Lichess. My Windows PC at home runs day and night, and Vezir plays other bots there. On the night of December 1st it beat Stockfish level 8, the strongest of Lichess's built-in computer opponents, for the first time. Then it did it again:
 
 https://lichess.org/vMmhTvZv
 
 https://lichess.org/ypvsUA2T
 
-I have to admit I sat in front of the screen that night like a pasha myself.
+Since then it has played 189 games of 3+2 blitz⁶, won more than half of them, and its blitz rating is above 2300. It still loses to strong bots, and the way it loses is instructive: the opening ends level, then in the middlegame the position slowly gets worse. No single big blunder, just many small misjudgements.
 
-Since then Vezir has played 189 games of 3+2 blitz against bots: **112 wins, 42 losses, 35 draws**. His blitz rating is around 2326. He still loses often to stronger bots, and the way he loses is instructive. The opening ends equal, then in the middlegame the position slowly, almost invisibly, slides away. No single blunder, just a pile of small misunderstandings.
+Looking for the reason led me to neural networks. In the next part, I give Vezir an evaluation that learns from its own games. My first attempts lost badly to the old method, and when I found out why, I couldn't stop laughing.
 
-Finding out why took me to neural networks.
+Vezir is open source: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
 
-## What's next?
+---
 
-In the next post I give Vezir a brain: a small neural network that learns from its own games, an NNUE. My first attempts lost **up to 142 Elo** to the old handcrafted evaluation. The reason was so boring and so simple that I laughed out loud when I found it.
+## Notes
 
-By the way, what inspired me to write these posts was the blog of the developer of the Tofiks engine here on Lichess. If he can write about a dog playing chess, I can write about a pasha.
-
-Vezir is open source, the code is on GitHub: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
-
-See you soon. The pasha is calling the divan to order.
+1. **Perft:** Short for “performance test”. It checks that move generation is correct purely by counting, without playing a single game.
+2. **Half-move:** One side's move. White's move and Black's reply together make two half-moves.
+3. **Alpha-beta:** A search method that cuts off branches once they are proven unable to change the result. Examined in the right order, it lets the engine search much deeper in the same time.
+4. **Bitboard:** A way of storing the board as 64-bit numbers. “White pawns” is one number; if a bit is 1, there is a white pawn on that square.
+5. **Elo:** The rating that measures relative strength in chess. Between two players 100 Elo apart, the stronger one scores about 64% of the points.
+6. **3+2:** A time control where each player gets 3 minutes and 2 seconds are added to the clock after every move.

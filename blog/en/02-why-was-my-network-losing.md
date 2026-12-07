@@ -1,98 +1,99 @@
 ---
-baslik: Why was my neural network losing?
-ozet: I gave Vezir a brain, and the brain lost up to 142 Elo to the old handcrafted evaluation. The culprit was a single number: 2.6.
+baslik: Kilograms in one pan, pounds in the other: why my neural network kept losing
+ozet: I gave Vezir an evaluation that learns from its own games. It lost to the old handcrafted rules. The culprit was a single forgotten number: 2.6.
 tarih: 2026-12-07
 kapak: 02-terazi-en.jpg
 slug: why-was-my-network-losing
 seri: 2
 ---
 
-# Why was my neural network losing?
+# Kilograms in one pan, pounds in the other: why my neural network kept losing
 
-In the last post I told the story of how Vezir was born. He was fast, his perft numbers matched, he had beaten Stockfish level 8 on Lichess. But against strong bots the same thing kept happening: the opening ended equal, and then the position slowly, quietly went bad.
+In the last part, I described how Vezir was born. It was fast, its perft numbers matched, and it had beaten Stockfish level 8 on Lichess. But against strong bots the same thing kept happening: the opening ended level, then the position slowly and quietly got worse.
 
-There was no blunder. There was a pile of small misunderstandings. And all of them came from the same place: the part where Vezir looks at a position and decides "is this good or bad?" In other words, the **evaluation**.
+There was no single big mistake, just a lot of small misjudgements. They all came from the same place: the part of Vezir that looks at a position and decides “is this good or bad?” That part is called the **evaluation**.
 
-## A handcrafted pasha
+## Handcrafted rules
 
-Until then Vezir's evaluation was handcrafted. Think of it as a list of rules inside a pasha's head:
+Until then, Vezir's evaluation was handcrafted. Think of it as a list of rules in a pasha's head:
 
-- A pawn is 100 points, knights and bishops about 320, a rook 500, a queen 900.
-- A knight on the rim is bad, in the centre it is good.
+- A pawn is worth 1, a knight or bishop a bit over 3, a rook 5, a queen 9.
+- A knight on the rim is dim.
 - A rook is happy on an open file.
-- The king should be castled in the middlegame and march to the centre in the endgame.
-- Doubled pawns are bad, passed pawns are good, and dozens more.
+- The king should hide in the middlegame and march to the centre in the endgame.
+- Doubled pawns are bad, passed pawns are good. And dozens more.
 
-Instead of tuning the weights of these rules by hand, there is a method called **Texel tuning**. The idea is lovely: take a million positions and know who won each game. Then adjust the weights so that whenever the evaluation says "White is better", White actually tends to have won. Over a million positions, 83 parameters changed and the error went from 0.08230 to 0.08148. A small but honest improvement.
+I didn't tune the weights of these rules by hand; I let the computer do it¹. You take a million positions from games whose results you know. Then you adjust the weights so that when the evaluation says “White is better”, White did in fact mostly win. The tuning lowered the error a little.
 
-But however long the list of rules gets, it hits a wall. In chess, the answer to "why?" rarely fits into a rule.
+But however long the list gets, it hits a ceiling. In chess the answer to “why is this position good?” rarely fits into a single rule.
 
 ## A brain that learns from its own games
 
-Nearly every strong engine today evaluates positions with a small neural network. It is called **NNUE**: an efficiently updatable neural network.
+Today almost every strong engine evaluates positions with a small neural network. These networks are called **NNUE**².
 
-The "efficiently updatable" part is the secret. A move only moves one or two pieces. So instead of computing the first layer from scratch every time, you subtract the contribution of the pieces that moved and add the new one. Vezir compared this against a full recomputation on 23,077 positions and got exactly the same answer every time. That became my second sacred count after perft.
+The trick is speed. A move changes only one or two pieces on the board. The network's expensive first layer isn't recomputed from scratch each time; only the contribution of the pieces that moved is subtracted and the new one added. The running sum where this is kept is called the **accumulator**³. I checked it on thousands of positions: the shortcut and a full recomputation agreed to the last digit.
 
-Vezir's network is small:
+Vezir's network is small. The input is the board itself: which piece stands on which square. In the middle there's a 256-neuron layer that looks at the position from each side's point of view separately. At the output, a single number: the score of the position.
 
-- 768 inputs per side: 12 piece types × 64 squares.
-- They feed into a 256-neuron "accumulator".
-- The two sides' accumulators are put side by side, pass through a simple activation and collapse into a single number: the score.
+What would it learn from? I didn't want to use anyone else's data. Vezir played thousands of games against itself. Each game began with a few random moves so the games wouldn't be copies of each other. Those games produced millions of positions, each labelled with the engine's score at the time and the final result of the game. I wrote the training program myself as well.
 
-The weights are stored as 16-bit integers and computed with WebAssembly SIMD in the browser.
-
-So what does the network learn from? I didn't want to use anyone else's data. Vezir played against himself. 5,000 nodes per move, each game starting with 8 or 9 random opening moves so the games don't copy each other. Quiet positions were filtered out and each one was labelled with the engine's score and the game result. 4.3 million positions for the first network. I wrote the trainer myself, in C as well.
-
-I trained it. The loss went down. The graphs were beautiful. I plugged the network into the engine and played it against the old handcrafted evaluation.
+I trained it. The training error went down, the charts looked lovely. I plugged the network into the engine and played it against the old handcrafted evaluation.
 
 It lost.
 
-I trained it a few more times with different settings. It lost every time: **−70 Elo** at best, **−142 Elo** at worst.
+I trained it again several times with different settings. It lost every time: at best 70 Elo behind, at worst **142 Elo** behind.
 
-## When something should win but loses
+## When it should win and doesn't
 
-I'll admit I argued with myself a bit here. Every strong engine in the world had switched to NNUE and gained a lot of Elo. Mine was losing to a list of handwritten rules. I questioned everything: is the network too small? Too little data? Wrong learning rate? Does it need mirror symmetry?
+This is where I started arguing with myself. This method had carried every strong engine forward, and mine was losing to a list of rules. I questioned everything I could think of. Is the network too small? Too little data? Is the training set up wrong?
 
-The answer was none of those. The answer was much more boring.
+None of the above. The answer was far more boring.
 
-When you train a network you give it a target: "predict this number for this position". My target was a blend of two things:
+When you train a network, you give it a target: “for this position, predict this number.” My target was a mix of two things: the score the engine gave the position, and the actual result of the game. I first turned the score into a winning chance, then blended it with the result.
 
-```
-target = λ · sigmoid(engine_score / 400) + (1 − λ) · game_result
-```
+The problem was in that conversion. When Vezir said “I'm a pawn up”, in real games that meant about a 66% chance of winning. My formula said 56% for the same position. I had actually found the number that closes that gap earlier, while tuning the weights: **2.6**. I had simply forgotten to use it when preparing the network's target.
 
-I was mixing the engine's score with the game result. Reasonable on paper. The problem: my handcrafted evaluation's scores did not live on the `sigmoid(score / 400)` scale. I had already found the scaling constant during Texel tuning. It was called K and its value was **2.6**. The right conversion was `sigmoid(2.6 · score / 400)`.
+So I was handing the network two numbers, one weighed in kilograms and the other in pounds, and asking it to learn the average. The network did its best and learned something in between that matched neither.
 
-So I was handing the network two weights measured on two different scales, adding them together and saying "learn this". Kilograms in one pan of the scale, pounds in the other. The network did its best and learned a world somewhere in between that resembled neither.
+The fix was that one number, in two places. Same data, same network, same training program, and the result:
 
-The fix was one line. I made the target consistent and adjusted the scale at inference to match (400 / 2.6 ≈ 154). Same data, same network, same trainer:
+> From 70–142 Elo behind to **115 Elo ahead**.
 
-> From −142 Elo to **+115 ± 55 Elo**.
+When I found the bug, I laughed out loud. A longer match confirmed the fix. All that soul-searching about the network's design, and it was a forgotten factor.
 
-A longer overnight test confirmed it: **+105.7 ± 39.1** over 210 games. I laughed out loud when I found it. The thing I had been agonising over as "network architecture" was a scaling constant.
+The scale on the cover shows that moment: the neural network in one pan, the handcrafted rules in the other. Look at what's stamped on the little brass weight in the network's pan.
 
-The lesson from this became the rule for everything I did afterwards: **when something should obviously win but loses, check the units, scales and signs first.** The problem is almost never in the cool part. It is always in the boring plumbing.
+Since then I've had one more rule: when something should clearly win but loses, I check the units, the scales and the signs first. The problem usually isn't in the exciting part. It's in the plumbing.
 
-## Lower loss, weaker engine
+## Lower error, weaker engine
 
-There was one more lesson, and that one almost fooled me.
+One more thing nearly fooled me.
 
-In the next experiment I gave the network mirror symmetry. The idea: flipping the board left to right doesn't change chess (castling aside, but that's another story), so let the network know that from the start. The new network had **lower loss** on the validation data. On paper it was better.
+Next I changed the network's structure: when the king was on the right half of the board, the network mirrored the board and always looked at it from the left half. That way it wouldn't have to learn the same thing twice. The new network's measured error came out lower.
 
-In games it lost **−113 ± 47 Elo** to the plain network.
+In games it lost by **113 Elo** to the old network.
 
-With that amount of data, the network had drifted into memorising. A loss curve is a hint, not a verdict. Games give the verdict. This idea now rests in the graveyard that is the topic of the next post.
+The likely cause was too little data. The positions I measured the error on came from the same games as the training positions, so that lower error painted a rosier picture than reality. A training chart gives you a hint; games give you the verdict. That idea now lies in the next part's graveyard.
 
 ## The second network and beyond
 
-What came next was less dramatic and more fun. My Windows desktop kept generating data at night with Vezir playing himself. The second network was trained on 8.02 million positions, validation loss went from 0.01414 to 0.00826, and it was accepted against the first network in a sequential test (SPRT) with **+68 ± 29 Elo** over 317 games. The bot on Lichess plays with this network now.
+What came next was less dramatic and more fun. My Windows PC kept playing Vezir against itself at night to generate data. The second network was trained on about twice as much data and beat the first by around 70 Elo. The bot on Lichess plays with this network today.
 
-To see where the network is weak, I picked 5,000 puzzles from Lichess's open puzzle database and gave Vezir 100 thousand nodes on each. The second network solved 93.5% of them. Nearly flawless on mates and forks. But 76% on zugzwang, around 78% in queen endgames. So Vezir knows how to attack but not how to wait, how to recognise the moments where "doing nothing is the best move". A flaw worthy of a pasha.
+To see where the network was weak, I picked 5,000 puzzles from Lichess's public puzzle database and had Vezir solve them. It solved 93% of them. Nearly flawless on mates and forks. But noticeably weaker in zugzwang⁴ positions and queen endgames. Vezir knows how to attack; it doesn't yet know how to wait, or when doing nothing is the best move.
 
-That's why the data for the third network is already collected: more than 143 million positions, more than a third of them endgame positions with ten pieces or fewer. Net 3 will be trained and, like everything else, measured in games first. If it wins, you'll see it here. If it loses, you'll see that too, because:
+The data for the third network is already collected: more than 140 million positions, a third of them endgames with ten pieces or fewer. It will be trained and, like everything else, measured in a match first. Whatever the result, you'll read about it here.
 
 ## What's next?
 
-The next post is my favourite in this blog: the graveyard of ideas that didn't work. Techniques that look great on paper and win Elo in strong engines, but came out zero or negative in mine. Each with its own turbaned tombstone.
+The next part is the graveyard of ideas that didn't work: eight ideas that look wonderful in theory and, once put to the test, gained Vezir nothing.
 
 Vezir is open source: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
+
+---
+
+## Notes
+
+1. **Automatic tuning:** Letting the computer adjust an evaluation's weights so they agree as well as possible with real game results.
+2. **NNUE:** The small, fast neural network chess engines use to evaluate positions. The name stands for “efficiently updatable neural network”.
+3. **Accumulator:** The intermediate result of the network's first layer, carried from move to move. When a piece moves, only that piece's contribution is updated instead of recomputing everything.
+4. **Zugzwang:** A position where it's your turn and every move makes things worse. The kind of position that makes you wish you could pass.

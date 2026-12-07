@@ -1,106 +1,108 @@
 ---
-baslik: The graveyard of ideas that didn't work
-ozet: Ideas that win Elo in strong engines and came out zero or negative in mine. A tombstone for each, and a turban on every stone.
+baslik: Here lie good ideas: a graveyard of engine features that didn't work
+ozet: Eight ideas that have worked in strong engines for years and gained Vezir nothing. A tombstone for each.
 tarih: 2026-12-07
 kapak: 03-mezarlik-en.jpg
 slug: graveyard-of-ideas
 seri: 3
 ---
 
-# The graveyard of ideas that didn't work
+# Here lie good ideas: a graveyard of engine features that didn't work
 
-There is a side of chess programming you don't see much on social media. You read about an idea. The idea is beautiful, logical, has a cool name, has a page on the Chess Programming Wiki and is used in every strong engine in the world. You sit down one evening and implement it. Overnight your computer plays thousands of games. In the morning you get up and look at the result:
+There's a side of engine writing nobody brags about. You read about an idea. It makes sense, it has a cool name, strong engines have used it for years. You sit down one evening and write it. All night the computer plays the new version against the old one. In the morning you check: nothing. Or worse, the engine got weaker.
 
-**+0.4 ± 7.1 Elo.**
+This part is dedicated to the memory of those ideas. The eight tombstones on the cover are the eight ideas in this post. Before the tour, let me explain what killed them.
 
-In other words, nothing. In statistics speak: "maybe a bit better, maybe a bit worse, most likely the same". A whole night, a pasha's sleepless divan, and the result is zero.
+## How an idea dies
 
-This post is in memory of those ideas. Before we tour the graveyard, I need to tell you what killed them.
+The only honest way to know whether a change made the engine stronger is to play the new version against the old one, many times. But how many games? Luck plays a bigger role in chess than people think. Either of two equally strong engines can easily win a 50-game match. Catching a small difference takes thousands of games; even 10,000 games only pin a small difference down to about ±5 Elo. You can't spend days on every idea.
 
-## The executioner: SPRT
+For this I use a test called **SPRT**¹. After every game, it weighs the evidence. The moment the evidence leans far enough one way, it stops and gives its verdict: accept or reject. Sometimes it decides in a few hundred games, sometimes it takes a few thousand.
 
-The only honest way to know whether a change makes the engine stronger is to play the new version against the old one for a lot of games. But how many? 50 is not enough; luck is so big that two identical engines can easily show a 30 Elo gap over 50 games. 10,000 games gives a clear answer, but you can't spend days on every experiment.
+My rule is simple: **no change goes into the engine without being measured.** However good it looks.
 
-The answer is **SPRT**, the sequential probability ratio test. The test asks two questions up front: "does this change gain at least this much Elo, or nothing at all?" After every game it weighs the evidence. The moment the evidence tips far enough to one side, it stops and gives its verdict: **ACCEPT** or **REJECT**. Sometimes it decides in 300 games, sometimes it takes 3,000.
+To read the tombstones, you only need two things:
 
-My rule is simple: **nothing goes into the engine without being measured.** No matter how pretty it is. No matter whose engine it worked in.
+- A number like **+0.4 ± 7.1** is the difference the test found. The first number is the estimate; the part after ± is the uncertainty². “+0.4 ± 7.1” means the real difference is somewhere between losing about 7 Elo and gaining about 8. Most likely zero.
+- **REJECTED** means the test stopped and concluded “this change doesn't make the engine stronger.” Its effect is most likely zero or negative.
 
-The tests run at night on my Windows desktop. The first thing I do in the morning, before coffee, is check the results. Some mornings go well. Most mornings I put up another stone in this graveyard.
+One more note: some of these stones date from the engine's earlier JavaScript days. Those ideas were measured on that version, and died there.
 
-Let's take a walk.
+Let's take the tour. Left to right.
 
 ---
 
-### Singular extensions
+### 1. Singular extension
 
-*Here lies the idea that realised the best move was truly the only good move, and thought about it deeper.*
+In some positions there's only one move that saves you, and everything else loses. When you find a move like that, you double-check it. That's the idea: think about the one good move a little deeper than usual, because the game probably hinges on it.
 
-Magnificent on paper. If one move is much better than all the others, it is probably critical. Search it one ply deeper. Considered a backbone of modern engines.
+The verdict: **+0.4 ± 7.1.** No difference at all. Either Vezir already saw those critical moves deeply enough, or the cost of the extra thinking ate up the gain. I still don't know which.
 
-In mine: **+0.4 ± 7.1 Elo.** Zero. Either Vezir already saw those critical moves deep enough, or my implementation couldn't win back the extra time it spent. I still don't know which. Neither does the tombstone.
+### 2. Correction history
 
-### Correction history
+If you keep telling yourself “I'm fine in this structure” and keep losing in it, sooner or later you'll see that structure and think “careful, don't overrate it.” That's the idea: when the engine's first impression says “good” and deeper thought shows the position is actually bad, it notes the mistake. Next time a similar position comes up, it corrects its first impression accordingly.
 
-*Here lies the idea that remembered which pawn structures fooled the evaluation and tried to correct them.*
+The verdict: **−5.6 ± 9.1.** Slightly negative, but within the uncertainty. Most likely Vezir's neural network was already making those corrections on its own, and the extra bookkeeping only slowed things down.
 
-The idea: the engine evaluates a position, then the search finds something quite different. Write that difference into a table keyed by pawn structure, and correct the evaluation by that much next time. A pasha who learns from his own mistakes. How romantic.
+### 3. Aggressive null move
 
-In mine: **−5.6 ± 9.1 Elo.** Slightly negative. Probably there weren't long enough games and searches to fill the table, or the neural network was already making those corrections itself.
+Vezir has a shortcut that works very well: “Even if I give my opponent a free extra move, they can't hurt me, so this position is good and there's no need to think further.” It's called the **null move**³. I tried using this shortcut more aggressively, reaching the “they can't hurt me” verdict with less checking.
 
-### Aggressive null-move pruning
+The test **rejected** it. Vezir did think faster, but in some of the places where it declared “no danger” and moved on, there was danger. Remember that Vezir's weak spot was zugzwang: positions where you'd love to pass but can't. A shortcut built on “what if I pass?” goes wrong exactly there.
 
-*Here lies the idea that took "even if I pass, my opponent can't do anything" a little too seriously.*
+### 4. LMR 2.25
 
-Null-move pruning is already in Vezir and it works very well: if you can pass your turn and the opponent still can't hurt you, the branch is good enough, stop looking. So I thought: "if I prune harder, it'll be faster."
+When time is short, you properly calculate the first three of the ten moves that come to mind and only glance at the rest. Vezir does the same: it sorts the moves from most to least promising and looks at the ones at the bottom more briefly. This is called **LMR**⁴. A single setting decides how brief that glance is. I pushed it to 2.25.
 
-In mine: **REJECTED.** Faster, yes. But some of the branches it pruned contained real dangers. An overconfident pasha had silenced exactly the advisor he needed to hear.
+The test **rejected** this one too. Pushing it the other way changed nothing either. The value I'd started with was already good. Sometimes the best setting is the first one, and the only way to find that out is to spend two tests on it.
 
-### LMR 2.25
+### 5. Narrow window
 
-*Here lies the setting that thought it knew better than me how to treat the moves at the end of the list.*
+If you're sure a product costs between 100 and 120, you only look on that shelf and you're done quickly. If it turns out to cost 150, you search the whole shop again. Each round, Vezir uses the previous round's result to pick a range, “the score will probably land around here”, and only looks inside it. It already did this; I tried narrowing the range further.
 
-LMR searches moves late in the ordering more shallowly, because they are usually bad. How much more shallowly? That depends on a constant. I set it to 2.25: **REJECTED.** I set it to 1.75: neutral. The value in the middle was already fine. Sometimes the best setting is the one you started with, and the only way to learn that is to spend two nights.
+The verdict: **+1.8 ± 7.3.** Within the uncertainty again. This stone should say “maybe”.
 
-### Narrow window
+### 6. Mirrored network
 
-*Here lies the idea that hoped to save time by starting the search with a narrower window.*
+I covered this in the previous part, but it deserves a place in the graveyard. I changed the network's structure so that it always looks at the position from the same half of the board, whichever side the king is on. The measured error came out lower. In games, it scored **−113 ± 47** against the old network.
 
-Aspiration windows: start with a narrow range around the previous search's result and widen it if it fails. I narrowed my window to 15 centipawns.
+It has the tallest stone in the graveyard, and the most ornate turban: a gold band like the pasha's own, and a star on top. It was the idea I believed in most.
 
-In mine: **+1.8 ± 7.3 Elo.** Inside the noise again. This stone just says "maybe".
+### 7. Fifty-move scaling
 
-### The mirrored network
+In chess, if 50 moves go by with no capture and no pawn move, the game ends in a draw⁵. The idea: as you get close to that limit, gradually tone down the feeling of “I'm winning.” “I'm three pawns up, but nothing has happened for 40 moves. Maybe I'm not as far ahead as I think. I should do something.”
 
-*Here lies the network that beat everyone on paper and lost to everyone in games.*
+The result was interesting. When Vezir was ahead, its draw rate really did go down. But it didn't show up in the overall score: **−4 ± 18.** I haven't buried this idea for good; one day I'll try it again in longer games. The soil is still fresh.
 
-I told this one in the last post, but it deserves a place in the graveyard. The mirror-symmetric network had lower validation loss and lost **−113 ± 47 Elo** to the plain network. It has the biggest stone in the graveyard. And the fanciest turban.
+### 8. Multi-move ponder
 
-### Fifty-move scaling
+Vezir doesn't sit idle while its opponent thinks. It guesses the opponent's most likely move and starts thinking as if that move had been played. This is called **pondering**⁶. If the guess is right, time is saved. I thought: why one move? Think about the three most likely moves at once.
 
-*Here lies the idea that learned not to get excited about positions that are obviously heading for a draw.*
-
-This is the newest one, the soil is still fresh. Pull the evaluation towards zero as the fifty-move rule approaches: "I'm three pawns up, but nobody has captured anything for 40 moves, maybe I'm not that far ahead." Plus a separate scaling for drawish endgames.
-
-The result was interesting. When Vezir was ahead, his draw rate dropped from 22% to 16.5%. So he really did fall into fewer draws. But the overall score didn't change: **−4 ± 18 Elo** over 760 games. Both together: **−9 ± 19**. Fewer draws, but the same score. I haven't fully buried this one; one day I'll dig it up again for longer time controls. For now the stone says "temporary".
-
-### Multi-move pondering
-
-*Here lies the greedy idea that tried to think ahead about all of the opponent's likely moves.*
-
-This one never even played a match. Pondering means thinking on the opponent's time about the move you expect them to play. I said, "why only one move? Think about the three most likely ones." I worked it out on paper: with the time split three ways, each one stays so shallow that thinking deeply about a single move comes out better on average. It died on the calculation and arrived at the graveyard on a stretcher.
+This idea never made it to a match, which is why its stone says **NO MATCH**. I worked it out on paper first. Prepare for three replies at once and you're properly prepared for none: split the time three ways and each guess stays so shallow that thinking deeply about a single move does better on average. It died on paper.
 
 ---
 
 ## Leaving the graveyard
 
-None of these ideas are bad. Most of them have been working for years in engines far stronger than mine. But the value of a technique depends on the rest of the engine. An idea that gives +20 Elo in another engine can give zero in yours, because your engine has already closed that gap some other way, or is not yet strong enough to reach it.
+None of these ideas is bad. Most of them have been working for years in engines far stronger than Vezir. But an idea's value depends on the rest of the engine. An idea that makes one engine stronger may do nothing in yours. Maybe your engine already covers that gap another way; maybe it isn't yet strong enough for that gap to matter.
 
-So "everyone does it" is not a reason. It is a hypothesis to test.
-
-And I should say this too: the graveyard is crowded, but it isn't the whole story. Ideas were accepted in the same process. Searching with two threads (Lazy SMP): **+83 Elo**. The second neural network: **+68**. And a **+159** won without adding any chess knowledge, just by using the clock more wisely. That one comes two posts from now.
-
-In the next post, it's not the engine but the bot that gets into trouble. Including how a single mouse click lost a game.
+So “everyone does it” is not a reason. It's a guess waiting to be tested.
 
 Rest in Elo.
 
+The graveyard is crowded, but Vezir's story isn't only tombstones. In the same period some ideas passed the test. Thinking on two cores instead of one brought more than 80 Elo. The second neural network, around 70. And **+159**, gained without adding any chess knowledge at all, just by using the clock more wisely. That's Part V.
+
+The next part leaves the engine and turns to the bot, including the mouse click that cost a game.
+
 Vezir is open source: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
+
+---
+
+## Notes
+
+1. **SPRT:** Short for “sequential probability ratio test”. Instead of fixing the number of games in advance, it looks at the evidence after every game and stops once there is enough. It is the standard yardstick of chess engine development.
+2. **Uncertainty (±):** Shows the range the true difference lies in with about 95% confidence. If the range includes zero, there isn't enough evidence to say there's a difference.
+3. **Null move:** The engine pretends to hand the move to its opponent for free and checks whether the position is still good. If it is, it cuts that branch without thinking further.
+4. **LMR:** Short for “late move reductions”. Moves near the end of the list are searched less deeply; if one turns out surprisingly good, it's searched again at full depth.
+5. **Fifty-move rule:** If both sides make 50 moves in a row without a capture or a pawn move, the game can be declared a draw. On Lichess and in computer matches the draw is applied automatically.
+6. **Pondering:** Thinking on the opponent's time by guessing their most likely move in advance. If the guess is right, that time is gained for free.

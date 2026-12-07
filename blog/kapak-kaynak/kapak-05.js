@@ -10,9 +10,9 @@ exports.svg = () => {
   const cap = (y, up) => `<rect x="${cx - 178}" y="${y}" width="356" height="30" rx="4" fill="${P.cobalt}"/>
     <rect x="${cx - 166}" y="${up ? y + 30 : y - 8}" width="332" height="8" fill="${P.gold}"/>
     ${[-120, -60, 0, 60, 120].map((d) => L.star8(cx + d, y + 15, 6, P.goldL)).join('')}`;
-  const mark = (y, txt) => `<line x1="${cx + 70}" y1="${y}" x2="${cx + 104}" y2="${y}" stroke="${P.ink}" stroke-width="2"/>
-    <line x1="${cx + 196}" y1="${y}" x2="${cx + 226}" y2="${y}" stroke="${P.ink}" stroke-width="1" stroke-dasharray="2 4"/>
-    ${L.mono(cx + 236, y + 6, txt, { size: 17, color: P.ink })}`;
+  const mark = (y, txt, dash) => `<line x1="${cx - r - 10}" y1="${y}" x2="${cx + r + 10}" y2="${y}" stroke="${P.ink}" stroke-width="2" ${dash ? 'stroke-dasharray="7 6"' : ''} clip-path="url(#g)"/>
+    <line x1="${cx + 172}" y1="${y}" x2="${cx + 226}" y2="${y}" stroke="${P.ink}" stroke-width="1" stroke-dasharray="2 4"/>
+    ${L.mono(cx + 236, y + 6, txt, { size: 18, color: P.ink })}`;
   const by = 790;
   return L.svg(`
     ${L.paper()}
@@ -29,18 +29,17 @@ exports.svg = () => {
     <path d="M ${cx - r + 22} ${t + 24} C ${cx - r + 22} ${t + 90} ${cx - 70} ${t + 160} ${cx - 50} ${t + 190}" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.7"/>
     ${post(cx - 160)}${post(cx + 160)}
     ${cap(t - 30, true)}${cap(b, false)}
-    <rect x="${cx - 190}" y="${b + 30}" width="380" height="${by - b - 30}" fill="${P.deep}"/>
-    ${mark(b - 180, L.tx('sert sınır', 'hard limit'))}${mark(b - 110, L.tx('yumuşak sınır', 'soft limit'))}
-    ${L.vezir(470, by, 0.86, { mood: 'calm', look: 1, kaftan: P.coral })}
+    <rect x="${cx - 190}" y="${b + 46}" width="380" height="${by - b - 46}" fill="${P.deep}"/>
+    ${mark(b - 180, L.tx('sert sınır', 'hard limit'), false)}${mark(b - 110, L.tx('yumuşak sınır', 'soft limit'), true)}
+    ${L.vezir(440, by, 1.02, { mood: 'calm', look: 1, kaftan: P.coral })}
 
     ${L.label(W - 160, 220, L.tx('Süre yönetimi · 140 oyun', 'Time management · 140 games'), { size: 16, anchor: 'end', op: 0.8 })}
-    ${L.display(W - 160, 340, '+159', { size: 120, anchor: 'end' })}
+    <text x="${W - 160}" y="340" font-family="Gloock" font-size="120" text-anchor="end" fill="${P.ink}"><tspan font-family="Crimson Pro" font-weight="700" font-size="104" dy="-4">+</tspan><tspan dy="4">159</tspan></text>
     <line x1="${W - 390}" y1="376" x2="${W - 160}" y2="376" stroke="${P.coral}" stroke-width="3"/>
-    ${L.mono(W - 160, 420, '+76  −16  =48', { size: 18, anchor: 'end' })}
-    ${L.label(W - 160, 458, L.tx('yeni bilgi yok · yalnız sabır', 'no new knowledge · just patience'), { size: 15, anchor: 'end', op: 0.7 })}
+    ${L.label(W - 160, 420, L.tx('yeni bilgi yok · yalnız sabır', 'no new knowledge · just patience'), { size: 15, anchor: 'end', op: 0.7 })}
 
-    ${L.label(120, by + 52, L.tx('Levha V', 'Plate V'), { size: 18, color: P.coral })}
-    ${L.label(W - 120, by + 52, L.tx('Vezir · divan defteri', 'Vezir · the divan notebook'), { size: 18, anchor: 'end', op: 0.75 })}
+    ${L.label(120, 836, L.tx('Bölüm V', 'Part V'), { size: 18, color: P.coral })}
+    ${L.label(W - 120, 836, L.tx('Vezir · divan defteri', 'Vezir · the divan notebook'), { size: 18, anchor: 'end', op: 0.75 })}
     ${L.frame()}
     ${L.grainTop()}
   `);

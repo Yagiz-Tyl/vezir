@@ -1,6 +1,6 @@
 ---
 baslik: Sinir ağım neden kaybediyordu?
-ozet: Vezir'e bir beyin taktım ve beyin, eski el yapımı hesaba 142 Elo'ya kadar kaybetti. Suçlu bir sayıydı: 2,6.
+ozet: Vezir'e kendi oyunlarından öğrenen bir beyin taktım. Beyin, eski el yapımı kurallara kaybetti. Suçlu, unutulan tek bir sayıydı: 2,6.
 tarih: 2026-12-07
 kapak: 02-terazi.jpg
 slug: sinir-agim-neden-kaybediyordu
@@ -9,90 +9,91 @@ seri: 2
 
 # Sinir ağım neden kaybediyordu?
 
-Geçen yazıda Vezir'in nasıl doğduğunu anlatmıştım. Hızlıydı, perft sayıları tutuyordu, Lichess'te Stockfish seviye 8'i yenmişti. Ama güçlü botlara karşı oynadığı oyunlarda hep aynı şey oluyordu: açılış eşit bitiyor, sonra konum yavaş yavaş, sessizce kötüleşiyordu.
+Geçen bölümde Vezir'in nasıl doğduğunu anlattım. Hızlıydı, perft sayıları tutuyordu, Lichess'te Stockfish seviye 8'i yenmişti. Ama güçlü botlara karşı hep aynı şey oluyordu: açılış eşit bitiyor, sonra konum yavaş yavaş, sessizce kötüleşiyordu.
 
-Bir hata yoktu. Bir sürü küçük yanlış anlama vardı. Ve bu yanlış anlamaların hepsi aynı yerden geliyordu: Vezir'in konuma bakıp "bu iyi mi kötü mü?" diye karar verdiği yer. Yani **değerlendirme**.
+Ortada tek bir büyük hata yoktu; bir sürü küçük yanlış değerlendirme vardı. Hepsi de aynı yerden geliyordu: Vezir'in bir konuma bakıp “bu iyi mi, kötü mü?” diye karar verdiği yer. Buna **değerlendirme** deniyor.
 
-## El yapımı bir paşa
+## El yapımı kurallar
 
-O ana kadar Vezir'in değerlendirmesi el yapımıydı. Bunu bir paşanın kafasındaki kurallar listesi gibi düşünün:
+O güne kadar Vezir'in değerlendirmesi el yapımıydı. Bir paşanın kafasındaki kurallar listesi gibi düşünün:
 
-- Piyon 100 puan, at ve fil 320 civarı, kale 500, vezir 900.
+- Piyon 1 puan, at ve fil 3'ün biraz üstü, kale 5, vezir 9.
 - At kenarda kötü, merkezde iyi.
-- Kale açık hatta mutlu.
-- Şah oyun ortasında rok yapmış olmalı, oyun sonunda merkeze yürümeli.
-- Çift piyon kötü, geçer piyon iyi, ve daha onlarca kural.
+- Kale açık hatta rahat eder.
+- Şah oyun ortasında saklanmalı, oyun sonunda merkeze yürümeli.
+- Çift piyon kötü, geçer piyon iyi. Ve daha onlarca kural.
 
-Bu kuralların ağırlıklarını elle ayarlamak yerine **Texel ayarı** denen bir yöntem var. Fikri çok güzel: bir milyon konum al, her birinde oyunun sonunda kimin kazandığını bil. Sonra ağırlıkları öyle ayarla ki, değerlendirmenin "beyaz önde" dediği konumlarda gerçekten beyaz kazanmış olsun. Bir milyon konumda 83 parametre değişti ve hata 0,08230'dan 0,08148'e indi. Küçük ama dürüst bir iyileşme.
+Bu kuralların ağırlıklarını tek tek elle ayarlamadım; bilgisayara ayarlattım¹. Bir milyon konum alıyorsun, her birinin geldiği oyunun nasıl bittiğini biliyorsun. Sonra ağırlıkları öyle değiştiriyorsun ki değerlendirme “beyaz önde” dediğinde gerçekten çoğunlukla beyaz kazanmış olsun. Bu ayar hatayı biraz düşürdü.
 
-Ama kural listesi ne kadar uzun olursa olsun, bir yerde tıkanıyor. Satrançta "neden" sorusunun cevabı çoğu zaman bir kurala sığmıyor.
+Ama liste ne kadar uzarsa uzasın, bir yerde tıkanıyor. Satrançta “bu konum neden iyi?” sorusunun cevabı çoğu zaman tek bir kurala sığmıyor.
 
 ## Kendi oyunlarından öğrenen bir beyin
 
-Bugün güçlü motorların neredeyse hepsi değerlendirmeyi küçük bir sinir ağıyla yapıyor. Adı **NNUE**: verimli güncellenebilir sinir ağı.
+Bugün güçlü motorların neredeyse hepsi değerlendirmeyi küçük bir sinir ağıyla yapıyor. Bu ağlara **NNUE**² deniyor.
 
-"Verimli güncellenebilir" kısmı işin sırrı. Bir hamlede tahtada yalnız bir iki taş yer değiştirir. Ağın ilk katmanını her seferinde baştan hesaplamak yerine sadece değişen taşların katkısını çıkarır, yenisini eklersin. Vezir bunu 23.077 konumda tam hesaplamayla karşılaştırdı ve her seferinde birebir aynı sonucu buldu. Bu, perft'ten sonraki ikinci kutsal sayım oldu.
+İşin sırrı hız. Bir hamlede tahtada yalnızca bir iki taş yer değiştirir. Ağın en pahalı ilk katmanı her seferinde baştan hesaplanmaz; sadece yer değiştiren taşların katkısı çıkarılıp yenisi eklenir. Bu ara hesabın tutulduğu yere **akümülatör**³ deniyor. Kısayolun doğru çalıştığını, binlerce konumda kısayolla ve baştan hesaplanan sonuçların birebir aynı çıktığını görerek doğruladım.
 
-Vezir'in ağı küçük:
+Vezir'in ağı küçük. Girişte tahtanın kendisi var: hangi karede hangi taş duruyor. Ortada, konuma iki tarafın gözünden ayrı ayrı bakan 256 nöronluk bir katman. Çıkışta tek bir sayı: konumun puanı.
 
-- Her taraf için 768 giriş: 12 taş türü × 64 kare.
-- Bunlar 256 nöronluk bir "akümülatöre" bağlanıyor.
-- İki tarafın akümülatörü yan yana konuyor, basit bir aktivasyondan geçiyor ve tek bir sayıya iniyor: puan.
+Ağ neyi öğrenecekti? Başkasının verisini kullanmak istemedim. Vezir kendi kendine binlerce oyun oynadı. Her oyun birkaç rastgele hamleyle başladı ki oyunlar birbirinin kopyası olmasın. Bu oyunlardan milyonlarca konum çıktı; her konuma motorun o anki puanı ve oyunun sonucu yazıldı. Ağı eğiten programı da kendim yazdım.
 
-Ağırlıklar 16 bitlik tamsayılar olarak tutuluyor, tarayıcıda WebAssembly SIMD ile hesaplanıyor.
-
-Peki bu ağ neyi öğreniyor? Başkasının verisini kullanmak istemedim. Vezir kendi kendine oynadı. Hamle başına 5000 düğüm, her oyun 8 ya da 9 rastgele açılış hamlesiyle başlıyor ki oyunlar birbirinin kopyası olmasın. Sakin konumlar ayıklandı, her biri motorun puanı ve oyunun sonucuyla etiketlendi. İlk ağ için 4,3 milyon konum. Eğiticiyi de C ile kendim yazdım.
-
-Eğittim. Kayıp düştü. Grafikler güzeldi. Ağı motora taktım ve eski el yapımı değerlendirmeye karşı oynattım.
+Eğittim. Eğitimdeki hata düştü, grafikler güzeldi. Ağı motora taktım ve eski el yapımı değerlendirmeye karşı oynattım.
 
 Kaybetti.
 
-Farklı ayarlarla birkaç kez daha eğittim. Her seferinde kaybetti: en iyi hâlinde **−70 Elo**, en kötü hâlinde **−142 Elo**.
+Farklı ayarlarla birkaç kez daha eğittim. Her seferinde kaybetti: en iyi hâlinde 70 Elo, en kötü hâlinde **142 Elo** geride.
 
-## Bir şey kazanması gerekiyorken kaybediyorsa
+## Kazanması gerekirken kaybediyorsa
 
-Burada biraz kendimle kavga ettiğimi itiraf etmeliyim. Dünyadaki bütün güçlü motorlar NNUE'ye geçmişti ve hepsi büyük Elo kazanmıştı. Benimki ise el yapımı kurallar listesine yeniliyordu. Akla gelen her şeyi sorguladım: ağ çok mu küçük? Veri mi az? Öğrenme hızı mı yanlış? Ağın ayna simetrisi mi lazım?
+Burada kendimle tartışmaya başladım. Bu yöntem bütün güçlü motorları ileri taşımıştı; benimki ise bir kural listesine yeniliyordu. Akla gelen her şeyi sorguladım. Ağ çok mu küçük? Veri mi az? Eğitim mi yanlış ayarlı?
 
-Cevap bunların hiçbiri değildi. Cevap çok daha sıkıcıydı.
+Hiçbiri değildi. Cevap çok daha sıkıcıydı.
 
-Ağı eğitirken ona bir hedef veriyorsun: "bu konum için şu sayıyı tahmin et." Benim hedefim iki şeyin karışımıydı:
+Ağı eğitirken ona bir hedef veriyorsun: “Bu konum için şu sayıyı tahmin et.” Benim hedefim iki şeyin karışımıydı: motorun o konuma verdiği puan ve oyunun gerçek sonucu. Puanı önce bir kazanma ihtimaline çeviriyor, sonra sonuçla harmanlıyordum.
 
-```
-hedef = λ · sigmoid(motor_puanı / 400) + (1 − λ) · oyun_sonucu
-```
+Sorun o çeviri katsayısındaydı. Vezir “bir piyon öndeyim” dediğinde, gerçek oyunlarda bu yaklaşık yüzde 66 kazanma şansına denk geliyordu. Benim formülüm ise aynı konuma yüzde 56 diyordu. Aradaki farkı kapatan sayıyı aslında daha önce, ağırlıkları ayarlarken bulmuştum: **2,6**. Ama ağın hedefini hazırlarken onu kullanmayı unutmuştum.
 
-Motorun puanı ile oyunun sonucunu harmanlıyordum. Kâğıt üstünde makul. Sorun şu: el yapımı değerlendirmemin puanları, `sigmoid(puan / 400)` dediğim ölçekte değildi. Texel ayarı yaparken bu ölçek katsayısını zaten bulmuştum. Adı K'ydı ve değeri **2,6** idi. Yani doğru dönüşüm `sigmoid(2,6 · puan / 400)` olmalıydı.
+Yani ağa biri kiloyla, öbürü okkayla tartılmış iki ağırlık verip “ikisinin ortalamasını öğren” diyordum. Ağ da elinden geleni yaptı ve ikisinin arasında, hiçbirine uymayan bir ölçü öğrendi.
 
-Ben ise ağa, iki farklı terazide tartılmış iki ağırlığı toplayıp "bunu öğren" diyordum. Bir kefede kilo, öbür kefede okka. Ağ da elinden geleni yapıp ikisinin arasında bir yerde, hiçbirine benzemeyen bir dünya öğreniyordu.
+Düzeltmek için o sayıyı iki yerde yerine koymak yetti. Aynı veriyle, aynı ağla, aynı eğitim programıyla sonuç şu oldu:
 
-Düzeltmesi tek satırdı. Hedefi tutarlı yaptım, çıkarımda da ölçeği buna göre ayarladım (400 / 2,6 ≈ 154). Aynı veri, aynı ağ, aynı eğitici:
+> 70 ile 142 Elo arasında geride kalan ağ, **115 Elo öne** geçti.
 
-> −142 Elo'dan **+115 ± 55 Elo**'ya.
+Hatayı bulduğumda yüksek sesle güldüm. Daha uzun bir maç da düzeltmeyi doğruladı. “Ağın yapısı mı yanlış?” diye uzun uzun düşündüğüm şey, unutulmuş bir katsayıydı.
 
-Daha uzun süreli bir gece testi de doğruladı: 210 oyunda **+105,7 ± 39,1**. Bulduğumda yüksek sesle güldüm. "Ağ mimarisi mi yanlış?" diye kafa yorduğum şey, bir ölçek katsayısıydı.
+Kapaktaki terazi o anı anlatıyor. Bir kefede sinir ağı, öbüründe el yapımı kurallar. Ağın kefesindeki küçük pirinç ağırlığın üstünde ne yazdığına bakın.
 
-Bundan çıkardığım ders, bundan sonraki bütün işlerimin kuralı oldu: **bir şey kesin kazanması gerekirken kaybediyorsa, önce birimleri, ölçekleri ve işaretleri kontrol et.** Sorun neredeyse hiçbir zaman havalı kısımda değil. Hep sıkıcı boru hattında.
+O günden beri bir kuralım daha var: bir şey kazanması gerekirken kaybediyorsa, önce birimlere, ölçeklere ve işaretlere bakarım. Sorun çoğu zaman havalı kısımda değil, sıkıcı tesisatta çıkıyor.
 
-## Daha düşük kayıp, daha zayıf motor
+## Daha düşük hata, daha zayıf motor
 
-Bir ders daha vardı, o da az kalsın beni kandırıyordu.
+Bir şey daha az kalsın beni kandırıyordu.
 
-Bir sonraki denemede ağa ayna simetrisi ekledim. Fikir şu: tahtayı sağdan sola çevirince satranç değişmez (rok hariç, ama o ayrı hikâye), o zaman ağ bunu baştan bilsin. Yeni ağ doğrulama verisinde **daha düşük kayıp** verdi. Yani kâğıt üzerinde daha iyiydi.
+Sonraki denemede ağın yapısını değiştirdim: şah tahtanın sağ yarısındaysa ağ tahtayı aynalıyor ve konuma hep sol yarıdan bakıyordu. Böylece aynı bilgiyi iki kez öğrenmek zorunda kalmayacaktı. Yeni ağın eğitimde ölçülen hatası daha düşük çıktı.
 
-Oyunlarda düz ağa karşı **−113 ± 47 Elo** kaybetti.
+Oyunlarda ise eski ağa karşı **113 Elo** kaybetti.
 
-O veri miktarında ağ ezberlemeye kaymıştı. Kayıp grafiği bir ipucudur, karar değil. Kararı her zaman oyunlar verir. Bu fikir de bir sonraki yazının konusu olan mezarlıkta yatıyor.
+En olası sebep veri azlığıydı. Hatayı ölçtüğüm konumlar eğitimdeki konumlarla aynı oyunlardan geliyordu; o düşük hata bana olduğundan iyi bir tablo çizmişti. Eğitim grafiği bir ipucu verir, kararı oyunlar verir. Bu fikir de bir sonraki bölümdeki mezarlıkta yatıyor.
 
 ## İkinci ağ ve sonrası
 
-Bundan sonrası daha az dramatik ama daha keyifli. Windows bilgisayarım geceleri Vezir'i kendine karşı oynatıp veri üretmeye devam etti. İkinci ağ 8,02 milyon konumla eğitildi, doğrulama kaybı 0,01414'ten 0,00826'ya indi ve birinci ağa karşı ardışık testte (SPRT) 317 oyunda **+68 ± 29 Elo** ile kabul edildi. Lichess'teki bot şu an bu ağla oynuyor.
+Bundan sonrası daha az dramatik, daha keyifli. Windows bilgisayarım geceleri Vezir'i kendine karşı oynatıp veri üretmeye devam etti. İkinci ağ yaklaşık iki kat veriyle eğitildi ve birinciyi 70 Elo civarı farkla geçti. Lichess'teki bot şu an bu ağla oynuyor.
 
-Ağın nerede zayıf olduğunu görmek için Lichess'in açık bulmaca veritabanından 5000 bulmaca seçtim ve her birinde Vezir'e 100 bin düğüm verdim. İkinci ağ yüzde 93,5'ini çözdü. Matlarda ve çatallarda neredeyse kusursuz. Ama zugzwang'da yüzde 76, vezir oyun sonlarında yüzde 78 civarı. Yani Vezir saldırmayı biliyor ama sabretmeyi, "hiçbir şey yapmamanın en iyi hamle olduğu" anları bilmiyor. Bir paşaya yakışır bir kusur.
+Ağın nerede zayıf olduğunu görmek için Lichess'in herkese açık bulmaca arşivinden 5.000 bulmaca seçip Vezir'e çözdürdüm. Yüzde 93'ünü çözdü. Matlarda ve çatallarda neredeyse kusursuz. Ama zugzwang⁴ konumlarında ve vezirli oyun sonlarında belirgin şekilde zayıf. Yani Vezir saldırmayı biliyor ama beklemenin en iyi hamle olduğu anları henüz tanımıyor.
 
-Bu yüzden üçüncü ağın verisi şimdiden toplandı: 143 milyondan fazla konum, üçte birinden fazlası on ya da daha az taşlı oyun sonu konumu. Net 3 eğitilecek ve her şey gibi o da önce maçla ölçülecek. Kazanırsa göreceksiniz. Kaybederse de göreceksiniz, çünkü:
+Üçüncü ağın verisi şimdiden toplandı: 140 milyonu aşkın konum, üçte biri on ya da daha az taşın kaldığı oyun sonları. Eğitilecek ve her şey gibi o da önce maçla ölçülecek. Sonucu ne olursa olsun burada okuyacaksınız.
 
 ## Sırada ne var?
 
-Bir sonraki yazı bu blogun en sevdiğim yazısı olacak: işe yaramayan fikirlerin mezarlığı. Kâğıt üstünde harika duran, güçlü motorlarda Elo kazandıran, bende ise ya sıfır ya eksi çıkan teknikler. Mezar taşlarının üstünde sarıklarla.
+Bir sonraki bölüm, işe yaramayan fikirlerin mezarlığı: harika görünen ama Vezir'e hiçbir şey kazandırmayan sekiz fikir.
 
 Vezir açık kaynak: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
+
+---
+
+## Notlar
+
+1. **Otomatik ayar:** Bir değerlendirmenin ağırlıklarını, gerçek oyun sonuçlarıyla en iyi uyuşacak şekilde bilgisayara ayarlatma yöntemi.
+2. **NNUE:** Satranç motorlarında konum değerlendirmek için kullanılan küçük, hızlı sinir ağı. Adı İngilizce “verimli güncellenebilen sinir ağı” ifadesinin kısaltması.
+3. **Akümülatör:** Sinir ağının ilk katmanının sonucunu hamleden hamleye saklayan ara hesap. Bir taş oynadığında baştan hesaplamak yerine yalnızca o taşın katkısı güncellenir.
+4. **Zugzwang:** Hamle sırası sizdeyken her hamlenin konumu kötüleştirdiği durum. “Keşke pas geçebilsem” dedirten konumlar.

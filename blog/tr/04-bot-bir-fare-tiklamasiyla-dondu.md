@@ -1,6 +1,6 @@
 ---
 baslik: Bot bir fare tıklamasıyla dondu
-ozet: Motor ne kadar iyi olursa olsun, onu çalıştıran dünya da oyunun parçası. Lichess botunun başına gelenler.
+ozet: Vezir tek bir hata yapmadan süreden kaybetti; biri penceresine tıklamıştı. Bir de oyun sonu tablosunu dinlerken çıkan üç sorun.
 tarih: 2026-12-07
 kapak: 04-dondu.jpg
 slug: bot-bir-fare-tiklamasiyla-dondu
@@ -11,64 +11,100 @@ seri: 4
 
 Bir satranç motoru yazmak bir şey, onu dünyaya salmak başka bir şey.
 
-Motor kendi başına sadece bir fonksiyon: konum ver, hamle al. Onu Lichess'te bot olarak oynatmak ise bambaşka bir iş. Sunucuya bağlanacaksın, meydan okumaları kabul ya da reddedeceksin, saati takip edeceksin, bağlantı koparsa geri döneceksin, rakibe "iyi oyundu" diyeceksin. Ve bunların hepsi, evde masanın altında duran bir Windows bilgisayarda, gece gündüz, sen uyurken çalışacak.
+Motorun işi basittir: ona bir konum verirsin, sana bir hamle verir. Onu Lichess'te bot olarak oynatmak ise bambaşka bir iş. Sunucuya bağlanacak, davetleri kabul ya da reddedecek, saati takip edecek, bağlantı koparsa geri dönecek, oyun bitince rakibe “iyi oyundu” diyecek. Hepsini de evde masanın altında duran bir Windows bilgisayarda, gece gündüz, ben uyurken yapacak.
 
-Bu yazı motorun değil, o bilgisayarın ve o botun hikâyesi. Yani bir paşanın değil, paşanın divanının çatısı aktığında ne olduğunun hikâyesi.
+Bu bölüm, Vezir'i Lichess'te oynatan programın başından geçenleri anlatıyor.
 
-## Hiçbir hata vermeden ölmek
+## Hiç hata vermeden donmak
 
-Bir sabah bot günlüğüne baktım. Oyun gayet normal gidiyordu. Hamle 31, hamle 32, her şey yolunda. Sonra günlük **kesiliyordu**. Hata yok, uyarı yok, çökme mesajı yok. Sadece yarım kalmış bir satır ve sonra hiçbir şey. Lichess'te de oyun bitmişti: Vezir **süreden kaybetmişti**.
+Bir sabah botun kayıt dosyasına baktım. Oyun gayet normal görünüyordu. Hamle 31, hamle 32, her şey yolunda. Sonra kayıt **kesiliyordu**. Hata yok, uyarı yok. Yarım kalmış bir satır ve ardından hiçbir şey. Lichess'te de oyun bitmişti: Vezir **süreden kaybetmişti**.
 
-Program çökmemişti, çünkü pencere hâlâ açıktı. Program çalışıyordu da, çünkü işlemci kullanıyordu. Ama hiçbir şey yazmıyordu ve hiçbir hamle göndermiyordu. Sanki biri zamanı durdurmuştu.
+Program çökmemişti, pencere açıktı. Çalışıyordu da. Ama hiçbir şey yazmıyor, hiçbir hamle göndermiyordu. Sanki biri zamanı durdurmuştu.
 
-Sebebi bulmam utanç verici derecede uzun sürdü. Windows konsolunun **Hızlı Düzenleme** (QuickEdit) diye bir özelliği var. Pencerenin içine fareyle tıkladığın anda konsol metin seçme moduna geçiyor. Pencerenin başlığına sessizce "Seç" kelimesi ekleniyor. Ve o andan itibaren programın ekrana yazmaya çalıştığı her satır **bekletiliyor**. Program bir satır yazmak istiyor, konsol "dur, kullanıcı bir şey seçiyor" diyor ve program orada donup kalıyor. Sen bir tuşa basana kadar.
+Sebebini bulmam söylemeye utanacağım kadar uzun sürdü. Windows'ta programların yazı yazdığı siyah **konsol**¹ penceresinin **Hızlı Düzenleme** diye bir özelliği var. Pencerenin içine fareyle tıkladığın anda pencere metin seçme moduna geçiyor ve başlığın başına sessizce “Seç” kelimesi ekleniyor. O andan itibaren programın ekrana yazmak istediği her satır bekletiliyor. Program bir satır yazmak istiyor, pencere “dur, kullanıcı bir şey seçiyor” diyor ve program orada donup kalıyor. Biri bir tuşa basana kadar.
 
-Yani biri (büyük ihtimalle ben) bot penceresine bakarken bir yerine tıklamış, sonra başka işe dönmüştü. Vezir de o andan itibaren elinde hamlesiyle, söylemesine izin verilmeyi bekleyerek süreden kaybetmişti.
+Yani biri, büyük ihtimalle ben, bot penceresine bakarken bir yerine tıklamış, sonra başka işe dönmüştü. Vezir de hamlesi hazır, söylemesine izin verilmesini bekleye bekleye süreden kaybetmişti. Kapakta buz kesmiş paşayı görüyorsunuz.
 
-Başlatma betiğine Hızlı Düzenleme'yi kapatan birkaç satır ekledim. O günden beri Vezir'in penceresine istediğim kadar tıklayabiliyorum.
+Botu başlatan dosyaya bu özelliği kapatan birkaç satır ekledim. O günden beri pencereye istediğim kadar tıklayabiliyorum.
 
-Ders: **motor ne kadar iyi olursa olsun, onu çalıştıran ortam da sistemin bir parçası.** Ve günlükler sadece bir şey olduğunda değil, bir şey olmadığında da konuşur. Kesilen bir günlük, bir hata mesajı kadar şey anlatır.
+Motor ne kadar iyi olursa olsun, onu çalıştıran ortam da sistemin parçası. Kayıtlar yalnızca bir şey olduğunda değil, bir şey olmadığında da konuşur. Yarıda kesilen bir kayıt, bir hata mesajı kadar çok şey anlatır.
 
-## Silinen "iyi oyundu"
+## Silinen “iyi oyundu”
 
-Oyun bitince Vezir rakibine kısa bir mesaj yazıyordu: iyi oyundu, kodum burada, bir link. Kibar bir paşa.
+Oyun bitince Vezir rakibine kısa bir mesaj yazıyordu: iyi oyundu, kodum burada, bir de link.
 
-Sonra fark ettim ki mesajlar hiç görünmüyor. Bot gönderiyor, Lichess "tamam" diyor, ama sohbette hiçbir şey yok. Uzun bir aramadan sonra öğrendim: Lichess, **botların içinde link olan sohbet mesajlarını sessizce siliyor.** Muhtemelen spam'e karşı çok mantıklı bir kural. Ama sessiz olunca, insan kendi kodundan şüpheleniyor.
+Sonra mesajların hiç görünmediğini fark ettim. Bot gönderiyor, Lichess “tamam, aldım” diyor, ama sohbette hiçbir şey yok. Uzun bir aramadan sonra öğrendim: Lichess, botların gönderdiği, içinde link olan sohbet mesajlarını **sessizce siliyor**. Reklama karşı alınmış mantıklı bir önlem. Ama sessiz olunca insan önce kendi kodundan şüpheleniyor.
 
-Artık mesaj linksiz: sadece depo adı yazıyor. Merak eden bulur.
+Artık mesajda link yok, yalnızca projenin adı yazıyor. Merak eden bulur.
 
 ## Aynı anda iki oyun
 
-Botun ayarı basitti: aynı anda tek oyun, dört iş parçacığıyla. Bir gün günlükte iki oyunun aynı anda oynandığını gördüm. İkisi de aynı işlemciyi paylaşıyor, ikisi de yarım akılla düşünüyordu.
+Botun ayarı netti: aynı anda tek oyun. Bir gün kayıtlarda iki oyunun aynı anda oynandığını gördüm. İkisi de aynı bilgisayarı paylaşıyor, yarım akılla düşünüyordu.
 
-Olan şuydu: Vezir boşken başka bir bota meydan okuyor. Rakip 30 saniye cevap vermezse Vezir başka bir rakip arıyor. Ama ilk meydan okumayı **geri çekmiyordu**. Arada ikinci rakip kabul ediyor, oyun başlıyor, sonra ilk rakip uyanıp o eski davete "evet" diyor. Sonuç: iki oyun, yarım akıl.
+Olan şuydu: Vezir boşta kalınca bir bota davet gönderiyor, 30 saniyede cevap gelmezse başkasını arıyordu. Ama ilk daveti **geri çekmiyordu**. Arada ikinci bot kabul ediyor, oyun başlıyor; sonra ilki uyanıp o eski davete “evet” diyordu.
 
-Çözüm tek bir API çağrısı: cevapsız daveti gerçekten iptal etmek. Bazen en sinsi hatalar, yapmayı unuttuğun şeylerdir.
+Çözüm basitti: cevapsız daveti gerçekten iptal etmek. En sinsi hatalar bazen yapmayı unuttuğun şeylerdir.
 
-## Tablo "beraberlik" deyince uyuyan paşa
+## Oyun sonu tablosuyla üç sorun
 
-Oyun sonunda tahtada yedi ya da daha az taş kalınca Vezir düşünmeyi bırakıp Lichess'in oyun sonu tablosuna soruyor. Tablo kusursuz: her konum için kesin sonucu biliyor.
+Tahtada şahlar dâhil yedi ya da daha az taş kaldığında satranç “çözülmüş” bir oyundur. Bu konumların hepsi bilgisayarlarla tek tek hesaplanıp dev bir tabloya yazılmıştır². Lichess'in analiz tahtasında taş sayısı azalınca açılış sekmesinin yerini alan oyun sonu tablosunu görmüşsünüzdür; işte o. Ona bir konum sorarsın, kesin cevabı verir: kazanılır, berabere ya da kaybedilir. Vezir de oyun sonunda düşünmeyi bırakıp bu tabloya soruyor.
 
-Tablo "kazanıyorsun" dediğinde bu harika çalışıyordu. "Beraberlik" dediğinde ise Vezir, beraberliği koruyan **ilk** hamleyi oynuyordu. Hangisi olursa. Sonuç olarak rakibe hiçbir zorluk çıkarmayan, pasif, kitap gibi beraberlik hamleleri.
+Kusursuz bir bilgi kaynağıyla nasıl hata yapılabilir? Ben bunun üç yolunu buldum.
 
-Satrançta bir konumun teorik olarak berabere olması, rakibin onu berabere tutabileceği anlamına gelmez. Özellikle saati azalmış bir bota karşı. Şimdi tablo beraberlik dediğinde motor seçiyor; sadece kaybettiren hamleler masadan kaldırılıyor. Paşa artık beraberlikte de rakibini yoruyor.
+### Birincisi: Beraberliğe razı olmak
 
-Bir de tersi vardı: tablo "kazanıyorsun, 60 hamlede mat" diyor ama 50 hamle kuralı araya giriyor. Matı en kısa yoldan değil, 50 hamle kuralına takılmadan getiren hamleyi seçmek gerekiyormuş. O da düzeldi.
+Bir oyunda Vezir, kendi değerlendirmesine göre iki piyon önde olduğunu düşünerek oyun sonuna girdi. Taş sayısı tablonun bildiği sınıra inince tabloya sordu. Tablo “beraberlik” dedi.
 
-## Küçük düzeltmeler, büyük utançlar
+Tablo haklıydı: iki taraf da doğru oynarsa o konum berabere. Ama işin inceliği o “doğru oynarsa” kısmında. Tabloya göre beraberliği koruyan birçok hamle vardı. Vezir listedeki **ilk** hamleyi oynadı. Sonra yine ilkini. Rakibin önüne hiçbir sorun koymayan, kitaptan çıkmış gibi pasif hamleler. Oyun berabere bitti:
 
-Bir de, insanın kimseye anlatmak istemediği türden hatalar var. Anlatıyorum:
+https://lichess.org/id4TBrbY
 
-- **Tek hamlede mat** varken bile her şeyi aramaya bırakıyordum. Artık tek hamlede mat varsa, motor ne düşünürse düşünsün, önce o oynanıyor. Tartışma yok.
-- Arama, tahtada sadece iki şah ve bir at kalan konumları hâlâ "bir at öndeyim" diye değerlendirebiliyordu. Yetersiz materyal artık aramada beraberlik.
-- Tablo konumlarında tekrardan kaçınma eklendi. Kazanılmış bir oyunu üç kez aynı konuma dönerek beraberliğe kaçırmak paşaya yakışmaz.
+Bir konumun teoride berabere olması, rakibin onu berabere tutabileceği anlamına gelmez. Hele saati azalmış bir rakip için. Şimdi tablo “beraberlik” dediğinde son sözü motor söylüyor. Tablo yalnızca beraberliği bozup kaybettirecek hamleleri ayıklıyor; Vezir kalanlar arasından kendi aramasıyla en iyisini seçiyor ve rakibe hata yapma fırsatı bırakan hamleleri arıyor.
+
+### İkincisi: Tek hamlelik matı kaçırmak
+
+Başka bir oyunda Vezir'in tek hamlede mat edebileceği bir konum vardı. Tablo her hamle için mata kaç hamle kaldığını da söyler³. Ama mat eden hamlenin kendisi için bu sayıyı boş gönderiyordu; o hamlenin “mat” olduğunu ayrı bir işaretle bildiriyordu. Vezir'in kodu ise o işarete bakmıyordu. Sayısı boş olan hamle sıralamada en sona düştü ve Vezir her seferinde “iki hamlede mat” diyen başka bir hamleyi seçti.
+
+Taşını iki kare arasında gidip getirdi, gidip getirdi. Aynı konum üçüncü kez tahtaya gelince oyun berabere bitti⁴.
+
+Tek hamlede matı kaçırıp üç kez aynı yere dönmek. Bir motorun başına gelebilecek en utanç verici şeylerden biri. Artık mat eden bir hamle varsa, tablo ne derse desin, önce o oynanıyor. Tablo konumlarında aynı konuma geri dönen hamlelerden de kaçınılıyor.
+
+### Üçüncüsü: Tabloyu dinlerken kaçan galibiyet
+
+Bu üçüncüsü henüz bir oyunda başıma gelmedi; kodu incelerken fark ettim. Ama gelseydi, kazanılmış bir oyunu, tabloyu harfiyen dinlediğim için berabere bitirecektim. Bence bu bölümdeki en önemli düzeltme bu.
+
+Tablo bir konum için iki farklı mesafe söyleyebilir. Biri **mata kalan mesafe**: “Doğru oynarsan 30 hamlede mat edersin.” Öbürü **sıfırlamaya kalan mesafe**⁵: “Doğru oynarsan 6 hamle içinde ya bir taş alırsın ya da bir piyon sürersin.”
+
+Bu ikinci sayı kimin umurunda diye düşünebilirsiniz. Mat varken neden taş almaya bakalım?
+
+Çünkü satrançta bir **50 hamle kuralı** var: arka arkaya 50 hamle boyunca kimse taş almaz ve kimse piyon oynamazsa oyun berabere biter. Mata kalan mesafe ise bu kuralı bilmez. Tablo size “60 hamlede mat” diyebilir. O 60 hamlenin içinde hiç taş alınmıyor ve hiç piyon oynanmıyorsa, mat gelmeden oyun kendiliğinden berabere biter.
+
+Bunu yol tarifine benzetiyorum. Navigasyon size en kısa yolu gösterir ama deponuzdaki benzinin yetip yetmeyeceğini bilmez. 50 hamle kuralı benzin deposu; taş almak ya da piyon sürmek benzinliğe uğramak. Yol kısaysa doğrudan gidersiniz. Uzunsa önce benzin alırsınız.
+
+Vezir'e tam olarak bunu öğrettim: **mat, 50 hamle sayacı dolmadan rahatça geliyorsa en kısa matı oyna. Gelmiyorsa önce sayacı sıfırlayan yolu seç:** taşı al, piyonu sür, sayacı baştan başlat, sonra mata devam et. Son hamleye kalmasın diye biraz da pay bıraktım.
+
+Koda dökünce birkaç satırlık bir koşul. Ama Vezir artık kazanılmış bir oyun sonunu, ne kadar uzun sürerse sürsün, sonuna kadar götürebiliyor. Tablo “kazanıyorsun” dediğinde bu artık gerçekten “kazanacaksın” demek.
+
+## Küçük bir düzeltme daha
+
+Bir de insanın kimseye anlatmak istemediği türden bir düzeltme var. Tahtada yalnızca iki şah ve bir at kaldığında Vezir hâlâ “bir at öndeyim” diye seviniyordu. Oysa tek atla mat edilemez. Bu tür konumlar artık doğrudan beraberlik sayılıyor.
 
 ## Bugüne kadar
 
-Bunların hepsi düzeldikten sonra 3+2 blitz'de 189 oyun: **112 galibiyet, 42 mağlubiyet, 35 beraberlik.** Blitz puanı 2326 civarında. [Ona meydan okuyabilirsiniz](https://lichess.org/@/CLAUDE_BOT-1). Sohbete `!eval` yazarsanız size konumu nasıl gördüğünü, `!engine` yazarsanız kim olduğunu anlatıyor.
+Vezir Lichess'te oynadığı oyunların yarıdan fazlasını kazandı. [Ona meydan okuyabilirsiniz](https://lichess.org/@/CLAUDE_BOT-1). Oyun sırasında sohbete `!eval` yazarsanız konumu nasıl gördüğünü, `!engine` yazarsanız kim olduğunu anlatıyor.
 
-Son kayıplarına tek tek baktım ve bir şey dikkatimi çekti. Son beş kaybın her birinde kritik hata, Vezir'in saatinde **iki dakika civarı** süre varken yapılmıştı. Yani zaman sıkıntısında değil. Bol süresi varken, hızlı ve yanlış.
+Son kayıplarına tek tek baktım ve bir şey dikkatimi çekti. Son beş kaybın her birinde kritik hata, Vezir'in saatinde **iki dakika civarı** süre varken yapılmıştı. Zaman sıkıntısı yoktu. Bol vakti varken hızlı ve yanlış oynamıştı.
 
-Paşa düşünmesi gereken anda düşünmüyordu. Bir sonraki yazı tam olarak bu: Vezir'e saatini kullanmayı öğretmek. Bu blogun en büyük Elo kazancı bir satranç fikrinden değil, bir kum saatinden geldi.
+Paşa düşünmesi gereken anda düşünmüyordu. Bir sonraki bölüm tam olarak bunu anlatıyor: Vezir'e saatini kullanmayı öğretmek. Bu serideki en sevdiğim kazancı da o getirdi.
 
 Vezir açık kaynak: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
+
+---
+
+## Notlar
+
+1. **Konsol:** Programların yazı ile çalıştığı, simgesiz siyah pencere. Vezir'in botu bu pencerede çalışıyor ve yaptığı her şeyi buraya yazıyor.
+2. **Oyun sonu tablosu:** Az taşlı bütün konumların kesin sonucunu içeren dev veritabanı. Yedi taşlı tablonun tamamı yaklaşık 18 terabayt. Lichess bunu herkesin sorabileceği bir hizmet olarak açıyor.
+3. **Mata kalan mesafe:** İki taraf da en iyi şekilde oynarsa matın kaç hamle sonra geleceği. Tablolarda kısaca DTM olarak geçer. Her konum için bilinmez; bilinmediğinde tablo yalnızca sıfırlamaya kalan mesafeyi verir.
+4. **Üçlü tekrar:** Aynı konum, aynı taraf oynayacakken ve rok ile geçerken alma hakları da aynıyken üç kez tahtaya gelirse oyun berabere biter. Lichess bunu kendiliğinden uygular.
+5. **Sıfırlamaya kalan mesafe:** En iyi oyunla, 50 hamle sayacını sıfırlayan bir taş alma ya da piyon hamlesinin kaç hamle sonra geleceği. Tablolarda DTZ olarak geçer.

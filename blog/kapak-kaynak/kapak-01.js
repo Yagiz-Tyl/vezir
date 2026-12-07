@@ -24,9 +24,9 @@ exports.svg = () => {
     <path d="${arch}" fill="${P.night}"/>
     <clipPath id="ac"><path d="${arch}"/></clipPath>
     <g clip-path="url(#ac)">${stars}
-      <circle cx="${cx + 150}" cy="230" r="44" fill="${P.goldL}"/><circle cx="${cx + 170}" cy="218" r="40" fill="${P.night}"/>
+      <circle cx="${cx + 138}" cy="236" r="34" fill="${P.goldL}"/><circle cx="${cx + 153}" cy="227" r="31" fill="${P.night}"/>
     </g>
-    ${L.vezir(cx, by, 1.22, { mood: 'proud' })}
+    ${L.vezir(cx, by, 1.22, { mood: 'calm' })}
     <line x1="120" y1="${by}" x2="${W - 120}" y2="${by}" stroke="${P.ink}" stroke-width="2"/>
     <line x1="120" y1="${by + 8}" x2="${W - 120}" y2="${by + 8}" stroke="${P.gold}" stroke-width="1"/>
     ${grid}
@@ -36,8 +36,8 @@ exports.svg = () => {
     ${L.display(W - 160, 418, L.tx('4 865 609', '4,865,609'), { size: 62, anchor: 'end', color: P.ink })}
     <line x1="${W - 420}" y1="452" x2="${W - 160}" y2="452" stroke="${P.coral}" stroke-width="3"/>
     ${L.label(W - 160, 500, L.tx('ne bir eksik · ne bir fazla', 'not one more · not one less'), { size: 15, anchor: 'end', op: 0.7 })}
-    ${L.label(120, by + 52, L.tx('Levha I', 'Plate I'), { size: 18, color: P.coral })}
-    ${L.label(W - 120, by + 52, L.tx('Vezir · divan defteri', 'Vezir · the divan notebook'), { size: 18, anchor: 'end', op: 0.75 })}
+    ${L.label(120, 836, L.tx('Bölüm I', 'Part I'), { size: 18, color: P.coral })}
+    ${L.label(W - 120, 836, L.tx('Vezir · divan defteri', 'Vezir · the divan notebook'), { size: 18, anchor: 'end', op: 0.75 })}
     ${L.frame()}
     ${L.grainTop()}
   `);

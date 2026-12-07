@@ -12,23 +12,23 @@ const REPO = 'https://github.com/Yagiz-Tyl/vezir';
 const T = {
   tr: {
     lang: 'tr', site: 'Vezir’in Divanı', home: '/', postDir: 'yazilar', other: 'en', otherLabel: 'English', otherHome: 'en/',
-    nav: { posts: 'Yazılar', bot: 'Bota meydan oku', code: 'Kod' }, levha: 'Levha',
+    nav: { posts: 'Yazılar', bot: 'Bota meydan oku', code: 'Kod' }, levha: 'Bölüm',
     heroTitle: ['Vezir’in', 'Divanı'],
     heroText: 'Kendi yazdığım satranç motoru Vezir’in defteri. Neyi denedim, ne tuttu, ne mezarlığa gitti: hepsi maçla ölçülmüş hâliyle burada.',
     heroCta: 'İlk yazıdan başla',
-    listTitle: 'Levhalar', listNote: 'Yazılar bir seri, baştan sona okunmak için yazıldı.',
-    read: (n) => `${n} dakikalık okuma`, back: 'Bütün levhalar', next: 'Sonraki levha', prev: 'Önceki levha',
+    listTitle: 'Bölümler', listNote: 'Yazılar bir seri, baştan sona okunmak için yazıldı.',
+    read: (n) => `${n} dakikalık okuma`, back: 'Bütün bölümler', next: 'Sonraki bölüm', prev: 'Önceki bölüm', notes: 'Notlar', noteBack: 'Metne dön',
     openGame: 'Oyunu Lichess’te aç', footer: 'Vezir, açık kaynak bir satranç motoru. Tarayıcıda WebAssembly, bilgisayarda C olarak çalışır.',
     footerCode: 'Kaynak kod GitHub’da', months: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
   },
   en: {
     lang: 'en', site: 'The Vizier’s Divan', home: '/en/', postDir: 'en/posts', other: 'tr', otherLabel: 'Türkçe', otherHome: '',
-    nav: { posts: 'Posts', bot: 'Challenge the bot', code: 'Code' }, levha: 'Plate',
+    nav: { posts: 'Posts', bot: 'Challenge the bot', code: 'Code' }, levha: 'Part',
     heroTitle: ['The Vizier’s', 'Divan'],
     heroText: 'The notebook of Vezir, the chess engine I am writing from scratch. What I tried, what worked, what went to the graveyard: all of it measured in games.',
     heroCta: 'Start with the first post',
-    listTitle: 'The plates', listNote: 'The posts are a series, written to be read in order.',
-    read: (n) => `${n} min read`, back: 'All plates', next: 'Next plate', prev: 'Previous plate',
+    listTitle: 'The parts', listNote: 'The posts are a series, written to be read in order.',
+    read: (n) => `${n} min read`, back: 'All parts', next: 'Next part', prev: 'Previous part', notes: 'Notes', noteBack: 'Back to the text',
     openGame: 'Open the game on Lichess', footer: 'Vezir is an open source chess engine. It runs as WebAssembly in the browser and as C on the desktop.',
     footerCode: 'Source code on GitHub', months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   },
@@ -49,7 +49,7 @@ function inline(s) {
 }
 function markdown(src, t) {
   const lines = src.replace(/\r/g, '').split('\n');
-  const out = []; let i = 0;
+  const out = []; let i = 0; let notes = false;
   const para = [];
   const flush = () => { if (para.length) { out.push(`<p>${inline(para.join(' '))}</p>`); para.length = 0; } };
   while (i < lines.length) {
@@ -63,6 +63,7 @@ function markdown(src, t) {
     let m;
     if ((m = l.match(/^(#{1,3}) (.*)$/))) {
       flush(); const n = m[1].length; if (n === 1) { i++; continue; } // başlık şablonda
+      if (n === 2 && m[2].trim() === t.notes) { notes = true; out.push(`<h2 class="notes-h" id="notlar">${inline(m[2])}</h2>`); i++; continue; }
       const id = m[2].toLowerCase().replace(/[^a-z0-9çğıöşü]+/g, '-').replace(/^-|-$/g, '');
       out.push(`<h${n} id="${id}">${inline(m[2])}</h${n}>`); i++; continue;
     }
@@ -90,14 +91,21 @@ function markdown(src, t) {
       while (i < lines.length && /^(- |\d+\. )/.test(lines[i])) {
         let it = lines[i++].replace(/^(- |\d+\. )/, '');
         while (i < lines.length && /^ {2,}\S/.test(lines[i])) it += ' ' + lines[i++].trim();
-        items.push(`<li>${inline(it)}</li>`);
+        const k = items.length + 1;
+        items.push(notes && ordered ? `<li id="fn-${k}">${inline(it)} <a class="fn-back" href="#ref-${k}" aria-label="${t.noteBack}">↩︎</a></li>` : `<li>${inline(it)}</li>`);
       }
-      out.push(`<${ordered ? 'ol' : 'ul'}>${items.join('')}</${ordered ? 'ol' : 'ul'}>`); continue;
+      out.push(`<${ordered ? 'ol' : 'ul'}${notes && ordered ? ' class="notes"' : ''}>${items.join('')}</${ordered ? 'ol' : 'ul'}>`); continue;
     }
     para.push(l.trim()); i++;
   }
   flush();
-  return out.join('\n');
+  // Roman dipnotları: metindeki ¹ ² ³ … not listesine bağlanır
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹'; const seen = new Set();
+  return out.join('\n').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => {
+    const k = [...m].map((c) => SUP.indexOf(c)).join('');
+    const id = seen.has(k) ? '' : ` id="ref-${k}"`; seen.add(k);
+    return `<sup class="fn"><a href="#fn-${k}"${id}>${k}</a></sup>`;
+  });
 }
 
 // ------------------------------------------------------------------ Yazılar
@@ -120,6 +128,7 @@ function heroArt() {
   const w = 560, h = 720, cx = w / 2, by = h - 10;
   const arch = K.archPath(cx, by, 460, 660, 400);
   const outer = K.archPath(cx, by, 496, 690, 400);
+  const mid = K.archPath(cx, by, 478, 675, 400);
   let stars = '';
   for (let r = 0; r < 14; r++) for (let c = 0; c < 9; c++) {
     const x = cx - 220 + c * 55 + (r % 2 ? 27 : 0), y = 90 + r * 44;
@@ -128,13 +137,14 @@ function heroArt() {
   }
   return `<svg class="hero-art" viewBox="0 0 ${w} ${h}" role="img" aria-label="Vezir Paşa, kemerin altında">
     <path d="${outer}" fill="none" stroke="#c39338" stroke-width="1.6"/>
+    <path d="${mid}" fill="none" stroke="#dcb468" stroke-width="5" stroke-dasharray="2 5" opacity=".8"/>
     <path d="${arch}" fill="#0b1a3d"/>
     <clipPath id="ha"><path d="${arch}"/></clipPath>
     <g clip-path="url(#ha)">${stars}<circle cx="${cx + 130}" cy="170" r="40" fill="#dcb468"/><circle cx="${cx + 148}" cy="159" r="36" fill="#0b1a3d"/></g>
-    ${K.vezir(cx, by, 1.12, { mood: 'proud' })}
+    ${K.vezir(cx, by, 1.12, { mood: 'calm' })}
   </svg>`;
 }
-const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -480 300 300"><rect x="-150" y="-480" width="300" height="300" rx="56" fill="#10224d"/>${K.vezir(0, 0, 1, { mood: 'proud' })}</svg>`;
+const favicon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-150 -480 300 300"><rect x="-150" y="-480" width="300" height="300" rx="56" fill="#10224d"/>${K.vezir(0, 0, 1, { mood: 'calm' })}</svg>`;
 
 function layout({ t, title, desc, body, rel, cls, image }) {
   const alt = t.lang === 'tr' ? 'en/' : '';
@@ -147,7 +157,7 @@ function layout({ t, title, desc, body, rel, cls, image }) {
 <meta name="description" content="${esc(desc)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
-${image ? `<meta property="og:image" content="${rel}assets/kapaklar/${image}"><meta name="twitter:card" content="summary_large_image">` : ''}
+${image ? `<meta property="og:image" content="https://yagiz-tyl.github.io/vezir/assets/kapaklar/${image}"><meta name="twitter:card" content="summary_large_image">` : ''}
 <link rel="icon" href="${rel}assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="${rel}assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="${rel}assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -158,7 +168,7 @@ ${image ? `<meta property="og:image" content="${rel}assets/kapaklar/${image}"><m
 <header class="bar">
   <a class="mark" href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html">${t.site}</a>
   <nav>
-    <a href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#levhalar">${t.nav.posts}</a>
+    <a href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#bolumler">${t.nav.posts}</a>
     <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">${t.nav.bot}</a>
     <a href="${REPO}" rel="noopener">${t.nav.code}</a>
     <a href="${rel}${t.lang === 'tr' ? 'en/' : ''}index.html" lang="${t.other}" hreflang="${t.other}">${t.otherLabel}</a>
@@ -199,7 +209,7 @@ function home(t, posts) {
     </div>
     ${heroArt()}
   </section>
-  <section class="plates" id="levhalar">
+  <section class="plates" id="bolumler">
     <div class="plates-head"><h2>${t.listTitle}</h2><p>${t.listNote}</p></div>
     ${items}
   </section>
@@ -224,7 +234,7 @@ ${markdown(p.body, t)}
   </article>
   <nav class="pager">
     ${prev ? `<a class="prev" href="${postHref(t, prev, rel)}"><span>${t.prev}</span>${prev.baslik}</a>` : '<span></span>'}
-    ${next ? `<a class="next" href="${postHref(t, next, rel)}"><span>${t.next}</span>${next.baslik}</a>` : `<a class="next" href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#levhalar"><span>${t.back}</span>${t.listTitle}</a>`}
+    ${next ? `<a class="next" href="${postHref(t, next, rel)}"><span>${t.next}</span>${next.baslik}</a>` : `<a class="next" href="${rel}${t.lang === 'tr' ? '' : 'en/'}index.html#bolumler"><span>${t.back}</span>${t.listTitle}</a>`}
   </nav>
 </main>`;
   return layout({ t, title: `${p.baslik} | ${t.site}`, desc: p.ozet, body, rel, cls: 'post', image: p.kapak });

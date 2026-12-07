@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hiçbir şey öğretmeden +159 Elo | Vezir’in Divanı</title>
-<meta name="description" content="Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatine bakmayı öğrettim. Bu blogdaki en büyük kazanç bir kum saatinden geldi.">
-<meta property="og:title" content="Hiçbir şey öğretmeden +159 Elo | Vezir’in Divanı">
-<meta property="og:description" content="Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatine bakmayı öğrettim. Bu blogdaki en büyük kazanç bir kum saatinden geldi.">
-<meta property="og:image" content="../assets/kapaklar/05-kum-saati.jpg"><meta name="twitter:card" content="summary_large_image">
+<title>Satranç bilgisi eklemeden +159 Elo | Vezir’in Divanı</title>
+<meta name="description" content="Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatini kullanmayı öğrettim. Kazanç beklediğimin kat kat üstünde çıktı.">
+<meta property="og:title" content="Satranç bilgisi eklemeden +159 Elo | Vezir’in Divanı">
+<meta property="og:description" content="Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatini kullanmayı öğrettim. Kazanç beklediğimin kat kat üstünde çıktı.">
+<meta property="og:image" content="https://yagiz-tyl.github.io/vezir/assets/kapaklar/05-kum-saati.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/Gloock-Regular.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/CrimsonPro-Regular.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,7 +18,7 @@
 <header class="bar">
   <a class="mark" href="../index.html">Vezir’in Divanı</a>
   <nav>
-    <a href="../index.html#levhalar">Yazılar</a>
+    <a href="../index.html#bolumler">Yazılar</a>
     <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Bota meydan oku</a>
     <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kod</a>
     <a href="../en/index.html" lang="en" hreflang="en">English</a>
@@ -27,78 +27,118 @@
 
 <main id="icerik">
   <header class="post-head">
-    <p class="num">Levha V</p>
-    <h1>Hiçbir şey öğretmeden +159 Elo</h1>
-    <p class="sum">Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatine bakmayı öğrettim. Bu blogdaki en büyük kazanç bir kum saatinden geldi.</p>
+    <p class="num">Bölüm V</p>
+    <h1>Satranç bilgisi eklemeden +159 Elo</h1>
+    <p class="sum">Vezir’e tek bir yeni satranç bilgisi eklemedim. Sadece saatini kullanmayı öğrettim. Kazanç beklediğimin kat kat üstünde çıktı.</p>
     <p class="meta">7 Aralık 2026, 4 dakikalık okuma</p>
   </header>
   <figure class="cover"><img src="../assets/kapaklar/05-kum-saati.jpg" alt="" width="1600" height="900"></figure>
   <article class="prose">
-<p>Geçen yazının sonunda bir şey itiraf etmiştim: Vezir’in Lichess’teki son beş kaybının hepsinde kritik hata, saatinde iki dakika civarı süre varken yapılmıştı. Zaman sıkıntısı yoktu. Düşünmek için bolca vakti vardı ve düşünmemişti.</p>
-<p>Bir şey daha vardı. Oyunlar bittiğinde Vezir’in saatinde hep süre kalıyordu. Kazandığı oyunlarda da, kaybettiklerinde de. Sanki oyundan sonra bir yere yetişecekmiş gibi.</p>
-<p>Bir satranç motoru için kullanılmayan süre, çöpe atılmış derinliktir. Bu yazı o süreyi geri almanın hikâyesi.</p>
+<p>Geçen bölümü, son beş kaybın hepsinde kritik hatanın saatte iki dakika varken yapıldığını söyleyerek bitirmiştim.</p>
+<p>Oyunlara tekrar bakınca bir şey daha gözüme çarptı. Oyun bittiğinde Vezir’in saatinde hep süre kalıyordu. Kazandığı oyunlarda da, kaybettiklerinde de. Sanki oyundan sonra bir yere yetişecekmiş gibi.</p>
+<p>Bir satranç motoru için kullanılmayan süre, çöpe atılmış düşüncedir. Bu bölüm o süreyi geri almanın hikâyesi.</p>
 <h2 id="bir-hamleye-ne-kadar-düşünülür">Bir hamleye ne kadar düşünülür?</h2>
-<p>Her hamlede motor kendine şunu sorar: &quot;Bu hamle için ne kadar süre harcayayım?&quot; Kalan süre 2 dakika, artış 2 saniye, oyun 30. hamlede. Kaç hamle daha oynanacak? Bilmiyorsun. Tahmin ediyorsun.</p>
-<p>Vezir’in eski kuralı basitti:</p>
-<pre><code>süre = kalan / kalan_hamle_tahmini + 0,75 · artış − gecikme
-(ama asla kalan sürenin %10'undan fazla değil)</code></pre>
-<p>Ve bu süre dolduğu anda arama <strong>kesiliyordu</strong>. Tam o anda. Bıçak gibi.</p>
-<p>Kâğıt üstünde mantıklı. Sorun, &quot;tam o anda kesmek&quot;te gizliydi.</p>
+<p>Her hamlede motor kendine şunu sorar: “Bu hamleye ne kadar süre ayırayım?” Diyelim saatte iki dakika var, her hamlede saate iki saniye ekleniyor (buna artış<sup class="fn"><a href="#fn-1" id="ref-1">1</a></sup> deniyor) ve oyun 30. hamlede. Daha kaç hamle oynanacak? Bilinmiyor; tahmin ediliyor.</p>
+<p>Vezir’in eski kuralı basitti. Kalan süreyi tahmini kalan hamle sayısına böl, artışın bir kısmını da üstüne koy; bu senin payın. Pay dolduğu anda da düşünmeyi kes. Tam o anda.</p>
+<p>Mantıklı görünüyor. Sorun “tam o anda kesmek”te gizliydi.</p>
 <h2 id="yarım-kalan-düşünceler">Yarım kalan düşünceler</h2>
-<p>Satranç motorları <strong>yinelemeli derinleştirme</strong> ile düşünür. Önce 1 hamle derinliğe bakar, sonra 2, sonra 3, sonra 10, 15, 20. Her tur bir öncekinin yaklaşık iki ila üç katı sürer. Ve her tur bitince elinde güvenilir bir &quot;en iyi hamle&quot; olur.</p>
-<p>Şimdi şunu düşünün: Vezir’in bu hamle için 1 saniyesi var. 17. derinliği 0,6 saniyede bitirdi. 18. derinliğe başladı. 18. derinlik muhtemelen 1,5 saniye sürecek. Saniye doluyor, arama kesiliyor ve 18. derinlikte yapılan 0,4 saniyelik iş <strong>çöpe gidiyor</strong>, çünkü yarım kalan bir turun sonucuna güvenemezsin.</p>
-<p>Yani Vezir her hamlede, düşünme süresinin büyük bir kısmını bitiremeyeceği bir işe başlayıp sonra o işi atıyordu. Ve bunu her hamlede yapıyordu. Oyunun sonunda saatte kalan o süre de, hiç kullanılmamış emniyet payıydı.</p>
+<p>Satranç motorları kademe kademe düşünür<sup class="fn"><a href="#fn-2" id="ref-2">2</a></sup>. Önce bir hamle ileriye bakar, sonra iki, sonra üç, ve böyle derinleşerek devam eder. Her kademe bir öncekinden iki üç kat uzun sürer. Her kademe bittiğinde elde güvenilir bir “en iyi hamle” olur.</p>
+<p>Şimdi şunu düşünün: Vezir’in bu hamle için 1 saniyesi var. Bir kademeyi 0,6 saniyede bitirdi ve bir sonrakine başladı. Bu yeni kademe muhtemelen 1,5 saniye sürecek. Saniye doluyor, düşünme kesiliyor. Vezir yarıda kalan kademenin sonucunu kullanmıyordu; o 0,4 saniye hamle seçimine hiç yansımıyor, <strong>çöpe gidiyordu</strong>.</p>
+<p>Yani Vezir neredeyse her hamlede süresinin bir kısmını bitiremeyeceği bir işe harcayıp sonra o işi atıyordu. Oyun sonunda saatte kalan süre de hiç kullanılmamış bir emniyet payıydı.</p>
 <h2 id="kum-saatinde-iki-çizgi">Kum saatinde iki çizgi</h2>
-<p>Bunu düzeltmek için iki sınır var: bir <strong>yumuşak</strong>, bir <strong>sert</strong>.</p>
-<p><strong>Yumuşak sınır</strong> şunu söyler: &quot;Bir tur bittiğinde bu süre geçmişse, yenisine başlama.&quot; Bitiremeyeceğin işe başlama. Şimdiye kadarki en iyi hamleyi oyna.</p>
-<p><strong>Sert sınır</strong> şunu söyler: &quot;Ne olursa olsun, bu süreyi aşma.&quot; Ama sert sınır yumuşaktan çok daha uzun. Yani yumuşak sınırdan hemen önce başlamış, bitmek üzere olan bir tur, rahatça bitebiliyor.</p>
-<p>Vezir’in yeni planı:</p>
-<pre><code>yumuşak = kalan / kalan_hamle_tahmini + 0,8 · artış − gecikme
-sert    = en fazla 2,5 · yumuşak, ve asla kalan sürenin %25'inden fazla değil</code></pre>
-<p>Kum saatinin camında iki çizgi düşünün. Kum yumuşak çizgiyi geçtiğinde Vezir yeni bir şeye başlamaz. Sert çizgi ise sadece, başlamış ve uzamış bir turu kesmek için orada.</p>
-<p>Bu fikir benim değil. Radiance gibi güçlü motorlar saatlerini neredeyse son saniyesine kadar böyle kullanıyor. Ben sadece Vezir’e uyarladım.</p>
+<p>Çözüm, tek sınır yerine iki sınır: bir <strong>yumuşak</strong>, bir <strong>sert</strong>.</p>
+<p><strong>Yumuşak sınır</strong> şunu der: “Bir kademe bittiğinde bu süre geçmişse yenisine başlama.” Bitiremeyeceğin işe girişme, elindeki en iyi hamleyi oyna.</p>
+<p><strong>Sert sınır</strong> şunu der: “Ne olursa olsun bu süreyi aşma.” Ama sert sınır yumuşak sınırdan epey uzun, iki buçuk katı kadar. Böylece yumuşak sınırdan hemen önce başlamış bir kademe rahatça tamamlanabiliyor. Sert sınır da kalan sürenin dörtte birini hiçbir zaman geçemiyor; Vezir tek bir hamlede saatini tüketemez.</p>
+<p>Aynı örneğe dönelim. Yumuşak sınır 1 saniye, sert sınır 2,5 saniye olsun. Vezir bir kademeyi 0,6 saniyede bitirdi. Yumuşak sınır henüz geçmediği için yenisine başlıyor. Yeni kademe 2,1 saniyede bitiyor ve bu kez çöpe gitmiyor: Vezir bir kademe daha derin düşünmüş olarak hamlesini oynuyor. İlk kademe 0,6 yerine 1,1 saniyede bitseydi yumuşak sınır geçmiş olurdu; Vezir yenisine hiç başlamaz, hamlesini hemen oynardı.</p>
+<p>Bu arada hamle başına ayrılan temel süreyi de biraz cömertleştirdim. Saatte süre biriktirmenin anlamı yoktu.</p>
+<p>Kapaktaki kum saatinin camında bu iki çizgi var. Kum yumuşak çizgiyi geçtiğinde Vezir yeni bir şeye başlamaz. Sert çizgi yalnızca, başlamış ve fazla uzamış bir düşünceyi kesmek için orada.</p>
+<p>Şimdi bakınca basit görünüyor. Ama görmek için önce kayıplara, sonra saatte kalan o inatçı süreye bakmak gerekiyordu.</p>
 <h2 id="maç">Maç</h2>
 <p>Kural her zamanki gibi: ölçülmeyen motora girmez.</p>
-<p>Mac’imde eski ve yeni süre yönetimini birbirine karşı oynattım. Süre kontrolü kasten kısa: <strong>1 dakika + 0,1 saniye artış.</strong> Süre yönetimi ne kadar önemliyse, o kadar kısa süre kontrolünde o kadar belirgin görünür. Test, &quot;bu değişiklik 0 Elo mu getiriyor, 10 Elo mu?&quot; sorusuyla kurulmuş bir SPRT’ydi; yani mütevazı bir kazanç umuyordum.</p>
-<p>140 oyun sonra test kendiliğinden durdu:</p>
-<div class="table"><table><thead><tr><th>1+0,1, 140 oyun</th><th></th></tr></thead><tbody><tr><td>Yeni kazandı</td><td>76</td></tr><tr><td>Eski kazandı</td><td>16</td></tr><tr><td>Beraberlik</td><td>48</td></tr><tr><td>Elo farkı</td><td><strong>+159 ± 49</strong></td></tr><tr><td>Karar</td><td><strong>KABUL</strong></td></tr></tbody></table></div>
-<p>Tek bir yeni satranç fikri yok. Değerlendirme aynı, arama aynı, sinir ağı aynı. Vezir sadece <strong>bitiremeyeceği işe başlamamayı</strong> ve <strong>bitirebileceği işi yarıda bırakmamayı</strong> öğrendi.</p>
-<p>Bir şey daha kontrol ettim, çünkü saati daha agresif kullanan bir motorun ilk yapacağı şey süreden kaybetmektir. Süreden kayıp: <strong>sıfır.</strong> Yeni sürüm oyunları saatinde yaklaşık 1,9 saniye kalarak bitiriyor, eski sürüm 3,5 saniye. O 1,6 saniyelik fark, 140 oyunda 159 Elo’ya dönüştü.</p>
-<h2 id="dürüst-olmak-gerekirse">Dürüst olmak gerekirse</h2>
-<p>1+0,1 çok hızlı bir süre kontrolü. Lichess’teki bot 3+2 oynuyor; orada her hamleye çok daha fazla süre düşüyor ve yarım kalan turların oranı daha küçük. Yani Lichess’teki gerçek kazanç büyük ihtimalle 159’dan az olacak. Ne kadar az olduğunu bot oyunlarından göreceğim ve burada yazacağım.</p>
-<p>Ama ders süre kontrolünden bağımsız: <strong>bazen motoru güçlendirmenin yolu ona daha çok şey öğretmek değil, zaten bildiğini kullanmasına izin vermektir.</strong></p>
+<p>Dizüstü bilgisayarımda eski ve yeni süre yönetimini birbirine karşı oynattım. Süre kasten kısa tutuldu: oyuncu başına 1 dakika, her hamlede 0,1 saniye artış. Süre yönetiminin etkisi en çok kısa oyunlarda görünür. Testi mütevazı bir beklentiyle, birkaç Elo’luk bir kazanç umarak kurmuştum.</p>
+<p>Üçüncü bölümde, küçük farkları ölçmek için binlerce oyun gerektiğini yazmıştım. Bu sefer fark o kadar büyüktü ki 140 oyun yetti. Test kendiliğinden durdu ve kararını verdi: <strong>kabul</strong>. Yeni sürüm oyunların yarıdan fazlasını kazanmış, eskisi ancak dokuzda birini alabilmişti. Elo farkı <strong>+159</strong>, belirsizliği artı eksi 49.</p>
+<p>Değerlendirme aynı, arama aynı, sinir ağı aynı. Vezir yalnızca biraz daha cömert bir süre bütçesi aldı, bitiremeyeceği işe başlamamayı ve bitirebileceği işi yarıda bırakmamayı öğrendi.</p>
+<p>Bir şeyi ayrıca kontrol ettim, çünkü saati daha cesur kullanmanın ilk akla gelen riski süreden kaybetmektir. Süreden kayıp: <strong>sıfır.</strong> Yeni sürüm oyunları saatinde yaklaşık 2 saniye kalarak bitiriyor, eskisi 3,5 saniye kalarak.</p>
+<h2 id="159-u-fazla-ciddiye-almayın">159’u fazla ciddiye almayın</h2>
+<p>Bir dakikalık oyunlar çok hızlı. Lichess’teki bot 3+2 oynuyor; orada her hamleye çok daha fazla süre düşüyor ve yarıda kalan düşüncelerin payı daha küçük. Erken duran testler de kazancı olduğundan biraz büyük gösterme eğilimindedir. Yani Lichess’teki gerçek kazanç büyük ihtimalle 159’dan az olacak. Ne kadar az olduğunu botun oyunlarından göreceğim ve burada yazacağım.</p>
+<p>İkinci bölümde Vezir’in saldırmayı bildiğini ama beklemeyi henüz bilmediğini yazmıştım. Meğer ona ilk sabrı bir satranç fikri değil, bir kum saati öğretecekmiş.</p>
 <h2 id="seri-burada-bir-mola-veriyor">Seri burada bir mola veriyor</h2>
-<p>Beş levha oldu: Vezir’in doğuşu, ölçek hatası, mezarlık, donan bot ve kum saati. Şu an masada bekleyenler:</p>
-<ul><li><strong>Üçüncü sinir ağı.</strong> 143 milyon konumluk veri hazır, üçte biri oyun sonu. Zugzwang’da yüzde 76’lık o zayıflık düzelecek mi?</li><li><strong>Futility ve SEE budaması.</strong> Güçlü motorlarda olup Vezir’de olmayan iki teknik. Mezarlığa mı gidecekler, divana mı?</li><li><strong>Rust.</strong> Bir gün. Belki.</li></ul>
-<p>Hangisi önce sonuçlanırsa, bir sonraki levha onun olacak. Kazansa da kaybetse de.</p>
+<p>Beş bölüm oldu: Vezir’in doğuşu, unutulan katsayı, mezarlık, donan bot ve kum saati. Sırada bekleyenler:</p>
+<ul><li><strong>Üçüncü sinir ağı.</strong> Veri hazır, üçte biri oyun sonu. Vezir’in zugzwang zaafı düzelecek mi?</li><li><strong>Aramada gereksiz dalları kesen yeni fikirler.</strong> Güçlü motorlarda olup Vezir’de olmayan birkaç teknik. Mezarlığa mı gidecekler, divana mı?</li></ul>
+<p>Hangisi önce sonuçlanırsa bir sonraki bölüm onun olacak. Bu arada <a href="https://lichess.org/@/CLAUDE_BOT-1" rel="noopener">Vezir’e meydan okuyabilirsiniz</a>; belki bir sonraki bölümün oyunu sizinki olur.</p>
 <p>Vezir açık kaynak: <a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">github.com/Yagiz-Tyl/vezir</a></p>
+<div class="orn" role="separator"><span></span></div>
+<h2 class="notes-h" id="notlar">Notlar</h2>
+<ol class="notes"><li id="fn-1"><strong>Artış:</strong> Bazı süre kontrollerinde her hamleden sonra oyuncunun saatine eklenen sabit süre. “3+2”, 3 dakika ve her hamlede 2 saniye artış demek. <a class="fn-back" href="#ref-1" aria-label="Metne dön">↩︎</a></li><li id="fn-2"><strong>Kademeli derinleşme:</strong> Motorun önce sığ, sonra giderek daha derin aramalar yapması. Teknik adı “yinelemeli derinleştirme”. Süre ne zaman biterse bitsin, elde son tamamlanan kademenin hamlesi hazır bulunur. <a class="fn-back" href="#ref-2" aria-label="Metne dön">↩︎</a></li></ol>
   </article>
   <nav class="pager">
-    <a class="prev" href="../yazilar/bot-bir-fare-tiklamasiyla-dondu.html"><span>Önceki levha</span>Bot bir fare tıklamasıyla dondu</a>
-    <a class="next" href="../index.html#levhalar"><span>Bütün levhalar</span>Levhalar</a>
+    <a class="prev" href="../yazilar/bot-bir-fare-tiklamasiyla-dondu.html"><span>Önceki bölüm</span>Bot bir fare tıklamasıyla dondu</a>
+    <a class="next" href="../index.html#bolumler"><span>Bütün bölümler</span>Bölümler</a>
   </nav>
 </main>
 <footer class="foot">
   <div class="foot-in">
     <svg viewBox="-110 -470 220 480" class="foot-vezir" aria-hidden="true"><g transform="translate(0 0) scale(1)">
-    <rect x="-96" y="-28" width="192" height="28" rx="3" fill="#1f4aa0"/>
-    <rect x="-82" y="-40" width="164" height="12" rx="2" fill="#c39338"/>
-    <rect x="-72" y="-56" width="144" height="16" rx="3" fill="#1f4aa0"/>
-    <path d="M -66 -52 C -60 -92 -40 -150 -33 -200 C -30 -218 -30 -226 -34 -236 L 34 -236 C 30 -226 30 -218 33 -200 C 40 -150 60 -92 66 -52 Z" fill="#c4442f"/>
-    <path d="M -9 -60 L -6 -232 L 6 -232 L 9 -60 Z" fill="#13295e" opacity="0.92"/>
-    <line x1="-22" y1="-80" x2="22" y2="-80" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-22" cy="-80" r="3.4" fill="#c39338"/><circle cx="22" cy="-80" r="3.4" fill="#c39338"/><line x1="-19.6" y1="-104" x2="19.6" y2="-104" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-19.6" cy="-104" r="3.4" fill="#c39338"/><circle cx="19.6" cy="-104" r="3.4" fill="#c39338"/><line x1="-17.2" y1="-128" x2="17.2" y2="-128" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-17.2" cy="-128" r="3.4" fill="#c39338"/><circle cx="17.2" cy="-128" r="3.4" fill="#c39338"/><line x1="-14.8" y1="-152" x2="14.8" y2="-152" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-14.8" cy="-152" r="3.4" fill="#c39338"/><circle cx="14.8" cy="-152" r="3.4" fill="#c39338"/><line x1="-12.4" y1="-176" x2="12.4" y2="-176" stroke="#c39338" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="-12.4" cy="-176" r="3.4" fill="#c39338"/><circle cx="12.4" cy="-176" r="3.4" fill="#c39338"/>
-    <ellipse cx="0" cy="-238" rx="40" ry="9" fill="#c39338"/>
-    <circle cx="0" cy="-268" r="35" fill="#e6c19a"/>
-    <circle cx="-13" cy="-275" r="3.6" fill="#1d1b29"/><circle cx="13" cy="-275" r="3.6" fill="#1d1b29"/><path d="M -22 -287 Q -14 -291 -6 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 6 -287 Q 14 -291 22 -287" stroke="#1d1b29" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M 0 -259 C -12 -266 -27 -262 -35 -254 C -41 -248 -48 -252 -47 -260 C -51 -250 -44 -240 -33 -245 C -22 -250 -10 -252 0 -251 Z" fill="#1d1b29"/>
-       <path d="M 0 -259 C 12 -266 27 -262 35 -254 C 41 -248 48 -252 47 -260 C 51 -250 44 -240 33 -245 C 22 -250 10 -252 0 -251 Z" fill="#1d1b29"/>
-    <g transform="translate(0 -7)"><clipPath id="kal1000"><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z"/></clipPath><path d="M -40 -304 C -45 -360 -38 -408 -27 -438 C -18 -458 18 -458 27 -438 C 38 -408 45 -360 40 -304 Z" fill="#f8f1e1"/><path d="M -42 -336 Q 0 -327 42 -336" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -37.5 -366 Q 0 -357 37.5 -366" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -33 -394 Q 0 -385 33 -394" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><path d="M -28.5 -420 Q 0 -411 28.5 -420" stroke="#d8cbb0" stroke-width="1.6" fill="none"/><g clip-path="url(#kal1000)"><path d="M -50 -330 L 50 -420 L 50 -400 L -50 -310 Z" fill="#c39338"/></g><path d="M -54 -300 C -56 -326 56 -326 54 -300 C 52 -286 -52 -286 -54 -300 Z" fill="#f8f1e1"/>
-    <path d="M -52 -302 C -20 -292 20 -292 52 -302" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
-    <path d="M -50 -311 C -18 -302 18 -302 50 -311" stroke="#d8cbb0" stroke-width="1.4" fill="none"/></g>
+    <defs><pattern id="vz8p" width="58" height="52" patternUnits="userSpaceOnUse" patternTransform="translate(-29 -10)">
+      <circle cx="14" cy="9" r="4.6" fill="#c39338"/><circle cx="24" cy="9" r="4.6" fill="#c39338"/><circle cx="19" cy="1" r="4.6" fill="#c39338"/>
+      <path d="M 7 21 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/><path d="M 7 27 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/>
+      <circle cx="43" cy="35" r="4.6" fill="#c39338"/><circle cx="53" cy="35" r="4.6" fill="#c39338"/><circle cx="48" cy="27" r="4.6" fill="#c39338"/>
+      <path d="M 36 47 q 6 -5 12 0 t 12 0" stroke="#c39338" stroke-width="2.3" fill="none"/></pattern><clipPath id="vz8c"><path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z"/></clipPath><clipPath id="vz8k"><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z"/></clipPath></defs>
+    <path d="M -104 0 L 104 0 C 108 -8 106 -18 96 -22 C 104 -26 104 -36 92 -38 L 78 -44 C 70 -46 70 -52 76 -56 L -76 -56 C -70 -52 -70 -46 -78 -44 L -92 -38 C -104 -36 -104 -26 -96 -22 C -106 -18 -108 -8 -104 0 Z" fill="#1f4aa0" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -97 -22 L 97 -22" stroke="#dcb468" stroke-width="1.4"/><g transform="translate(-66 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(-33 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(0 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(33 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g><g transform="translate(66 -11) rotate(0)">
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468"/>
+    <rect x="-2.96982" y="-2.96982" width="5.93964" height="5.93964" fill="#dcb468" transform="rotate(45)"/></g>
+    <path d="M -84 -41 L 84 -41" stroke="#c39338" stroke-width="5"/>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="#c4442f"/>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="url(#vz8p)" opacity=".8"/>
+    <g clip-path="url(#vz8c)"><path d="M -50 -126 C -60 -96 -76 -74 -86 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M -36 -128 C -40 -100 -48 -78 -54 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M 36 -128 C 40 -100 48 -78 54 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M 50 -126 C 60 -96 76 -74 86 -60" stroke="#8d3122" stroke-width="2.6" fill="none" stroke-linecap="round"/><rect x="-110" y="-70" width="220" height="10" fill="#c39338"/><path d="M -110 -70 L 110 -70" stroke="#1d1b29" stroke-width="1"/></g>
+    <path d="M -94 -58 C -86 -92 -62 -116 -58 -142 C -55 -168 -66 -196 -82 -218 C -70 -234 -40 -242 0 -242 C 40 -242 70 -234 82 -218 C 66 -196 55 -168 58 -142 C 62 -116 86 -92 94 -58 Z" fill="none" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -21 -58 L -12 -234 L 12 -234 L 21 -58 Z" fill="#13295e" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M -13.09090909090909 -78 C -6.545454545454545 -81 6.545454545454545 -81 13.09090909090909 -78" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-13.09090909090909" cy="-78" r="2.4" fill="#c39338"/><circle cx="13.09090909090909" cy="-78" r="2.4" fill="#c39338"/><path d="M -12.181818181818182 -98 C -6.090909090909091 -101 6.090909090909091 -101 12.181818181818182 -98" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-12.181818181818182" cy="-98" r="2.4" fill="#c39338"/><circle cx="12.181818181818182" cy="-98" r="2.4" fill="#c39338"/><path d="M -11.272727272727273 -118 C -5.636363636363637 -121 5.636363636363637 -121 11.272727272727273 -118" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-11.272727272727273" cy="-118" r="2.4" fill="#c39338"/><circle cx="11.272727272727273" cy="-118" r="2.4" fill="#c39338"/><path d="M -8.181818181818182 -186 C -4.090909090909091 -189 4.090909090909091 -189 8.181818181818182 -186" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-8.181818181818182" cy="-186" r="2.4" fill="#c39338"/><circle cx="8.181818181818182" cy="-186" r="2.4" fill="#c39338"/><path d="M -7.2727272727272725 -206 C -3.6363636363636362 -209 3.6363636363636362 -209 7.2727272727272725 -206" stroke="#c39338" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="-7.2727272727272725" cy="-206" r="2.4" fill="#c39338"/><circle cx="7.2727272727272725" cy="-206" r="2.4" fill="#c39338"/>
+    <path d="M -34 -58 L -21 -58 L -10 -232 L -24 -234 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M 34 -58 L 21 -58 L 10 -232 L 24 -234 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <g clip-path="url(#vz8c)"><rect x="-100" y="-154" width="200" height="22" fill="#c39338"/>
+      <rect x="-100" y="-145" width="200" height="4" fill="#c4442f"/>
+      <path d="M -100 -150.5 L 100 -150.5 M -100 -135.5 L 100 -135.5" stroke="#dcb468" stroke-width="1.1" stroke-dasharray="2 3"/></g>
+      <path d="M -100 -154 L 100 -154 M -100 -132 L 100 -132" stroke="#1d1b29" stroke-width="1.1" clip-path="url(#vz8c)"/>
+      <path d="M -40 -134 C -42 -122 -46 -112 -48 -100 L -40 -101 C -38 -112 -35 -122 -33 -134 Z" fill="#c39338" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M -49 -100 L -51 -92 M -45 -100.5 L -45 -92 M -41 -101 L -39 -93" stroke="#c39338" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M -82 -218 C -68 -198 -57 -172 -57 -150 L -44 -148 L -26 -150 L -26 -165 L -42 -168 C -52 -174 -60 -192 -70 -214 Z" fill="#8d3122" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M -22 -168 C -30 -171 -38 -170 -42 -167 L -44 -148 C -38 -145 -30 -146 -22 -148 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><path d="M 82 -218 C 68 -198 57 -172 57 -150 L 44 -148 L 26 -150 L 26 -165 L 42 -168 C 52 -174 60 -192 70 -214 Z" fill="#8d3122" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M 22 -168 C 30 -171 38 -170 42 -167 L 44 -148 C 38 -145 30 -146 22 -148 Z" fill="#5e412d" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <g transform="rotate(-6 0 -160)">
+      <path d="M -30 -166 L 30 -166 L 29 -118 C 20 -112 8 -121 -2 -115 C -12 -110 -22 -118 -30 -113 Z" fill="#f8f1e1" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M -8 -156 c -9 -7 -10 5 -1 3 c 9 -2 10 -10 1 -6 M 2 -154 q 4 -8 8 0 M -14 -152 l 30 0" stroke="#c39338" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <path d="M -22 -144 q 5 -3.5 10 0 t 10 0 t 10 0 t 10 0" stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/><path d="M -22 -136 q 5 -3.5 10 0 t 10 0 t 10 0 t 10 0" stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/><path d="M -22 -128 q 5 -3.5 10 0 t 10 0 t 10 0 " stroke="#1d1b29" stroke-width="1.15" fill="none" opacity=".85"/>
+      <path d="M 20 -118 l -3 20 l 4 -3 l 3 4 Z" fill="#c4442f" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><circle cx="20" cy="-120" r="6.5" fill="#c4442f" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><circle cx="20" cy="-120" r="2.6" fill="#c39338"/>
+      <rect x="-46" y="-173" width="92" height="12" rx="6" fill="#f8f1e1" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <ellipse cx="-46" cy="-167" rx="3.5" ry="6" fill="#d8cbb0" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="46" cy="-167" rx="3.5" ry="6" fill="#d8cbb0" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+      <ellipse cx="-23" cy="-165" rx="9.5" ry="7.5" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="23" cy="-165" rx="9.5" ry="7.5" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/></g>
+    <g><ellipse cx="0" cy="-230" rx="92" ry="20" fill="#5e412d" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/><circle cx="-80.0" cy="-237.4" r="4.6" fill="#5e412d"/><circle cx="-71.1" cy="-240.1" r="4.6" fill="#5e412d"/><circle cx="-62.2" cy="-242.0" r="4.6" fill="#5e412d"/><circle cx="-53.3" cy="-243.5" r="4.6" fill="#5e412d"/><circle cx="-44.4" cy="-244.6" r="4.6" fill="#5e412d"/><circle cx="-35.6" cy="-245.5" r="4.6" fill="#5e412d"/><circle cx="-26.7" cy="-246.2" r="4.6" fill="#5e412d"/><circle cx="-17.8" cy="-246.6" r="4.6" fill="#5e412d"/><circle cx="-8.9" cy="-246.9" r="4.6" fill="#5e412d"/><circle cx="0.0" cy="-247.0" r="4.6" fill="#5e412d"/><circle cx="8.9" cy="-246.9" r="4.6" fill="#5e412d"/><circle cx="17.8" cy="-246.6" r="4.6" fill="#5e412d"/><circle cx="26.7" cy="-246.2" r="4.6" fill="#5e412d"/><circle cx="35.6" cy="-245.5" r="4.6" fill="#5e412d"/><circle cx="44.4" cy="-244.6" r="4.6" fill="#5e412d"/><circle cx="53.3" cy="-243.5" r="4.6" fill="#5e412d"/><circle cx="62.2" cy="-242.0" r="4.6" fill="#5e412d"/><circle cx="71.1" cy="-240.1" r="4.6" fill="#5e412d"/><circle cx="80.0" cy="-237.4" r="4.6" fill="#5e412d"/><circle cx="-86.0" cy="-224.3" r="5.2" fill="#5e412d"/><circle cx="-78.2" cy="-221.0" r="5.2" fill="#5e412d"/><circle cx="-70.4" cy="-218.8" r="5.2" fill="#5e412d"/><circle cx="-62.5" cy="-217.1" r="5.2" fill="#5e412d"/><circle cx="-54.7" cy="-215.7" r="5.2" fill="#5e412d"/><circle cx="-46.9" cy="-214.7" r="5.2" fill="#5e412d"/><circle cx="-39.1" cy="-213.8" r="5.2" fill="#5e412d"/><circle cx="-31.3" cy="-213.1" r="5.2" fill="#5e412d"/><circle cx="-23.5" cy="-212.6" r="5.2" fill="#5e412d"/><circle cx="-15.6" cy="-212.3" r="5.2" fill="#5e412d"/><circle cx="-7.8" cy="-212.1" r="5.2" fill="#5e412d"/><circle cx="0.0" cy="-212.0" r="5.2" fill="#5e412d"/><circle cx="7.8" cy="-212.1" r="5.2" fill="#5e412d"/><circle cx="15.6" cy="-212.3" r="5.2" fill="#5e412d"/><circle cx="23.5" cy="-212.6" r="5.2" fill="#5e412d"/><circle cx="31.3" cy="-213.1" r="5.2" fill="#5e412d"/><circle cx="39.1" cy="-213.8" r="5.2" fill="#5e412d"/><circle cx="46.9" cy="-214.7" r="5.2" fill="#5e412d"/><circle cx="54.7" cy="-215.7" r="5.2" fill="#5e412d"/><circle cx="62.5" cy="-217.1" r="5.2" fill="#5e412d"/><circle cx="70.4" cy="-218.8" r="5.2" fill="#5e412d"/><circle cx="78.2" cy="-221.0" r="5.2" fill="#5e412d"/><circle cx="86.0" cy="-224.3" r="5.2" fill="#5e412d"/><path d="M -78.0 -232.8 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -12.0 -229.1 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 54.0 -229.1 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -36.0 -227.5 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 30.0 -226.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -60.0 -226.5 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 6.0 -224.0 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 72.0 -225.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -18.0 -222.1 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 48.0 -221.9 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -42.0 -220.7 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 24.0 -219.2 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -66.0 -219.8 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 0.0 -230.0 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 66.0 -230.8 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -24.0 -228.2 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 42.0 -227.7 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -48.0 -226.9 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 18.0 -225.1 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -72.0 -226.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -6.0 -223.0 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 60.0 -223.5 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -30.0 -221.3 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 36.0 -220.5 l 1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M -54.0 -220.1 l -1 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/><path d="M 12.0 -218.1 l 0 6" stroke="#8f6a4a" stroke-width="1.4" stroke-linecap="round"/></g>
+    <ellipse cx="-38" cy="-277" rx="5" ry="8" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/><ellipse cx="38" cy="-277" rx="5" ry="8" fill="#e6c19a" stroke="#1d1b29" stroke-width="1.1" stroke-linejoin="round"/>
+    <ellipse cx="0" cy="-281" rx="38" ry="45" fill="#e6c19a" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -36 -268 C -39 -252 -38 -238 -32 -224 C -28 -208 -18 -198 -8 -194 L 0 -190 L 8 -194 C 18 -198 28 -208 32 -224 C 38 -238 39 -252 36 -268 C 31 -260 22 -256 12 -255 C 4 -259 -4 -259 -12 -255 C -22 -256 -31 -260 -36 -268 Z" fill="#4a3829" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+      <path d="M -22 -240 C -22 -228 -19 -218 -14 -209 M -9 -246 C -10 -232 -8 -220 -5 -207 M 9 -246 C 10 -232 8 -220 5 -207 M 22 -240 C 22 -228 19 -218 14 -209 M 0 -250 L 0 -205" stroke="#5c4636" stroke-width="1.3" fill="none"/>
+      <path d="M -16 -244 C -17 -232 -14 -222 -10 -213 M 15 -238 C 15 -228 13 -220 10 -213 M -29 -246 C -29 -236 -27 -228 -24 -222" stroke="#f8f1e1" stroke-width="1.6" fill="none" opacity=".55" stroke-linecap="round"/><path d="M -2 -285 C -4 -275 -9 -267 -7.5 -262 C -4.5 -258.5 2.5 -258.5 5.5 -261.5 C 3.5 -266 2.5 -276 2.5 -285 Z" fill="#c49a74"/><path d="M 0 -259 C 10 -264 24 -262 32 -254 C 38 -248 42 -240 44 -232 C 45 -228 41 -227 40 -231 C 36 -241 26 -249 12 -253 C 6 -254.5 2 -255 0 -255 Z" fill="#291f17" stroke="#1d1b29" stroke-width="1"/><path d="M 8 -258 C 18 -259 26 -255 32 -249" stroke="#f8f1e1" stroke-width="1.1" fill="none" opacity=".45"/><path d="M 0 -259 C -10 -264 -24 -262 -32 -254 C -38 -248 -42 -240 -44 -232 C -45 -228 -41 -227 -40 -231 C -36 -241 -26 -249 -12 -253 C -6 -254.5 -2 -255 0 -255 Z" fill="#291f17" stroke="#1d1b29" stroke-width="1"/><path d="M -8 -258 C -18 -259 -26 -255 -32 -249" stroke="#f8f1e1" stroke-width="1.1" fill="none" opacity=".45"/><ellipse cx="-21" cy="-266" rx="7" ry="5" fill="#c4442f" opacity=".22"/><ellipse cx="21" cy="-266" rx="7" ry="5" fill="#c4442f" opacity=".22"/><path d="M -25 -282 C -20 -287 -10 -287 -5 -282 C -10 -278 -20 -278 -25 -282 Z" fill="#f8f1e1"/>
+      <circle cx="-15" cy="-281.4" r="3.9" fill="#1d1b29"/>
+      <path d="M -26 -281.4 C -21 -289 -9 -289 -4 -281.4 C -9 -284.2 -21 -284.2 -26 -281.4 Z" fill="#1d1b29"/>
+      <path d="M -21 -278.4 Q -15 -276.4 -9 -278.4" stroke="#c49a74" stroke-width="1" fill="none"/><path d="M 5 -282 C 10 -287 20 -287 25 -282 C 20 -278 10 -278 5 -282 Z" fill="#f8f1e1"/>
+      <circle cx="15" cy="-281.4" r="3.9" fill="#1d1b29"/>
+      <path d="M 4 -281.4 C 9 -289 21 -289 26 -281.4 C 21 -284.2 9 -284.2 4 -281.4 Z" fill="#1d1b29"/>
+      <path d="M 9 -278.4 Q 15 -276.4 21 -278.4" stroke="#c49a74" stroke-width="1" fill="none"/><path d="M -5 -292 C -12 -297 -20 -298 -28 -293 C -20 -292 -12 -291.5 -5 -287 Z" fill="#1d1b29"/><path d="M 5 -292 C 12 -297 20 -298 28 -293 C 20 -292 12 -291.5 5 -287 Z" fill="#1d1b29"/><path d="M -2.5 -291 L -1.5 -285 M 2.5 -291 L 1.5 -285" stroke="#c49a74" stroke-width="1" stroke-linecap="round"/>
+    <g transform="translate(0 -6)"><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z" fill="#f8f1e1"/><g clip-path="url(#vz8k)"><path d="M -40.06 -337 Q 0 -331 40.06 -343" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -42.22 -366 Q 0 -355 42.22 -362" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -44.83 -391 Q 0 -384 44.83 -395" stroke="#d8cbb0" stroke-width="1.7" fill="none"/><path d="M -47.35 -422 Q 0 -412 47.35 -420" stroke="#d8cbb0" stroke-width="1.7" fill="none"/></g><g clip-path="url(#vz8k)"><path d="M -60 -334 L 60 -424 L 60 -400 L -60 -310 Z" fill="#c39338"/>
+      <path d="M -60 -322 L 60 -412" stroke="#c4442f" stroke-width="2.6"/>
+      <path d="M -60 -331 L 60 -421 M -60 -313 L 60 -403" stroke="#dcb468" stroke-width="1.2" stroke-dasharray="2 3"/>
+      <path d="M 32 -310 C 36 -350 39 -400 40 -444 L 50 -440 L 50 -300 Z" fill="#d8cbb0" opacity=".55"/></g><path d="M -36 -306 C -40 -360 -46 -410 -50 -436 C -50 -448 -30 -452 0 -452 C 30 -452 50 -448 50 -436 C 46 -410 40 -360 36 -306 Z" fill="none" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/><path d="M -49 -300 C -54 -312 -50 -326 -36 -330 C -12 -336 12 -336 36 -330 C 50 -326 54 -312 49 -300 C 40 -290 -40 -290 -49 -300 Z" fill="#f8f1e1" stroke="#1d1b29" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M -48 -303 C -22 -294 18 -294 48 -304" stroke="#d8cbb0" stroke-width="1.8" fill="none"/>
+    <path d="M -50 -313 C -16 -302 24 -305 50 -315" stroke="#d8cbb0" stroke-width="1.6" fill="none"/>
+    <path d="M -42 -324 C -12 -316 14 -315 42 -325" stroke="#d8cbb0" stroke-width="1.3" fill="none"/></g>
   </g></svg>
     <p>Vezir, açık kaynak bir satranç motoru. Tarayıcıda WebAssembly, bilgisayarda C olarak çalışır.<br><a href="https://github.com/Yagiz-Tyl/vezir" rel="noopener">Kaynak kod GitHub’da</a></p>
   </div>

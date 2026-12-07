@@ -1,6 +1,6 @@
 ---
 baslik: Stockfish'i indiremeyince kendi motorumu yazdım
-ozet: Bir koç uygulaması, internete kapalı bir bilgisayar ve 4.865.609 sayısı. Vezir böyle doğdu.
+ozet: Stockfish'le çalışan bir satranç koçu uygulaması yapacaktım. Stockfish'i indiremedim. Ben de kendi motorumu yazdım; iki hafta içinde Lichess'te botları yeniyordu.
 tarih: 2026-12-07
 kapak: 01-dogus.jpg
 slug: stockfish-yoksa-vezir-var
@@ -9,110 +9,82 @@ seri: 1
 
 # Stockfish'i indiremeyince kendi motorumu yazdım
 
-Kasımın son haftasında kafamda gayet makul bir plan vardı. Bir satranç koçu uygulaması yapacaktım. Konumu Stockfish analiz edecek, ben de çıkan hamleyi Türkçe, insan diliyle anlatacaktım. "Burada atını oynamalısın, çünkü..." gibi. Motor işini dünyanın en güçlü motoruna bırak, sen anlatmaya odaklan. Akıllıca, değil mi?
+Kasımın son haftasında kafamda basit bir plan vardı: bir satranç koçu uygulaması. Konumu Stockfish analiz edecek, ben de bulduğu hamleyi insan diliyle anlatacaktım. “Burada atını oynamalısın, çünkü...” gibi. Düşünme işini dünyanın en güçlü motoru yapacak, anlatma işi bana kalacaktı.
 
-Sonra Stockfish'i geliştirme ortamıma indirmeye çalıştım ve olmadı. Çalıştığım ortam dış dünyaya kapalıydı, paket indirmek yasaktı. Birkaç dakika ekrana baktım ve satranç programcılığı tarihindeki belki de en tehlikeli cümleyi kurdum:
+Sonra Stockfish'i kurmaya çalıştım ve kuramadım. Çalıştığım geliştirme ortamı güvenlik gereği internete kapalıydı; dışarıdan program indirip içine sokamıyordum. Önümde iki yol vardı: projeyi bırakmak ya da motoru kendim yazmak.
 
-> "O zaman motoru kendim yazarım. Ne kadar zor olabilir ki?"
+İkincisini seçtim. Bu seri o kararın hikâyesi; bu ilk bölüm de ilk iki haftası.
 
-Bu yazı, o cümlenin bedelini ödediğim ilk iki haftanın hikâyesi.
+## Vezir
 
-## Vezir kim?
+Motorun adı **Vezir**.
 
-Önce tanıştırayım. Motorun adı **Vezir**.
+Satrançta vezir tahtadaki en güçlü taştır. Osmanlı'da ise vezir, divanda oturup devlet adına karar veren kişiydi. İkisi de bir satranç motoruna uyuyor. Motor da her hamlede küçük bir divan kurar: onlarca aday hamle masaya gelir, her biri tartılır, biri seçilir.
 
-Satrançta vezir tahtadaki en güçlü taş. Osmanlı'da ise vezir, divanda oturup padişah adına karar veren adam. İkisi de bana uygun geldi: bir satranç motoru da sonuçta her hamlede bir divan kurar. Yüzlerce hamle teklif edilir, her biri tartılır, çoğu reddedilir, biri seçilir.
+Kapaklardaki Vezir Paşa da öyle biri: kallavi sarıklı, kürk yakalı kaftanlı, elinde fermanı. Kararlarını ciddiyetle verir. Kimi zaman haklı çıkar, kimi zaman çıkmaz; bu seride ikisini de göreceksiniz. Seriye de onun defteri gibi düşünüp *Divan Defteri* adını verdim.
 
-Benim Vezir'im de böyle bir paşa. Sarığı büyük, kendine güveni sarığından da büyük. Her hamlesinden emin. Haklı olduğu zamanlar da oluyor, bu yazılarda ikisini de göreceksiniz.
+## Bir motor neyden oluşur?
 
-## Ne kadar zor olabilir ki? (Spoiler: perft)
+Bir satranç motoru kabaca dört iş yapar:
 
-Bir satranç motoru kabaca dört şey yapar:
+1. Tahtayı bellekte tutar ve her konumdaki yasal hamleleri bulur.
+2. Hamleleri, cevapları ve cevapların cevaplarını bir ağaç gibi açarak arar.
+3. Aramanın durduğu yerde konuma bir puan verir: “Beyaz ne kadar iyi?”
+4. Ve çoğu anlatıda atlanan dördüncü iş: yapılan bir değişikliğin motoru gerçekten güçlendirip güçlendirmediğini ölçmek.
 
-1. Tahtayı bellekte tutar ve yasal hamleleri bulur.
-2. Hamleleri, cevapları, cevapların cevaplarını açıp bir ağaç gibi arar.
-3. Aramanın durduğu yerde konuma bir puan verir: "Beyaz ne kadar iyi?"
-4. Ve bir de, kimsenin anlatmadığı dördüncü iş: yaptığın değişikliğin motoru gerçekten güçlendirip güçlendirmediğini ölçmek.
+## Önce sayılar tutmalı
 
-İlk adım en sıkıcısı gibi duruyor ama en tehlikelisi o. Hamle üreticisinde tek bir hata varsa, mesela geçerken almayı bir köşede unuttuysan ya da rok hakkını bir kale hareketinde silmeyi atladıysan, motorun geri kalanı ne kadar zeki olursa olsun boşuna. Üstelik bu hatayı oyunları izleyerek bulamazsın. Motor bin oyunda bir kez saçma bir şey yapar ve sen bunu "hmm, ilginç bir fikir" sanarsın.
+İlk adım en sıkıcısı gibi görünür ama en tehlikelisidir. Hamle üreticisinde tek bir hata varsa, mesela geçerken alma nadir bir durumda yanlış işliyorsa ya da kale oynayınca rok hakkı silinmiyorsa, motorun geri kalanı ne kadar iyi olursa olsun boşa gider. Üstelik bu tür hatalar oyun izleyerek bulunmaz; binde bir oyunda ortaya çıkarlar.
 
-Çözümün adı **perft**. Bir konumdan başlayıp belli bir derinliğe kadar tüm yasal hamle dizilerini sayarsın ve sonucu herkesin bildiği doğru sayıyla karşılaştırırsın:
+Bunun için **perft**¹ denen bir test var. Bir konumdan başlayıp belli bir derinliğe kadar bütün yasal hamle dizilerini sayarsın ve sonucu herkesçe bilinen doğru sayıyla karşılaştırırsın. Başlangıç konumundan beş yarım hamle² sonra tam olarak **4.865.609** farklı oyun vardır. Bir eksik ya da bir fazla çıkıyorsa hamle üreticisinde hata var demektir.
 
-```
-perft(konum, derinlik):
-  derinlik 0 ise 1 döndür
-  toplam = 0
-  her yasal hamle için:
-    hamleyi yap
-    toplam += perft(konum, derinlik - 1)
-    hamleyi geri al
-  toplam'ı döndür
-```
-
-Başlangıç konumundan 5 yarım hamle sonra tam olarak **4.865.609** farklı oyun vardır. Ne bir eksik ne bir fazla. Bu sayıyı tutturana kadar motorun bir motor değil, rastgele hamle üreten bir şaka olduğunu kabul etmen gerekiyor.
-
-Vezir bugün satranç programcılarının standart kabul ettiği altı test konumunun hepsinde perft sayılarını birebir tutturuyor. Ve bu altı sayı, ileride hayatımı kurtaracaktı. Ama ona geleceğim.
-
-Tahtayı nasıl tuttuğumu da kısaca söyleyeyim, çünkü ilk duyduğumda çok hoşuma gitmişti: **bitboard**. Satranç tahtasında 64 kare var, bilgisayarda bir sayıda 64 bit var. Tesadüf mü? Değil. "Beyaz piyonlar" bir sayı, "siyah atlar" başka bir sayı. Her bit bir kare. "Atım hangi boş karelere gidebilir?" sorusu tek bir VE işlemine dönüşüyor. Fil, kale ve vezir için "sihirli bitboard" denen bir numara var: yoldaki taşların dizilimini özel bir sayıyla çarpıp kaydırınca bir tablo adresi çıkıyor. Adı sihirli, çünkü gerçekten öyle hissettiriyor.
+Vezir, satranç programcılarının kullandığı altı standart test konumunun hepsinde bu sayıları birebir tutturuyor. Bu sayılar birkaç gün sonra bir kez daha işime yarayacaktı.
 
 ## Vezir nasıl düşünür?
 
-Arama kısmının özü çok eski bir fikir: **minimax**. Ben puanımı en yükseğe çıkaran hamleyi seçerim, rakibim de en düşüğe indireni. Rakibimin aptal olmadığını varsayarım.
+Aramanın temeli eski bir fikir: ben puanımı en yükseğe çıkaran hamleyi seçerim, rakibim de en düşüğe indireni. Yani rakibin her zaman en iyi cevabı vereceğini varsayarım.
 
-Sorun şu ki satranç ağacı korkunç hızla büyür. Her konumda ortalama 30 civarı hamle var. Altı yarım hamle derinlik bile yüz milyonlarca konum demek. Burada devreye **alfa-beta** giriyor ve fikri hayattan tanıdık:
+Sorun, satranç ağacının çok hızlı büyümesi. Ortalama bir konumda 30 civarı yasal hamle var; yalnızca altı yarım hamle derinlik bile yüz milyonlarca konum demek. Burada **alfa-beta**³ devreye giriyor. Fikrini her satranççı bilir: bir hamleyi düşünürken rakibin onu çürüten tek bir güçlü cevabını bulduysan, öbür cevaplarına bakmazsın. O hamle zaten elenmiştir. Alfa-beta da bir hamlenin elindeki seçenekten kötü olduğunu kanıtladığı anda o dala bakmayı bırakır.
 
-Bir lokantada menüye bakıyorsun. İlk yemeği zaten beğendin. İkinci yemeğin ilk malzemesi "haşlanmış ciğer". Gerisini okumana gerek var mı? Yok. O yemek zaten ilkinden kötü olacak. Alfa-beta da tam olarak bunu yapar: bir hamlenin elindeki seçenekten kötü olduğunu kanıtladığı anda o dalın geri kalanına bakmaz.
+Bunun ne kadar işe yaradığı, hamlelere hangi sırayla bakıldığına bağlı. En iyi hamleye önce bakarsan ağacın büyük kısmı hiç açılmaz. Vezir'in divanında söz sırası bu yüzden bellidir: önce bir önceki aramadan hatırlanan hamle, sonra kârlı taş almalar, sonra başka dallarda işe yaramış hamleler, en son da geri kalanlar.
 
-Bu numaranın gücü hamle sırasına bağlı. En iyi hamleye önce bakarsan ağacın büyük kısmı hiç açılmaz. O yüzden Vezir'in divanında söz sırası bellidir: önce geçen aramadan hatırlanan hamle konuşur, sonra kârlı taş almalar, sonra başka dallarda işe yaramış "katil" hamleler, en son da geri kalanlar. Divanda da böyle değil midir? Önce kıdemliler konuşur.
+Bir de **ufuk etkisi** var. Aramayı tam altıncı yarım hamlede kesersen motor rakibin vezirini alıp sevinebilir; oysa bir sonraki hamlede kendi veziri de gidecektir. Çözümü, derinlik bitince yalnızca taş almalara bakarak konum sakinleşene kadar devam etmek.
 
-Bir de **ufuk etkisi** var. Aramayı tam altıncı hamlede kesersen Vezir rakibin vezirini alıp "bir vezir kazandım!" diye sevinebilir. Oysa bir sonraki hamlede kendi veziri de gidecektir. Ufkun hemen ötesini göremeyen bir paşa. Çözüm **sakin arama**: derinlik bitince yalnız taş almalara bakarak konum "sakinleşene" kadar devam et.
+## JavaScript'ten C'ye
 
-Gerisi bir hızlandırıcılar listesi: yinelemeli derinleştirme, transpozisyon tablosu, boş hamle budaması, LMR... Hepsinin bir yazıyı hak eden hikâyesi var. Bazıları bana Elo kazandırdı, bazıları sadece uykusuz gece.
+İlk motoru JavaScript'le yazdım, çünkü uygulama tarayıcıda çalışıyordu. Çalıştı da; birkaç geliştirme turunda kendi eski sürümlerine karşı belirgin şekilde güçlendi. Ama sınırına çabuk geldi: saniyede yaklaşık 300 bin konuma bakabiliyordu. Satrançta hız doğrudan güç demek. Aynı sürede bir hamle daha derine bakmak, pek çok “akıllı” fikirden daha değerli.
 
-## JavaScript'ten C'ye: Rust'çılar beni affetsin
+Aslında Rust kullanmak istiyordum, ama kapalı ortamda Rust'ın araçlarını indiremedim. Elimde bir C derleyicisi vardı. Motoru C ile baştan yazdım. Aynı kod hem tarayıcıda hem bilgisayarda çalışacak şekilde derleniyor.
 
-İlk motoru JavaScript'le yazdım, çünkü uygulama tarayıcıda çalışıyordu ve en kolay yol buydu. Çalıştı da. Saniyede yaklaşık **316 bin** konum arıyordu. Dört geliştirme turunda kendi eski sürümlerine karşı toplamda yaklaşık **+190 Elo** kazandı. Fena değil.
+Tahtayı tutma biçimini de bu sırada değiştirdim ve **bitboard**⁴ kullandım. Satranç tahtasında 64 kare var; bilgisayar da tek bir sayıyı 64 bitle tutar. Her taş türü için bir sayı, her bit bir kare. Böylece “atım hangi boş karelere gidebilir?” gibi sorular tek bir işlemle cevaplanıyor. Kapaktaki ızgara da böyle bir sayı: başlangıç konumunda taş bulunan bütün kareler. Bilgisayarın dilinde adı 0xFFFF00000000FFFF.
 
-Ama tavanı çabuk gördüm. Satrançta hız doğrudan güç demek: aynı sürede bir hamle daha derine bakmak, birçok "akıllı" fikrin hepsinden değerlidir.
+C'ye geçişin doğru olduğunu nasıl bildim? Yine sayılarla. C sürümü o altı perft sayısını birebir verdi; üstüne iki motor 8.946 farklı konumda birebir aynı puanı hesapladı. Bir sayı ya tutar ya tutmaz.
 
-Rust istiyordum. Gerçekten istiyordum. Modern, hızlı, güvenli, havalı. Ama o internete kapalı ortamda Rust'ın WebAssembly ve Windows hedeflerini indiremedim. Elimde ne vardı? C derleyicisi. Eski, sade, hiçbir şeyi affetmeyen C.
-
-Motoru baştan C'ye taşıdım. Tarayıcıda çalışması için WebAssembly'ye, bilgisayarda çalışması için yerel koda derleniyor. İşte perft burada hayatımı kurtardı: iki motorun aynı konumda aynı derinlikte **birebir aynı sayıda düğüm** araması, taşımanın doğru olduğunun en temiz kanıtıydı. Bir sayı tuttu mu tutmadı mı. Tartışma yok.
-
-Sonuç:
-
-| | Saniyede konum |
-|---|---|
-| JavaScript | ~316 bin |
-| WebAssembly (tarayıcı) | 0,9 – 1,5 milyon |
-| Yerel C | 2 milyonun üstü |
-
-Ve C sürümü JavaScript sürümüne karşı 201 oyunda **+137 −12 =52** yaptı. Elo olarak **+253 ± 47**. Tek bir yeni satranç fikri eklemeden, sadece daha hızlı düşünerek.
-
-Rust'a geçme fikri hâlâ aklımda. Bir gün. Belki.
+C sürümü tarayıcıda saniyede 1 milyon civarı, bilgisayarda 2 milyonun üstünde konuma bakıyor. JavaScript sürümüne karşı oynattığımda aradaki fark yaklaşık **250 Elo**⁵ çıktı. Satranç bilgisi aynı kaldı; Vezir sadece daha hızlı düşündü.
 
 ## Vezir sahaya çıkıyor
 
-Kendi bilgisayarında kendine karşı oynayan bir motor, aynanın karşısında boks yapan adam gibidir. Gerçek sınav başka motorlar.
+Kendi eski sürümüne karşı oynamak ilerlemeyi ölçer. Asıl sınav ise başka motorlardır.
 
-Vezir'e Lichess'te [bir bot hesabı](https://lichess.org/@/CLAUDE_BOT-1) açtım. Windows bilgisayarım gece gündüz açık, Vezir orada oturup başka botlara meydan okuyor. Ve 1 Aralık gecesi, uyumam gereken bir saatte, Lichess'in Stockfish seviye 8 yapay zekâsına karşı ilk galibiyetini aldı. Sonra bir tane daha:
+Vezir için Lichess'te [bir bot hesabı](https://lichess.org/@/CLAUDE_BOT-1) açtım. Evdeki Windows bilgisayarım gece gündüz açık; Vezir orada başka botlarla oynuyor. 1 Aralık gecesi, Lichess'teki yapay zekânın en üst seviyesi olan Stockfish seviye 8'e karşı ilk galibiyetini aldı. Ardından bir tane daha:
 
 https://lichess.org/vMmhTvZv
 
 https://lichess.org/ypvsUA2T
 
-O gece ekranın önünde bir paşa gibi oturduğumu itiraf etmeliyim.
+O zamandan beri 3+2 blitz'de⁶ 189 oyun oynadı, yarıdan fazlasını kazandı; blitz puanı 2300'ün üstünde. Güçlü botlara karşı hâlâ kaybediyor ve nasıl kaybettiği öğretici: açılış eşit bitiyor, sonra oyun ortasında konum yavaş yavaş kötüleşiyor. Tek bir büyük hata yok, bir sürü küçük yanlış değerlendirme var.
 
-O zamandan beri Vezir 3+2 blitz'de botlara karşı 189 oyun oynadı: **112 galibiyet, 42 mağlubiyet, 35 beraberlik**. Blitz puanı şu an 2326 civarında. Daha güçlü botlara karşı hâlâ sık kaybediyor ve nasıl kaybettiği çok öğretici. Açılış eşit bitiyor, sonra oyun ortasında konum yavaş yavaş, neredeyse fark edilmeden kayıyor. Bir hata yok, bir sürü küçük yanlış anlama var.
+Bunun sebebini aramak beni sinir ağlarına götürdü. Bir sonraki bölümde Vezir'e kendi oyunlarından öğrenen bir değerlendirmeyi nasıl taktığımı anlatacağım. İlk denemelerim eski yönteme açık ara kaybetti. Sebebi bulduğumda gülmekten kendimi alamadım.
 
-Bunun sebebini bulmak beni sinir ağlarına götürdü.
+Vezir açık kaynak: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
 
-## Sırada ne var?
+---
 
-Bir sonraki yazıda Vezir'e bir beyin taktım: kendi oyunlarından öğrenen küçük bir sinir ağı, yani NNUE. İlk denemelerim, el yapımı değerlendirmeye **142 Elo'ya kadar** kaybetti. Sebebi o kadar sıkıcı ve o kadar basitti ki bulduğumda yüksek sesle güldüm.
+## Notlar
 
-Bu arada, bu yazıları yazmama ilham veren şey Lichess'teki Tofiks motorunun geliştiricisinin blogu oldu. Bir köpeğin satranç oynamasını anlatıyorsa, ben de bir paşanın oynamasını anlatabilirim diye düşündüm.
-
-Vezir açık kaynak, kodu GitHub'da: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
-
-Görüşmek üzere. Vezir Paşa divanı topluyor.
+1. **Perft:** İngilizce “performance test” kısaltması. Motoru oynatmadan, yalnızca hamle üretiminin doğru olup olmadığını sayarak kontrol eder.
+2. **Yarım hamle:** Tek bir tarafın hamlesi. Beyazın bir hamlesi ile siyahın cevabı birlikte iki yarım hamle eder.
+3. **Alfa-beta:** Aramada, sonucu değiştiremeyeceği kanıtlanan dalları kesen yöntem. Doğru sırayla bakıldığında aynı sürede çok daha derine inmeyi sağlar.
+4. **Bitboard:** Tahtayı 64 bitlik sayılarla tutma yöntemi. “Beyaz piyonlar” bir sayıdır; bir bit 1 ise o karede beyaz piyon vardır.
+5. **Elo:** Satrançta göreli gücü ölçen puan. Aralarında 100 Elo fark olan iki oyuncudan güçlü olan, puanların yaklaşık yüzde 64'ünü alır.
+6. **3+2:** Her oyuncuya 3 dakika verilen ve her hamleden sonra saate 2 saniye eklenen süre kontrolü.

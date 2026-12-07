@@ -1,91 +1,79 @@
-TITLE: +159 Elo without teaching it anything
-INTRO: I didn’t add a single piece of chess knowledge to Vezir. I just taught him to look at his clock. The biggest gain in this blog came from an hourglass.
+TITLE: +159 Elo without teaching it any chess
+INTRO: I didn’t add a single piece of chess knowledge to Vezir. I just taught it to use its clock. The gain was many times what I’d hoped for.
 COVER: blog/kapaklar/05-kum-saati-en.jpg
 TOPICS: Chess engine, Chess bot, Software Development
 ------------------------------------------------------------------ paste everything below into the body
 
-At the end of the last post I confessed something: in each of Vezir's last five losses on Lichess, the critical mistake was made with about two minutes on his clock. No time trouble. He had plenty of time to think, and he didn't.
+I ended the last part by noting that in all of Vezir's last five losses, the critical mistake came with two minutes still on its clock.
 
-There was something else. When games ended, Vezir always had time left on his clock. In the games he won and in the games he lost. As if he had somewhere to be afterwards.
+Going back over the games, something else caught my eye. When a game ended, Vezir always had time left on its clock. In the games it won and in the ones it lost. As if it had somewhere to be afterwards.
 
-For a chess engine, unused time is depth thrown in the bin. This post is the story of getting that time back.
+For a chess engine, unused time is thinking thrown away. This part is the story of getting that time back.
 
-## How long should you think about a move?
+## How long should a move take?
 
-On every move the engine asks itself: "how much time should I spend on this one?" Two minutes left, a two-second increment, move 30. How many more moves will be played? You don't know. You guess.
+On every move an engine asks itself: “How much time should I spend on this one?” Say there are two minutes on the clock, a two-second increment¹, and it's move 30. How many more moves will be played? Nobody knows. You estimate.
 
-Vezir's old rule was simple:
+Vezir's old rule was simple. Divide the remaining time by the estimated number of moves left, add a share of the increment, and that's your budget. When the budget runs out, stop thinking. Right then, mid-thought.
 
-```
-time = remaining / estimated_moves_left + 0.75 · increment − overhead
-(but never more than 10% of the remaining time)
-```
-
-And the moment that time ran out, the search was **cut**. Right then. Like a knife.
-
-Reasonable on paper. The problem was hidden in "right then".
+Sensible enough. The problem was hidden in “right then”.
 
 ## Half-finished thoughts
 
-Chess engines think with **iterative deepening**. First they look 1 move deep, then 2, then 3, then 10, 15, 20. Each iteration takes roughly two to three times as long as the previous one. And every time an iteration finishes, you have a reliable "best move" in hand.
+Chess engines think in stages, a technique called iterative deepening². First they look one move ahead, then two, then three, getting deeper as they go. Each stage takes two to three times as long as the one before. And when a stage is finished, there's a reliable “best move” in hand.
 
-Now picture this: Vezir has 1 second for this move. He finishes depth 17 in 0.6 seconds. He starts depth 18. Depth 18 will probably take 1.5 seconds. The second runs out, the search is cut, and the 0.4 seconds of work done on depth 18 **goes in the bin**, because you can't trust the result of a half-finished iteration.
+Now picture this: Vezir has one second for this move. It finishes a stage in 0.6 seconds and starts the next one. The new stage will probably take 1.5 seconds. When that one second runs out, thinking is cut off. Vezir didn't use the result of an unfinished stage, so those 0.4 seconds never reached the move choice. They were **thrown away**.
 
-So on every move Vezir was starting work he couldn't finish, and then throwing it away. Every single move. And the time left on his clock at the end of the game was a safety margin that never got used.
+So on almost every move, Vezir spent part of its time on work it couldn't finish, then threw that work away. And the time left on the clock at the end of the game was a safety margin that never got used.
 
 ## Two lines on the hourglass
 
-The fix is two limits: a **soft** one and a **hard** one.
+The fix is two limits instead of one: a **soft** one and a **hard** one.
 
-The **soft limit** says: "if this much time has passed when an iteration finishes, don't start a new one." Don't start what you can't finish. Play the best move you have so far.
+The **soft limit** says: “When a stage finishes and this much time has passed, don't start a new one.” Don't begin work you can't finish; play the best move you have.
 
-The **hard limit** says: "never go past this, whatever happens." But the hard limit is much longer than the soft one. So an iteration that started just before the soft limit and is about to finish can comfortably finish.
+The **hard limit** says: “Whatever happens, don't go past this.” But the hard limit is a good deal longer than the soft one, about two and a half times. That way a stage that started just before the soft limit can complete comfortably. And the hard limit can never exceed a quarter of the remaining time, so Vezir can't burn its whole clock on a single move.
 
-Vezir's new plan:
+Back to the example. Say the soft limit is 1 second and the hard limit 2.5 seconds. Vezir finishes a stage in 0.6 seconds. The soft limit hasn't passed yet, so it starts a new one. The new stage finishes at 2.1 seconds, and this time nothing is thrown away: Vezir plays its move having thought one stage deeper. Had that first stage finished at 1.1 seconds instead of 0.6, the soft limit would have passed; Vezir wouldn't start a new stage at all and would play straight away.
 
-```
-soft = remaining / estimated_moves_left + 0.8 · increment − overhead
-hard = at most 2.5 · soft, and never more than 25% of the remaining time
-```
+I also made the basic time budget per move a little more generous. There was no point hoarding time on the clock.
 
-Picture two lines on the glass of an hourglass. When the sand passes the soft line, Vezir doesn't start anything new. The hard line is only there to cut an iteration that started and ran long.
+The hourglass on the cover has these two lines on its glass. Once the sand passes the soft line, Vezir doesn't start anything new. The hard line is there only to cut off a thought that started and ran too long.
 
-The idea isn't mine. Strong engines like Radiance use their clocks almost to the last second this way. I just adapted it for Vezir.
+Written down, it looks obvious. Seeing it took a pile of losses and that stubborn leftover time.
 
 ## The match
 
-The rule as always: nothing unmeasured goes into the engine.
+The rule, as always: nothing goes into the engine unmeasured.
 
-I played the old and the new time management against each other on my Mac. The time control was deliberately short: **1 minute + 0.1 second increment.** The more time management matters, the more visible it is at short time controls. The test was an SPRT set up with the question "does this change gain 0 Elo or 10?", so I was hoping for a modest gain.
+On my laptop I played the old and new time management against each other. The time control was deliberately short: one minute per player, plus a 0.1-second increment. Time management shows its effect most in short games. I set up the test with modest expectations, hoping for a few Elo.
 
-After 140 games the test stopped by itself:
+In Part III I wrote that small differences take thousands of games to measure. This difference was so large that 140 games were enough. The test stopped on its own and gave its verdict: **accepted**. The new version won more than half the games; the old one managed only about one in nine. The Elo difference: **+159**, with an uncertainty of ±49.
 
-| 1+0.1, 140 games | |
-|---|---|
-| New won | 76 |
-| Old won | 16 |
-| Draws | 48 |
-| Elo difference | **+159 ± 49** |
-| Verdict | **ACCEPTED** |
+Same evaluation, same search, same neural network. Vezir simply got a slightly more generous time budget, and learned not to start work it can't finish and not to abandon work it can.
 
-Not a single new chess idea. Same evaluation, same search, same neural network. Vezir only learned **not to start work he can't finish** and **not to abandon work he can finish**.
+I checked one more thing separately, because the obvious risk of spending the clock more boldly is losing on time. Losses on time: **zero.** The new version finishes games with about 2 seconds on its clock, the old one with 3.5.
 
-I checked one more thing, because the first thing an engine that uses its clock more aggressively does is lose on time. Losses on time: **zero.** The new version finishes games with about 1.9 seconds on the clock, the old one with 3.5. That 1.6-second difference turned into 159 Elo over 140 games.
+## Don't take the 159 too seriously
 
-## To be honest
+One-minute games are very fast. The bot on Lichess plays 3+2; each move gets much more time there, and the share of half-finished thoughts is smaller. Tests that stop early also tend to overstate the gain a little. So the real gain on Lichess will most likely be less than 159. I'll see how much less from the bot's games and write about it here.
 
-1+0.1 is a very fast time control. The bot on Lichess plays 3+2; there every move gets much more time and the share of half-finished iterations is smaller. So the real gain on Lichess will most likely be less than 159. How much less, I'll find out from the bot's games and write about it here.
-
-But the lesson doesn't depend on the time control: **sometimes the way to make an engine stronger isn't to teach it more, but to let it use what it already knows.**
+In Part II I wrote that Vezir knew how to attack but not how to wait. As it turns out, its first lesson in patience came not from a chess idea, but from an hourglass.
 
 ## The series takes a break here
 
-That's five plates: Vezir's birth, the scaling bug, the graveyard, the frozen bot and the hourglass. What's waiting on the table right now:
+That makes five parts: Vezir's birth, the forgotten factor, the graveyard, the frozen bot and the hourglass. What's next on my desk:
 
-- **The third neural network.** 143 million positions of data are ready, a third of them endgames. Will that 76% zugzwang weakness get better?
-- **Futility and SEE pruning.** Two techniques that strong engines have and Vezir doesn't. Will they go to the graveyard or to the divan?
-- **Rust.** One day. Maybe.
+- **The third neural network.** The data is ready, a third of it endgames. Will it finally fix Vezir's zugzwang problem?
+- **New ways to prune the search tree.** A few techniques found in strong engines but not yet in Vezir. Will they go to the graveyard, or join the council?
 
-Whichever finishes first gets the next plate. Win or lose.
+Whichever one finishes first gets the next part. Meanwhile, [you can challenge Vezir](https://lichess.org/@/CLAUDE_BOT-1); maybe the next part's game will be yours.
 
 Vezir is open source: [github.com/Yagiz-Tyl/vezir](https://github.com/Yagiz-Tyl/vezir)
+
+---
+
+## Notes
+
+1. **Increment:** In some time controls, a fixed amount of time added to a player's clock after every move. “3+2” means 3 minutes plus 2 seconds per move.
+2. **Iterative deepening:** The engine runs a shallow search first, then deeper and deeper ones. Whenever time runs out, the move from the last completed stage is ready.
