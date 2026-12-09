@@ -17,7 +17,7 @@
     "e2e:uci": "node e2e/uci.mjs",
     "bot": "node bot/lichess-bot.mjs",
     "bot:build": "esbuild bot/lichess-bot.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/lichess-bot.mjs",
-    "bot:test": "bash tools/bundle-engine.sh src bot/.test-engine.mjs && node bot/fake-lichess.test.mjs && node bot/fake-login.test.mjs && node bot/fake-auto.test.mjs && node bot/fake-multi.test.mjs && node bot/fake-ponder.test.mjs && node bot/fake-429.test.mjs && node bot/fake-quota.test.mjs && node bot/fake-cap.test.mjs && node bot/fake-online.test.mjs && node bot/fake-race.test.mjs && node bot/fake-tbdraw.test.mjs",
+    "bot:test": "bash tools/bundle-engine.sh src bot/.test-engine.mjs && node bot/fake-lichess.test.mjs && node bot/fake-login.test.mjs && node bot/fake-auto.test.mjs && node bot/fake-multi.test.mjs && node bot/fake-ponder.test.mjs && node bot/fake-429.test.mjs && node bot/fake-quota.test.mjs && node bot/fake-cap.test.mjs && node bot/fake-online.test.mjs && node bot/fake-race.test.mjs && node bot/fake-tbdraw.test.mjs && node bot/fake-stall.test.mjs",
     "bot:setup": "node bot/lichess-bot.mjs --setup",
     "gece:build": "esbuild tools/gece-test.ts --bundle --platform=node --format=esm --target=node18 --outfile=bot/windows/gece-test.mjs"
   },

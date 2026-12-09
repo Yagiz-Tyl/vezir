@@ -87,3 +87,25 @@ test('bot sohbeti: Lichess botların link içeren mesajlarını attığı için 
     assert.ok(r && r.length <= 140 && !hasLichessLink(r), `${c}: ${r}`);
   }
 });
+
+test('takılan oyun bekçisi: rakip ilk hamleyi yapmazsa iptal, saat bitip haber yoksa yenile, sonunda bırak', async () => {
+  const { stallAction } = await import('../bot/lichess-bot.ts');
+  const base = { now: 0, oppToMove: true, plies: 1, lastChangeAt: 0, oppClockMs: 60_000, firstMoveMs: 30_000, claimAt: null, flagGraceMs: 20_000, giveUpMs: 300_000 };
+  // Sıra bizdeyse bekçi hiçbir şey yapmaz (motor düşünüyor olabilir)
+  assert.equal(stallAction({ ...base, oppToMove: false, now: 10 * 3_600_000 }), 'none');
+  // İlk hamle: 30 sn'ye kadar bekle, sonra iptal; iptal de işe yaramazsa 5 dk sonra bırak (KsQKF1GV: 14 saat beklemişti)
+  assert.equal(stallAction({ ...base, now: 29_000 }), 'none');
+  assert.equal(stallAction({ ...base, now: 30_000 }), 'abort');
+  assert.equal(stallAction({ ...base, plies: 0, now: 31_000 }), 'abort');
+  assert.equal(stallAction({ ...base, now: 330_000 }), 'giveup');
+  assert.equal(stallAction({ ...base, now: 14 * 3_600_000 }), 'giveup');
+  // Oyun başladıktan sonra iptal yok; rakibin saati + 20 sn dolmadan bir şey yapılmaz
+  assert.equal(stallAction({ ...base, plies: 10, now: 79_000 }), 'none');
+  assert.equal(stallAction({ ...base, plies: 10, now: 80_000 }), 'refresh');
+  assert.equal(stallAction({ ...base, plies: 10, now: 380_000 }), 'giveup');
+  // Uzun süreli oyunda rakip saatini kullanabilir: 10 dk'sı varken 5 dk beklemek takılma değildir
+  assert.equal(stallAction({ ...base, plies: 10, oppClockMs: 600_000, now: 300_000 }), 'none');
+  // Lichess "rakip ayrıldı" dediyse süre gelince zafer istenir
+  assert.equal(stallAction({ ...base, plies: 10, claimAt: 15_000, now: 14_000 }), 'none');
+  assert.equal(stallAction({ ...base, plies: 10, claimAt: 15_000, now: 15_000 }), 'claim');
+});
