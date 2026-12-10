@@ -47,6 +47,8 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 
 **10 Ara güncellemesi:** 512 gizli katmanlı ağ (`cengine/nets/cv-nnue-512.nnue`, SHA-256 b5b670b7…c87549c5, 177,7 M konum, doğrulama 0,00788) net 3'e karşı **+47,8 ± 24,3 KABUL** (373 oyun). Tam SEE de varsayılan. `build.sh` / `build-uci.sh` gizli katman boyunu ağ başlığından okuyor (`-DNNUE_H`), `build-uci.sh` varsayılanı artık 512 ağ. Bot dosyası (SEE + 512 + bekçi): `/mnt/project-files/paket/lichess-bot-see-512.mjs`. Bot paketi derlerken ağı ver: `cengine/build.sh cengine/nets/cv-nnue-512.nnue && npm run bot:build`.
 
+**Akışlı eğitici (10 Ara):** `train.c` artık veriyi belleğe tümden almadan eğitebiliyor (`STREAM=1`, ya da veri 200 M konumu aşınca kendiliğinden). Bellekte yalnız karıştırma tamponu (`BUF_M`, varsayılan 32 M konum ≈ 1 GB) ve doğrulama örneği (`VAL_M`, en çok 4 M) durur; her epokta parçaların sırası karışır, tampona 8 rastgele parça dolar. Bellek modunun çıktısı eskisiyle bayt bayt aynı. 22,7 M konumluk denemede akışlı mod 77 MB (bellek modu 866 MB) kullandı, doğrulama kaybı 0,01030 / 0,01028. Windows exe'leri (THREADS=4, x86-64-v3): `/mnt/project-files/egitici-akisli/train.exe` (H=256) ve `train512.exe` (H=512). Derleme: `x86_64-w64-mingw32-gcc -O3 -march=x86-64-v3 -ffast-math -static -DH=512 -DTHREADS=4 cengine/train.c -o train512.exe -lpthread -lm`.
+
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
 1. ~~**Süre yönetimi**~~ — 6 Ara'da KABUL edildi (+159 ± 49 Elo, 1+0.1), varsayılan `new`.
