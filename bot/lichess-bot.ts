@@ -80,7 +80,7 @@ export async function serverWaitMs(res: Response): Promise<number | null> {
   return null;
 }
 const fmtDur = (ms: number) => (ms >= 3_600_000 ? `${Math.floor(ms / 3_600_000)} sa ${Math.round((ms % 3_600_000) / 60_000)} dk` : ms >= 60_000 ? `${Math.round(ms / 60_000)} dk` : `${Math.round(ms / 1000)} sn`);
-async function api(method: string, path: string, body?: Record<string, string>, opts: { essential?: boolean } = {}): Promise<Response> {
+async function api(method: string, path: string, body?: Record<string, string>, opts: { essential?: boolean; signal?: AbortSignal } = {}): Promise<Response> {
   const essential = opts.essential ?? true;
   for (let attempt = 0; ; attempt++) {
     const wait = pausedUntil - Date.now();
@@ -92,6 +92,7 @@ async function api(method: string, path: string, body?: Record<string, string>, 
       method,
       headers: { Authorization: `Bearer ${TOKEN}`, ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) },
       body: body ? new URLSearchParams(body).toString() : undefined,
+      signal: opts.signal,
     });
     if (res.status === 429 && !essential) {
       // Eşleşme isteği (davet, çevrimiçi bot listesi) sınıra takıldı: yalnız otomatik davetler durur;
@@ -121,15 +122,30 @@ async function api(method: string, path: string, body?: Record<string, string>, 
   }
 }
 
-/** ndjson akışını satır satır okur; boş satırlar (canlı tutma) atlanır. */
-async function stream(path: string, onLine: (o: Record<string, any>) => void | Promise<void>, opts: { essential?: boolean } = {}): Promise<void> {
+/**
+ * ndjson akışını satır satır okur; boş satırlar (canlı tutma) atlanır.
+ * idleMs: Lichess açık akışlara birkaç saniyede bir boş satır gönderir; bu kadar süre HİÇ veri (boş satır dahil) gelmezse
+ * bağlantı sessizce ölmüş sayılır, akış kapatılır ve hata fırlatılır (çağıran yeniden bağlanır). Süre yalnız okuma
+ * beklenirken işler: satır işlenirken (ör. motor düşünürken) geçen zaman sayılmaz.
+ */
+async function stream(path: string, onLine: (o: Record<string, any>) => void | Promise<void>, opts: { essential?: boolean; idleMs?: number; signal?: AbortSignal } = {}): Promise<void> {
   const res = await api('GET', path, undefined, opts);
   if (!res.ok || !res.body) throw new Error(`${path} → HTTP ${res.status}`);
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   let buf = '';
   for (;;) {
-    const { done, value } = await reader.read();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const idle = opts.idleMs && opts.idleMs > 0
+      ? new Promise<'idle'>((r) => { timer = setTimeout(() => r('idle'), opts.idleMs); })
+      : null;
+    const got = idle ? await Promise.race([reader.read(), idle]) : await reader.read();
+    clearTimeout(timer);
+    if (got === 'idle') {
+      void reader.cancel().catch(() => {});
+      throw new Error(`${Math.round(opts.idleMs! / 1000)} sn hiç veri gelmedi (bağlantı sessizce kopmuş)`);
+    }
+    const { done, value } = got;
     if (done) break;
     buf += dec.decode(value, { stream: true });
     let i: number;
@@ -339,6 +355,58 @@ function seededRandom(n: number): number {
 const active = new Set<string>();
 let botId = '';
 
+// ------------------------------------------------------------------ Takılan oyun bekçisi
+// 2026-12-09 KsQKF1GV: NanoZeroOrg ilk hamlesini hiç yapmadı, Lichess de davetle başlayan oyunu kendisi iptal etmedi;
+// bot ~14 saat o oyunda bekledi, yer dolu olduğu için tüm davetleri "later" ile reddetti ve hiç maç atmadı.
+// Artık: rakip ilk hamlesini süresinde yapmazsa oyun iptal edilir (abort), rakip oyunu terk ederse zafer istenir
+// (claim-victory), akış sessizce koparsa yeniden bağlanılır, hiçbiri işe yaramazsa oyun bırakılıp yer boşaltılır.
+/** Rakip ilk hamlesini bu kadar sürede yapmazsa oyun iptal edilir (rakip BOT ise; insan rakipte iki katı). */
+const FIRST_MOVE_MS = Number(process.env.BOT_FIRST_MOVE_MS ?? 30_000);
+/** Rakibin saati bittikten bu kadar sonra hâlâ haber yoksa zafer istenir ve akış yenilenir. */
+const FLAG_GRACE_MS = Number(process.env.BOT_FLAG_GRACE_MS ?? 20_000);
+/** İptal / zafer isteği de işe yaramazsa (rakip sırası, beklenen süre + bu kadar) oyun bırakılır, yer boşaltılır. */
+const GIVEUP_MS = Number(process.env.BOT_STALL_GIVEUP_MS ?? 5 * 60_000);
+/** Oyun akışından bu kadar süre hiç veri (canlı tutma satırı dahil) gelmezse bağlantı kopmuş sayılır. */
+const GAME_IDLE_MS = Number(process.env.BOT_GAME_IDLE_MS ?? 60_000);
+const EVENT_IDLE_MS = Number(process.env.BOT_EVENT_IDLE_MS ?? 60_000);
+const WATCHDOG_TICK_MS = Number(process.env.BOT_WATCHDOG_TICK_MS ?? 5_000);
+/** Bırakılan oyunlar: olay akışı yeniden bağlanınca bu oyunlar için gelen gameStart yok sayılır. */
+const abandoned = new Map<string, number>();
+
+export type StallInfo = {
+  now: number;
+  /** Son bilinen durumda sıra rakipte ve oyun sürüyor */
+  oppToMove: boolean;
+  /** Oynanan yarım hamle sayısı (< 2 ise saatler işlemiyor, oyun iptal edilebilir) */
+  plies: number;
+  /** Son yeni hamlenin geldiği an (aynı konumla yeniden bağlanmak sayacı sıfırlamaz) */
+  lastChangeAt: number;
+  /** Son durumda rakibin kalan süresi (ms) */
+  oppClockMs: number;
+  /** İlk hamle için tanınan süre (ms) */
+  firstMoveMs: number;
+  /** Lichess "rakip ayrıldı, şu andan itibaren zafer istenebilir" dediyse o an */
+  claimAt: number | null;
+  flagGraceMs?: number;
+  giveUpMs?: number;
+};
+export type StallAction = 'none' | 'abort' | 'claim' | 'refresh' | 'giveup';
+/** Takılan oyunda ne yapılacağı (saf işlev; zamanlama ve tekrar denemeyi çağıran yönetir). */
+export function stallAction(s: StallInfo): StallAction {
+  if (!s.oppToMove) return 'none'; // sıra bizde: motor düşünüyor ya da hamle gönderiliyor
+  const waited = s.now - s.lastChangeAt;
+  const giveUp = s.giveUpMs ?? GIVEUP_MS;
+  if (s.plies < 2) {
+    // Saatler henüz işlemiyor: Lichess davetli oyunlarda kendisi iptal etmeyebiliyor, rakip hiç oynamazsa sonsuza dek sürer
+    if (waited >= s.firstMoveMs + giveUp) return 'giveup';
+    return waited >= s.firstMoveMs ? 'abort' : 'none';
+  }
+  if (s.claimAt != null && s.now >= s.claimAt) return 'claim';
+  const due = Math.max(0, s.oppClockMs) + (s.flagGraceMs ?? FLAG_GRACE_MS);
+  if (waited >= due + giveUp) return 'giveup';
+  return waited >= due ? 'refresh' : 'none';
+}
+
 async function playGame(gameId: string): Promise<void> {
   active.add(gameId);
   const engine = new GameEngine();
@@ -356,6 +424,12 @@ async function playGame(gameId: string): Promise<void> {
   // Rakibin süresinde düşünülen konum: tahmin edilen cevap + o aramanın kimliği
   let ponder: { predicted: string; plyCount: number; startedAt: number; id: number; done: Promise<SearchRes> } | null = null;
   const stopPonder = () => { if (ponder) { engine.stopAt(ponder.id, 0); ponder = null; } };
+  // Bekçi durumu (bkz. stallAction)
+  let finished = false;
+  let lastPlies = -1, lastChangeAt = Date.now(), oppToMove = false, oppClockMs = 0, claimAt: number | null = null;
+  let oppIsBot = true;
+  let streamCtrl: AbortController | null = null; // şu anki oyun akışı (bekçi yeniler, oyun bitince kapatılır)
+  const tried = new Map<string, number>(); // bekçi eylemi → son deneme anı (aynı isteği sık sık göndermemek için)
 
   /** Hamlemizi gönderdikten sonra, aramanın öngördüğü rakip cevabından sonraki konumu düşünmeye başla. */
   const startPonder = (moves: string[], played: string, searched: SearchRes | null) => {
@@ -374,6 +448,9 @@ async function playGame(gameId: string): Promise<void> {
 
   const onState = async (st: Record<string, any>) => {
     if (st.status && st.status !== 'started' && st.status !== 'created') {
+      if (finished) return; // yeniden bağlanınca biten oyun bir kez daha gelebilir: ikinci kez yazma
+      finished = true;
+      streamCtrl?.abort(); // Lichess akışı kapatmasa da oyun bitti: yer hemen boşalsın
       const result = st.winner ? (st.winner === (myColor === 0 ? 'white' : 'black') ? 'galibiyet' : 'mağlubiyet') : 'beraberlik';
       stopPonder();
       log(`oyun ${gameId} bitti: ${st.status} → ${result}${ponderTries ? ` (ponder isabeti şimdiye dek ${ponderHits}/${ponderTries})` : ''}`);
@@ -399,6 +476,13 @@ async function playGame(gameId: string): Promise<void> {
       if (m === null) { log(`oyun ${gameId}: tanınmayan hamle ${u}`); return; }
       pos.makeMove(m);
     }
+    // Bekçi: yalnız YENİ hamle sayacı sıfırlar (aynı konumla yeniden bağlanmak rakibe ek süre kazandırmaz)
+    // (rakibin saati de yalnız yeni hamlede alınır: yeniden bağlanınca gelen değer sayacı ileri itmesin)
+    if (moves.length !== lastPlies) {
+      lastPlies = moves.length; lastChangeAt = Date.now(); claimAt = null; tried.clear();
+      oppClockMs = Number(myColor === 0 ? st.btime : st.wtime) || 0;
+    }
+    oppToMove = pos.turn !== myColor && pos.status().kind === 'ongoing';
     if (pos.turn !== myColor || moves.length === lastPlayedFor) return;
     if (pos.status().kind !== 'ongoing') return;
     lastPlayedFor = moves.length;
@@ -507,34 +591,110 @@ async function playGame(gameId: string): Promise<void> {
     lastPlayedFor = -1;
   };
 
-  try {
-    await stream(`/api/bot/game/stream/${gameId}`, async (o) => {
-      if (o.type === 'gameFull') {
-        myColor = o.white?.id === botId ? 0 : 1;
-        startFen = !o.initialFen || o.initialFen === 'startpos' ? START_FEN : o.initialFen;
-        names = { white: o.white?.name ?? o.white?.id ?? '?', black: o.black?.name ?? o.black?.id ?? '?' };
-        if (!greeted) {
-          greeted = true;
-          await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar! Hi, good luck! Type !help for commands.` });
-        }
-        await onState(o.state ?? {});
-      } else if (o.type === 'gameState') {
-        await onState(o);
-      } else if (o.type === 'chatLine' && typeof o.text === 'string' && String(o.username ?? '').toLowerCase() !== botId) {
-        const reply = chatReply(o.text, { engine: engineName(), version: VERSION, evalCp: lastEval.cp, depth: lastEval.depth, source: lastEval.source });
-        const now = Date.now();
-        // Kibar sınır: oyun başına en çok 20 cevap, iki cevap arası en az 3 sn
-        if (reply && chatReplies < 20 && now - lastChatAt > 3000) {
-          chatReplies++; lastChatAt = now;
-          const room = o.room === 'spectator' ? 'spectator' : 'player';
-          void api('POST', `/api/bot/game/${gameId}/chat`, { room, text: reply.slice(0, 140) });
-          log(`oyun ${gameId}: sohbet komutu (${o.username}: ${String(o.text).slice(0, 30)}) cevaplandı`);
-        }
+  // Bekçi: rakip sırasında oyun ilerlemiyorsa iptal / zafer isteği / akışı yenileme / oyunu bırakma
+  const giveUp = new AbortController(); // oyun bırakılınca akışı kapatır
+  let wdBusy = false;
+  const again = (k: string, everyMs: number) => {
+    const now = Date.now(), t = tried.get(k);
+    if (t != null && now - t < everyMs) return false;
+    tried.set(k, now); return true;
+  };
+  const post = async (what: string, p: string) => {
+    try {
+      const r = await api('POST', p);
+      if (!r.ok) log(`oyun ${gameId}: ${what} kabul edilmedi (HTTP ${r.status}) ${(await r.text().catch(() => '')).slice(0, 120)}`);
+      return r.ok;
+    } catch (e) { log(`oyun ${gameId}: ${what} gönderilemedi: ${(e as Error).message}`); return false; }
+  };
+  const watchdog = setInterval(() => {
+    if (wdBusy || finished || giveUp.signal.aborted) return;
+    wdBusy = true;
+    void (async () => {
+      const now = Date.now();
+      const firstMoveMs = oppIsBot ? FIRST_MOVE_MS : FIRST_MOVE_MS * 2;
+      const act = stallAction({ now, oppToMove, plies: Math.max(0, lastPlies), lastChangeAt, oppClockMs, firstMoveMs, claimAt });
+      const waitedS = Math.round((now - lastChangeAt) / 1000);
+      if (act === 'abort' && again('abort', 30_000)) {
+        log(`oyun ${gameId}: rakip ${waitedS} sn'dir ilk hamlesini yapmadı → oyun iptal ediliyor`);
+        await post('iptal isteği', `/api/bot/game/${gameId}/abort`);
+      } else if (act === 'claim' && again('claim', 30_000)) {
+        log(`oyun ${gameId}: rakip oyunu terk etti → zafer isteniyor`);
+        if (!(await post('zafer isteği', `/api/bot/game/${gameId}/claim-victory`))) await post('beraberlik isteği', `/api/bot/game/${gameId}/claim-draw`);
+      } else if (act === 'refresh' && again('refresh', 60_000)) {
+        log(`oyun ${gameId}: rakibin süresi ${waitedS} sn'dir bitmiş olmalı ama haber yok → zafer isteniyor, akış yenileniyor`);
+        await post('zafer isteği', `/api/bot/game/${gameId}/claim-victory`);
+        streamCtrl?.abort();
+      } else if (act === 'giveup') {
+        log(`oyun ${gameId}: ${fmtDur(now - lastChangeAt)}dir ilerlemiyor, iptal / zafer isteği sonuç vermedi → oyun bırakılıyor, yer boşaltıldı`);
+        abandoned.set(gameId, now);
+        giveUp.abort();
       }
-    });
-  } catch (e) {
-    log(`oyun ${gameId} akışı kesildi: ${(e as Error).message}`);
+    })().catch((e) => log(`oyun ${gameId}: bekçi hatası: ${(e as Error).message}`)).finally(() => { wdBusy = false; });
+  }, WATCHDOG_TICK_MS);
+
+  // Akış koparsa (ağ kesintisi, sessizce ölen bağlantı) oyun bitene kadar yeniden bağlanılır; yer bu sırada dolu kalır.
+  let failures = 0;
+  try {
+    while (!finished && !giveUp.signal.aborted) {
+      const ctrl = new AbortController();
+      streamCtrl = ctrl;
+      const onGiveUp = () => ctrl.abort();
+      giveUp.signal.addEventListener('abort', onGiveUp, { once: true });
+      let gotData = false;
+      try {
+        await stream(`/api/bot/game/stream/${gameId}`, async (o) => {
+          gotData = true;
+          if (o.type === 'gameFull') {
+            myColor = o.white?.id === botId ? 0 : 1;
+            const opp = myColor === 0 ? o.black : o.white;
+            oppIsBot = !opp || opp.title === 'BOT' || !!opp.aiLevel;
+            startFen = !o.initialFen || o.initialFen === 'startpos' ? START_FEN : o.initialFen;
+            names = { white: o.white?.name ?? o.white?.id ?? '?', black: o.black?.name ?? o.black?.id ?? '?' };
+            if (!greeted) {
+              greeted = true;
+              await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar! Hi, good luck! Type !help for commands.` });
+            }
+            await onState(o.state ?? {});
+          } else if (o.type === 'gameState') {
+            await onState(o);
+          } else if (o.type === 'opponentGone') {
+            // Lichess: rakip oyundan ayrıldı; claimWinInSeconds sonra zafer istenebilir (gone:false → geri döndü)
+            if (o.gone && typeof o.claimWinInSeconds === 'number') {
+              if (claimAt == null) log(`oyun ${gameId}: rakip oyundan ayrıldı; ${o.claimWinInSeconds} sn sonra zafer istenecek`);
+              claimAt = Date.now() + o.claimWinInSeconds * 1000;
+            } else if (!o.gone && claimAt != null) {
+              claimAt = null;
+              log(`oyun ${gameId}: rakip oyuna geri döndü`);
+            }
+          } else if (o.type === 'chatLine' && typeof o.text === 'string' && String(o.username ?? '').toLowerCase() !== botId) {
+            const reply = chatReply(o.text, { engine: engineName(), version: VERSION, evalCp: lastEval.cp, depth: lastEval.depth, source: lastEval.source });
+            const now = Date.now();
+            // Kibar sınır: oyun başına en çok 20 cevap, iki cevap arası en az 3 sn
+            if (reply && chatReplies < 20 && now - lastChatAt > 3000) {
+              chatReplies++; lastChatAt = now;
+              const room = o.room === 'spectator' ? 'spectator' : 'player';
+              void api('POST', `/api/bot/game/${gameId}/chat`, { room, text: reply.slice(0, 140) });
+              log(`oyun ${gameId}: sohbet komutu (${o.username}: ${String(o.text).slice(0, 30)}) cevaplandı`);
+            }
+          }
+        }, { idleMs: GAME_IDLE_MS, signal: ctrl.signal });
+        if (!finished) log(`oyun ${gameId} akışı kapandı ama oyun bitmedi; yeniden bağlanılıyor`);
+      } catch (e) {
+        if (!giveUp.signal.aborted && !finished) log(`oyun ${gameId} akışı kesildi: ${ctrl.signal.aborted ? 'bekçi yeniledi' : (e as Error).message}; yeniden bağlanılıyor`);
+      } finally {
+        giveUp.signal.removeEventListener('abort', onGiveUp);
+      }
+      if (finished || giveUp.signal.aborted) break;
+      failures = gotData ? 0 : failures + 1;
+      if (failures >= 6) {
+        log(`oyun ${gameId}: akışa üst üste ${failures} kez bağlanılamadı → oyun bırakılıyor, yer boşaltıldı`);
+        abandoned.set(gameId, Date.now());
+        break;
+      }
+      await sleep(Math.min(30_000, 1000 * 2 ** failures));
+    }
   } finally {
+    clearInterval(watchdog);
     stopPonder();
     engine.close();
     active.delete(gameId);
@@ -592,7 +752,10 @@ async function onEvent(e: Record<string, any>): Promise<void> {
     // Lichess'te davetin kimliği oyunun kimliği olur
     if (pending && (!id || id === pending.id || e.game?.opponent?.id === pending.target)) pending = null;
     if (id) acceptedAt.delete(id);
-    if (id && !active.has(id)) {
+    if (id && abandoned.has(id)) {
+      // Bırakılmış (takılan) oyun: olay akışı her yeniden bağlandığında tekrar gelir; yeniden açılırsa yer yine dolar
+      if (Date.now() - abandoned.get(id)! > 60_000) { log(`oyun ${id} daha önce takıldığı için bırakılmıştı; yeniden açılmıyor`); abandoned.set(id, Date.now()); }
+    } else if (id && !active.has(id)) {
       if (active.size >= MAX_GAMES) log(`uyarı: zaten ${active.size} oyun sürerken ${id} başladı (eşzamanlı oyun sınırı ${MAX_GAMES})`);
       log(`oyun başladı: ${id}`); void playGame(id);
     }
@@ -839,7 +1002,7 @@ async function main(): Promise<void> {
   }
   for (;;) {
     try {
-      await stream('/api/stream/event', onEvent);
+      await stream('/api/stream/event', onEvent, { idleMs: EVENT_IDLE_MS });
       log('olay akışı kapandı; yeniden bağlanılıyor…');
     } catch (e) {
       log(`olay akışı hatası: ${(e as Error).message}; 5 sn sonra yeniden denenecek`);
