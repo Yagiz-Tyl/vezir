@@ -4,6 +4,11 @@
 set -e
 NETARG=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
+# Gizli katman boyu ağ dosyasının başlığından okunur ("CVN1"/"CVN2", ardından int32 H); 256 dışındaysa motor ona göre derlenir
+if [ -n "$NETARG" ]; then
+  H=$(od -An -tu4 -j4 -N4 "$NETARG" | tr -d ' ')
+  [ "$H" != "256" ] && export EXTRA="-DNNUE_H=$H $EXTRA"
+fi
 ./build-wasm.sh dist/cvengine.wasm >/dev/null
 if [ -n "$NETARG" ]; then node make-module.mjs dist/cvengine.wasm "$NETARG" dist/cv-engine.mjs; else node make-module.mjs dist/cvengine.wasm dist/cv-engine.mjs; fi
 # Çok iş parçacıklı (Lazy SMP) sürüm: Lichess botu kullanır
