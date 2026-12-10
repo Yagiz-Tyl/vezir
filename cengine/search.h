@@ -19,10 +19,11 @@ static const int SEE_VAL[7] = {0, 100, 320, 330, 500, 900, 20000};
 #ifndef HISTPRUNE
 #define HISTPRUNE 0
 #endif
-// Tam SEE budaması (aday, varsayılan kapalı): sığ derinlikte SEE eşiğin altındaki sessiz/alma hamleleri atlanır,
-// eski "piyonun vurduğu kareye taş" ve "kötü alma" sezgilerinin yerine geçer.
+// Tam SEE budaması (VARSAYILAN AÇIK, 10 Ara 2026: gece testi main + net 3'e karşı 4000 oyun +8,9 ± 7,5 Elo, kabul edildi):
+// sığ derinlikte SEE eşiğin altındaki sessiz/alma hamleleri atlanır, eski "piyonun vurduğu kareye taş" ve
+// "kötü alma" sezgilerinin yerine geçer. Eski davranış: SEE_PRUNE=0.
 #ifndef SEE_PRUNE
-#define SEE_PRUNE 0
+#define SEE_PRUNE 1
 #endif
 #ifndef SEE_Q
 #define SEE_Q 60

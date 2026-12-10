@@ -48,7 +48,7 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
 1. ~~**Süre yönetimi**~~ — 6 Ara'da KABUL edildi (+159 ± 49 Elo, 1+0.1), varsayılan `new`.
-2. **Tam SEE budaması.**
+2. ~~**Tam SEE budaması.**~~ — 10 Ara'da KABUL (Yağız): gece testi 4000 oyun +8,9 ± 7,5 Elo (SPRT [0,5] sınırına ulaşmadı, LLR 2,22/2,94, ama kullanıcı kabul etti). `SEE_PRUNE` varsayılanı artık 1 (eski davranış `SEE_PRUNE=0`). fut-7 (−7,3 ± 8,9) büyük ihtimalle RED.
 3. **Net 3** (oyun sonu / zugzwang verisi ağırlıklı, 30–50 M konum).
 4. **Futility budaması SPRT'si** (ileri futility bizde yok).
 5. Sonra: geçer piyon hamlelerinde LMR yok SPRT'si, 50 hamle değerlendirme ölçeklemesi SPRT'si, 512 gizli + SCReLU denemesi (WASM hızı kontrol edilmeli).
