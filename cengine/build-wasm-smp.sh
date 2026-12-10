@@ -8,7 +8,7 @@ OUT=${1:-cvengine-smp.wasm}
 TT_BITS=${TT_BITS:-25}
 MEM=$(( (16 << TT_BITS) + 128 * 1024 * 1024 ))
 clang --target=wasm32 -O3 -flto -msimd128 -mbulk-memory -matomics -mnontrapping-fptoint -ffreestanding -nostdlib -fno-builtin \
-  -DSMP=1 -DTT_BITS=$TT_BITS $EXTRA \
+  -DSMP=1 -DSMP_TD_MAX=${SMP_TD_MAX:-12} -DTT_BITS=$TT_BITS $EXTRA \
   -Wl,--no-entry -Wl,--export-dynamic -Wl,--allow-undefined -Wl,-z,stack-size=2097152 \
   -Wl,--shared-memory -Wl,--import-memory -Wl,--initial-memory=$MEM -Wl,--max-memory=$MEM -Wl,--export=__stack_pointer \
   -o "$OUT" engine.c

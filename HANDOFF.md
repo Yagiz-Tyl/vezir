@@ -49,6 +49,8 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 
 **Akışlı eğitici (10 Ara):** `train.c` artık veriyi belleğe tümden almadan eğitebiliyor (`STREAM=1`, ya da veri 200 M konumu aşınca kendiliğinden). Bellekte yalnız karıştırma tamponu (`BUF_M`, varsayılan 32 M konum ≈ 1 GB) ve doğrulama örneği (`VAL_M`, en çok 4 M) durur; her epokta parçaların sırası karışır, tampona 8 rastgele parça dolar. Bellek modunun çıktısı eskisiyle bayt bayt aynı. 22,7 M konumluk denemede akışlı mod 77 MB (bellek modu 866 MB) kullandı, doğrulama kaybı 0,01030 / 0,01028. Windows exe'leri (THREADS=4, x86-64-v3): `/mnt/project-files/egitici-akisli/train.exe` (H=256) ve `train512.exe` (H=512). Derleme: `x86_64-w64-mingw32-gcc -O3 -march=x86-64-v3 -ffast-math -static -DH=512 -DTHREADS=4 cengine/train.c -o train512.exe -lpthread -lm`.
 
+**İş parçacığı sınırı 12 (10 Ara):** WASM SMP ve UCI derlemeleri `SMP_TD_MAX=12` (önceden WASM'de 4 sabitti, `BOT_THREADS=11` verilse de 4 ile oynuyordu); bot `BOT_THREADS` en çok 12. Windows başlatıcı modları: `bot` (1 oyun × 4), `bot2` (`Botu-Baslat-2-Mac.bat`, 2 oyun × 4), `bot11` (`Botu-Baslat-11.bat`, 1 oyun × 11). Gece testi `eskiIs`/`yeniIs` alanlarıyla aynı SMP motorunun iki iş parçacığı sayısını karşılaştırır (tek oyun aynı anda): kuyruk satırı `is-11-vs-4` (500 ms/hamle, SPRT [0,10]). Paket: `/mnt/project-files/paket/is-parcacigi/`. Hangi bot ayarının açılacağını Yağız genelde Claude'a bırakıyor: veri/test geceleri 4, maç gereken gece 2 × 4, Elo yükseltmek için 11.
+
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
 1. ~~**Süre yönetimi**~~ — 6 Ara'da KABUL edildi (+159 ± 49 Elo, 1+0.1), varsayılan `new`.

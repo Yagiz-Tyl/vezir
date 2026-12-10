@@ -4,5 +4,6 @@
   { "ad": "tekil-uzatma",      "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-sing.mjs",    "ms": 150, "enCok": 3000, "sprt": [0, 5] },
   { "ad": "gecmis-budama",     "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-hprune.mjs",  "ms": 150, "enCok": 3000, "sprt": [0, 5] },
   { "ad": "rfp-95",            "eski": "motorlar/cv-nnue.mjs", "yeni": "motorlar/cv-nnue-rfp95.mjs",   "ms": 150, "enCok": 3000, "sprt": [0, 5] },
+  { "ad": "is-11-vs-4",        "eski": "motorlar/cv-512-see-smp.mjs", "yeni": "motorlar/cv-512-see-smp.mjs", "eskiIs": 4, "yeniIs": 11, "ms": 500, "enCok": 1000, "sprt": [0, 10] },
   { "ad": "texel-elyapimi",    "eski": "motorlar/cv-hce.mjs",  "yeni": "motorlar/cv-hce-texel.mjs",    "ms": 150, "enCok": 2000, "sprt": [0, 5] }
 ] }

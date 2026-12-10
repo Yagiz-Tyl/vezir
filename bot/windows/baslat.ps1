@@ -97,9 +97,17 @@ if ($Mod -eq 'gece') {
   & $node veri-uret.mjs @ekle @args
   Bekle "Veri üretimi bitti. Pencereyi kapatmak için Enter'a bas"
 } else {
-  # Aynı anda 1 oyun, 4 iş parçacığıyla (i5: 6 çekirdek). Daha çok oyun için: BOT_MAX_GAMES=2, BOT_THREADS=2
-  if (-not $env:BOT_MAX_GAMES) { $env:BOT_MAX_GAMES = '1' }
-  if (-not $env:BOT_THREADS) { $env:BOT_THREADS = '4' }
+  # Üç bot ayarı (i5 11. nesil: 6 çekirdek, 12 iş parçacığı):
+  #   bot    → 1 oyun × 4 iş parçacığı: veri üretimi / gece testi da çalışacaksa (Botu-Baslat.bat)
+  #   bot2   → 2 oyun × 4 iş parçacığı: çok maç gereken geceler (Botu-Baslat-2-Mac.bat)
+  #   bot11  → 1 oyun × 11 iş parçacığı: en güçlü hâl, bilgisayar yalnız bota ayrılınca (Botu-Baslat-11.bat)
+  # Ortam değişkeni önceden verilmişse (BOT_MAX_GAMES, BOT_THREADS) o kullanılır.
+  $oyun = '1'; $is = '4'
+  if ($Mod -eq 'bot2') { $oyun = '2'; $is = '4' }
+  elseif ($Mod -eq 'bot11') { $oyun = '1'; $is = '11' }
+  if (-not $env:BOT_MAX_GAMES) { $env:BOT_MAX_GAMES = $oyun }
+  if (-not $env:BOT_THREADS) { $env:BOT_THREADS = $is }
+  Write-Host "Bot ayarı: aynı anda $($env:BOT_MAX_GAMES) oyun × $($env:BOT_THREADS) iş parçacığı"
   & $node lichess-bot.mjs --setup --auto @args
   Bekle "Bot durdu. Pencereyi kapatmak için Enter'a bas"
 }

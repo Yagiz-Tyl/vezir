@@ -207,7 +207,7 @@ export function makeSearcher(now?: () => number): Eng {
   return { s: new Searcher(now) as unknown as AnySearcher, wasm: false };
 }
 /** Oyun başına arama iş parçacığı (Lazy SMP). 2 iş parçacığı 1e karşı +83 Elo (166 oyun, 60 ms). BOT_THREADS ile değişir. */
-export const THREADS = Math.max(1, Math.min(4, Number(process.env.BOT_THREADS ?? 2)));
+export const THREADS = Math.max(1, Math.min(12, Number(process.env.BOT_THREADS ?? 2))); // motor SMP derlemesi en çok 12
 export const engineName = () => (process.env.BOT_JS_ENGINE ? 'JS' : (hasNet() ? 'C/WASM + NNUE' : 'C/WASM') + (THREADS > 1 && smpAvailable() ? `, oyun başına ${THREADS} iş parçacığı` : ''));
 
 // ------------------------------------------------------------------ Sohbet komutları

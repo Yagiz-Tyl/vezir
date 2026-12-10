@@ -15,6 +15,10 @@ YENİ (1 Aralık 2026): Motor C dilinde yazılıp WebAssembly'ye derlendi (eski 
    • Oyun bitince rakibe teşekkür eder ve takım/turnuva davetlerine açık olduğunu yazar.
    • Süre yönetimi: varsayılan eski kural. Yeni kural (yumuşak/sert sınır) Cute Chess testini geçince açılacak.
    • Bot aynı anda yalnızca BİR bilgisayarda çalışmalı.
+   • Üç ayar var (10 Aralık 2026):
+       Botu-Baslat.bat         → 1 oyun × 4 iş parçacığı (veri üretimi ya da gece testi de çalışacaksa)
+       Botu-Baslat-2-Mac.bat   → aynı anda 2 oyun × 4 iş parçacığı (çok maç gereken geceler)
+       Botu-Baslat-11.bat      → 1 oyun × 11 iş parçacığı (en güçlü hâl; bilgisayar yalnız bota ayrılınca)
 
 2) Gece-Testi-Baslat.bat  — motor testleri
    • kuyruk.json'daki motor adaylarını (motorlar klasörü) birbirine karşı oynatır.
@@ -51,7 +55,7 @@ YENİ (2 Aralık 2026) — bot:
    • Oyun sonunda (7 ve daha az taş) Lichess'in oyun sonu tablolarını kullanır: kesin en iyi hamle.
    • Açılışta usta oyunları istatistiğinden (Lichess açılış kaşifi) hamle seçer.
    • Çok çekirdekli arama: oyun 4 iş parçacığıyla düşünür (2 iş parçacığı 1'e karşı +83 Elo ölçüldü), hash tablosu 512 MB.
-     Değiştirmek için: Botu-Baslat.bat açılmadan önce  set BOT_THREADS=1  (ya da 3, 4).
+     Değiştirmek için: Botu-Baslat.bat açılmadan önce  set BOT_THREADS=1  (en çok 12).
    • Davet sınırı: saatte en çok 12, günde en çok 120 davet; Lichess kotasına takılırsa
      en çok 1 saat bekleyip yeniden dener. Gelen davetler her zaman kabul edilir.
 

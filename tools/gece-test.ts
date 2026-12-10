@@ -8,6 +8,9 @@
 // kuyruk.json:
 //   { "testler": [ { "ad": "lmr-19", "eski": "motorlar/base.mjs", "yeni": "motorlar/lmr19.mjs",
 //                    "ms": 100, "enCok": 6000, "sprt": [0, 5] } ] }
+//   İş parçacığı karşılaştırması: "eskiIs": 4, "yeniIs": 11 (aynı SMP motor dosyası iki tarafta da verilebilir).
+//   Bu alanlardan biri 1'den büyükse oyunlar tek tek oynanır (--is yok sayılır), motorlar oyunlar boyunca yaşar
+//   ve her oyunun başında temizlenir; motor dosyası SMP derlemesi olmalı (cv-engine-smp.mjs gibi).
 // Sonuçlar: sonuclar/<ad>.json (her birkaç saniyede bir güncellenir) ve sonuclar/ozet.txt.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -67,7 +70,7 @@ function openingFor(gi: number, referee: Searcher): string[] {
   return line;
 }
 
-function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher): Done {
+function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher, kept?: { a: any; b: any }): Done {
   const aWhite = gi % 2 === 0;
   const line = openingFor(gi, referee);
   const pos = Position.fromFen(START_FEN);
@@ -75,7 +78,8 @@ function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher): Do
   const bump = () => { const k = pos.key(); seen.set(k, (seen.get(k) ?? 0) + 1); };
   bump();
   for (const u of line) { pos.makeMove(parseUciMove(pos, u)!); bump(); }
-  const sa = new A.Searcher(), sb = new B.Searcher();
+  const sa = kept ? kept.a : new A.Searcher(), sb = kept ? kept.b : new B.Searcher();
+  if (kept) { sa.clear?.(); sb.clear?.(); } // yeni örnekle aynı: temiz transpozisyon tablosu ve geçmiş
   let nodes = 0, spent = 0;
   const done = (r: R, reason: string, plies: number): Done => ({ gi, r, reason, plies, nps: spent > 0 ? Math.round(nodes / (spent / 1000)) : 0 });
   let winStreak = 0, winSign = 0, drawStreak = 0;
@@ -116,12 +120,20 @@ function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher): Do
 }
 
 if (!isMainThread && (workerData as { role?: string } | null)?.role === 'gece') {
-  const { a, b } = workerData as { a: string; b: string };
+  const { a, b, aIs, bIs } = workerData as { a: string; b: string; aIs?: number; bIs?: number };
   const A = (await import(pathToFileURL(a).href)) as Eng;
   const B = (await import(pathToFileURL(b).href)) as Eng;
   const referee = new Searcher();
+  // Çok iş parçacıklı motorlar bir kez kurulur (yardımcı Worker'lar her oyunda yeniden açılmasın)
+  let kept: { a: any; b: any } | undefined;
+  if ((aIs ?? 1) > 1 || (bIs ?? 1) > 1) {
+    kept = { a: new A.Searcher(), b: new B.Searcher() };
+    const okA = (aIs ?? 1) > 1 ? await kept.a.startThreads?.(aIs) : true;
+    const okB = (bIs ?? 1) > 1 ? await kept.b.startThreads?.(bIs) : true;
+    if (!okA || !okB) { parentPort!.postMessage({ gi: -1, r: 'draw', reason: 'HATA iş parçacıkları açılamadı (motor SMP derlemesi mi?)', plies: 0, nps: 0 }); }
+  }
   parentPort!.on('message', (j: Job) => {
-    try { parentPort!.postMessage(playGame(j.gi, j.ms, A, B, referee)); }
+    try { parentPort!.postMessage(playGame(j.gi, j.ms, A, B, referee, kept)); }
     catch (e) { parentPort!.postMessage({ gi: j.gi, r: 'draw', reason: 'HATA ' + (e as Error).message, plies: 0, nps: 0 }); }
   });
   parentPort!.postMessage({ ready: true });
@@ -145,9 +157,11 @@ export function stats(w: number, l: number, d: number, sprt?: [number, number]) 
 }
 
 // ------------------------------------------------------------------ Ana akış
-interface Test { ad: string; eski: string; yeni: string; ms?: number; enCok?: number; sprt?: [number, number] }
+interface Test { ad: string; eski: string; yeni: string; ms?: number; enCok?: number; sprt?: [number, number]; eskiIs?: number; yeniIs?: number }
 
 async function runTest(t: Test, threads: number, deadline: number | null): Promise<'bitti' | 'durduruldu'> {
+  const smp = (t.eskiIs ?? 1) > 1 || (t.yeniIs ?? 1) > 1;
+  if (smp) threads = 1; // motorlar çekirdekleri kendileri kullanıyor: aynı anda tek oyun
   const file = path.join(HERE, 'sonuclar', t.ad + '.json');
   const ms = t.ms ?? 100;
   const max = t.enCok ?? 4000;
@@ -168,7 +182,7 @@ async function runTest(t: Test, threads: number, deadline: number | null): Promi
     const c = count();
     const st = stats(c.w, c.l, c.d, t.sprt);
     const body = {
-      ad: t.ad, eski: t.eski, yeni: t.yeni, ms, enCok: max, sprt: t.sprt ?? null, durum: state, guncelleme: new Date().toISOString(),
+      ad: t.ad, eski: t.eski, yeni: t.yeni, ...(smp ? { eskiIs: t.eskiIs ?? 1, yeniIs: t.yeniIs ?? 1 } : {}), ms, enCok: max, sprt: t.sprt ?? null, durum: state, guncelleme: new Date().toISOString(),
       oyun: st.n, yeniGalibiyet: c.w, eskiGalibiyet: c.l, beraberlik: c.d, elo: +st.elo.toFixed(1), hata95: +st.err95.toFixed(1),
       llr: +st.llr.toFixed(2), sinirlar: [+st.lower.toFixed(2), +st.upper.toFixed(2)], yasadisi: illegal, hatalar: errors,
       ortalamaNps: npsN ? Math.round(npsSum / npsN) : null, nedenler: reasons, sonuclar: results,
@@ -200,11 +214,11 @@ async function runTest(t: Test, threads: number, deadline: number | null): Promi
   };
   let lastSave = 0, lastPrint = 0;
   const self = fileURLToPath(import.meta.url);
-  console.log(`\n▶ ${t.ad}: ${t.yeni} (yeni) – ${t.eski} (eski), hamle başına ${ms} ms, en çok ${max} oyun${t.sprt ? `, SPRT [${t.sprt}]` : ''}, ${threads} iş parçacığı${results.length ? `, ${results.length} oyundan devam` : ''}`);
+  console.log(`\n▶ ${t.ad}: ${t.yeni}${smp ? ` × ${t.yeniIs ?? 1} iş parçacığı` : ''} (yeni) – ${t.eski}${smp ? ` × ${t.eskiIs ?? 1} iş parçacığı` : ''} (eski), hamle başına ${ms} ms, en çok ${max} oyun${t.sprt ? `, SPRT [${t.sprt}]` : ''}, ${smp ? 'aynı anda 1 oyun' : `${threads} iş parçacığı`}${results.length ? `, ${results.length} oyundan devam` : ''}`);
   await new Promise<void>((resolveAll) => {
     let alive = threads;
     for (let k = 0; k < threads; k++) {
-      const w = new Worker(self, { workerData: { role: 'gece', a: abs(t.eski), b: abs(t.yeni) } });
+      const w = new Worker(self, { workerData: { role: 'gece', a: abs(t.eski), b: abs(t.yeni), aIs: t.eskiIs ?? 1, bIs: t.yeniIs ?? 1 } });
       const give = () => {
         if (stopping || stopCheck()) { stopping = true; void w.terminate(); return; }
         const gi = nextGi();
@@ -213,6 +227,7 @@ async function runTest(t: Test, threads: number, deadline: number | null): Promi
       };
       w.on('message', (m: Done & { ready?: boolean }) => {
         if (m.ready) return give();
+        if (m.gi < 0) { errors++; console.log(`\n✘ ${m.reason}`); state = 'hata'; stopping = true; void w.terminate(); return; }
         {
           results.push([m.gi, m.r]); doneIdx.add(m.gi);
           const key = m.reason.startsWith('YASADIŞI') ? 'yasadışı' : m.reason.startsWith('HATA') ? 'hata' : m.reason;

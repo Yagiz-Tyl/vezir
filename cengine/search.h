@@ -754,7 +754,7 @@ static void smp_finish(void) {
 API int *cv_smp_gen(void) { return &smp_gen; }
 API void cv_helper(int tid) { smp_helper_search(tid); __atomic_fetch_sub(&smp_running, 1, __ATOMIC_SEQ_CST); }
 // Her örnek (iş parçacığı) için kendi TLS bloğu ve yığını: tid 0 = ana. Bloklar sabit alanda (malloc yok).
-#define SMP_MAX 4
+#define SMP_MAX SMP_TD_MAX
 #define SMP_TLS (64 << 10)
 #define SMP_STACK (1 << 20)
 extern void __wasm_init_tls(void *);

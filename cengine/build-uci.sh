@@ -8,7 +8,7 @@ H=$(od -An -tu4 -j4 -N4 "$NET" | tr -d ' ')
 cd "$(dirname "$0")"
 mkdir -p gen dist
 { echo "static const unsigned char uci_net[] = {"; od -An -v -tu1 "$NET" | awk '{for(i=1;i<=NF;i++) printf "%s,", $i; print ""}'; echo "};"; echo "static const unsigned int uci_net_len = sizeof uci_net;"; } > gen/uci-net.h
-BASE="-O3 -DSMP=1 -DSMP_TD_MAX=8 -DTT_BITS=${TT_BITS:-24} -DNNUE_H=$H -fno-strict-aliasing"
+BASE="-O3 -DSMP=1 -DSMP_TD_MAX=12 -DTT_BITS=${TT_BITS:-24} -DNNUE_H=$H -fno-strict-aliasing"
 if [ "$(uname)" = "Darwin" ]; then
   # macOS: Xcode komut satırı araçları (clang) gerekir: xcode-select --install
   if [ "$(uname -m)" = "arm64" ]; then CPU="${MAC_CPU:--mcpu=native}"; else CPU="${MAC_CPU:--march=native}"; fi
