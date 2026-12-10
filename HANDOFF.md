@@ -51,6 +51,8 @@ Kullanıcı bunları özellikle hatırlatmamı istedi:
 
 **İş parçacığı sınırı 12 (10 Ara):** WASM SMP ve UCI derlemeleri `SMP_TD_MAX=12` (önceden WASM'de 4 sabitti, `BOT_THREADS=11` verilse de 4 ile oynuyordu); bot `BOT_THREADS` en çok 12. Windows başlatıcı modları: `bot` (1 oyun × 4), `bot2` (`Botu-Baslat-2-Mac.bat`, 2 oyun × 4), `bot11` (`Botu-Baslat-11.bat`, 1 oyun × 11). Gece testi `eskiIs`/`yeniIs` alanlarıyla aynı SMP motorunun iki iş parçacığı sayısını karşılaştırır (tek oyun aynı anda): kuyruk satırı `is-11-vs-4` (500 ms/hamle, SPRT [0,10]). Paket: `/mnt/project-files/paket/is-parcacigi/`. Hangi bot ayarının açılacağını Yağız genelde Claude'a bırakıyor: veri/test geceleri 4, maç gereken gece 2 × 4, Elo yükseltmek için 11.
 
+**Puan farkına göre contempt (aday, 10 Ara, varsayılan KAPALI):** Stockfihbot (2455?) maçında (1+2) bir piyon öndeyken üç kez tekrar: motor konumu 0 ile +25 arası görüyordu, beraberlik puanı 0 olduğundan tekrarı seçti (hata değil, beraberlik değeri). Bot: `BOT_RATING_CONTEMPT` (100 puan fark başına cp, aday 10 → 163 fark = 16 cp; en çok `BOT_RATING_CONTEMPT_MAX` 30; fark < 50 ise 0). Gece testi taraf başına `eskiMs/yeniMs` ve `eskiContempt/yeniContempt` alanları aldı. Ölçüm (paket `/mnt/project-files/paket/contempt/`): `zayifa-karsi-contempt-0` ile `-20` (yeni 200 ms, eski 100 ms, 3000'er oyun; aynı açılışlar) Elo farkı + `esite-karsi-contempt-20` SPRT [−10, 0] (eşite karşı zarar vermesin). Fark ≥ +5 Elo ve SPRT kabulse bot varsayılanı 10 yapılır.
+
 ## 3. Motor çalışma sırası (kullanıcıyla anlaşılan)
 
 1. ~~**Süre yönetimi**~~ — 6 Ara'da KABUL edildi (+159 ± 49 Elo, 1+0.1), varsayılan `new`.

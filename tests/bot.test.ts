@@ -109,3 +109,14 @@ test('takılan oyun bekçisi: rakip ilk hamleyi yapmazsa iptal, saat bitip haber
   assert.equal(stallAction({ ...base, plies: 10, claimAt: 15_000, now: 14_000 }), 'none');
   assert.equal(stallAction({ ...base, plies: 10, claimAt: 15_000, now: 15_000 }), 'claim');
 });
+
+test('puan farkına göre contempt: varsayılan kapalı, açıkken farkla orantılı ve sınırlı', async () => {
+  const { contemptFor, ratingContempt } = await import('../bot/lichess-bot.ts');
+  assert.equal(contemptFor(60_000, 60_000, 163), 0, 'varsayılan kapalı');
+  assert.equal(ratingContempt(163, 10), 16);
+  assert.equal(ratingContempt(40, 10), 0, '50 puandan az fark: yok');
+  assert.equal(ratingContempt(-200, 10), 0, 'rakip güçlüyse yok');
+  assert.equal(ratingContempt(900, 10), 30, 'en çok 30');
+  assert.equal(contemptFor(60_000, 60_000, 163, 10), 16);
+  assert.equal(contemptFor(120_000, 20_000, 163, 10), 40, 'süre baskısı önce gelir');
+});

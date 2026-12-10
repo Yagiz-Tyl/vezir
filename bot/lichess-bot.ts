@@ -187,8 +187,21 @@ export function timePlan(remainingMs: number, incMs: number, ply: number, overhe
 }
 /** Süre baskısı: rakibin süresi azken (ve bizimki çok fazlayken) beraberliğe razı olma; oyunu uzat. */
 export const CONTEMPT_CP = Number(process.env.BOT_CONTEMPT ?? 40);
-export function contemptFor(myMs: number, oppMs: number): number {
-  return oppMs > 0 && oppMs < 30_000 && myMs > oppMs * 2 ? CONTEMPT_CP : 0;
+/**
+ * Puan farkına göre beraberlik isteksizliği (aday, varsayılan KAPALI: BOT_RATING_CONTEMPT=0).
+ * Değer: her 100 puan fark için santipiyon; en çok BOT_RATING_CONTEMPT_MAX. Fark 50'nin altındaysa 0.
+ * 2026-12-10 Stockfihbot (2455?) – biz 2618, 1+2: bir piyon öndeyken motor konumu eşit gördü (0 ile +25 arası),
+ * beraberlik puanı da 0 olduğu için üç kez tekrarı seçti. Zayıf rakibe karşı beraberlik bizim için kayıp sayılmalı.
+ */
+export const RATING_CONTEMPT = Number(process.env.BOT_RATING_CONTEMPT ?? 0);
+export const RATING_CONTEMPT_MAX = Number(process.env.BOT_RATING_CONTEMPT_MAX ?? 30);
+export function ratingContempt(ratingDiff: number, perHundred = RATING_CONTEMPT, max = RATING_CONTEMPT_MAX): number {
+  if (!(perHundred > 0) || !(ratingDiff >= 50)) return 0;
+  return Math.min(max, Math.round((ratingDiff * perHundred) / 100));
+}
+export function contemptFor(myMs: number, oppMs: number, ratingDiff = 0, perHundred = RATING_CONTEMPT): number {
+  if (oppMs > 0 && oppMs < 30_000 && myMs > oppMs * 2) return CONTEMPT_CP;
+  return ratingContempt(ratingDiff, perHundred);
 }
 
 // ------------------------------------------------------------------ Motor iş parçacığı
@@ -419,7 +432,8 @@ async function playGame(gameId: string): Promise<void> {
   let startFen = START_FEN;
   let lastPlayedFor = -1; // aynı konum için iki kez hamle göndermemek için
   let greeted = false;
-  let contempt = 0; // süre baskısı: rakibin süresi azken beraberlikten kaçın
+  let contempt = 0; // süre baskısı (rakibin süresi azken) ya da puan farkı (BOT_RATING_CONTEMPT): beraberlikten kaçın
+  let ratingDiff = 0; // bizim puanımız − rakibin puanı (gameFull'dan)
   let lastEval: { cp?: number | string; depth?: number; source?: string } = {};
   let chatReplies = 0, lastChatAt = 0;
   let names = { white: '?', black: '?' };
@@ -494,10 +508,13 @@ async function playGame(gameId: string): Promise<void> {
     const remaining = Number(myColor === 0 ? st.wtime : st.btime) || 60_000;
     const inc = Number(myColor === 0 ? st.winc : st.binc) || 0;
     const oppRemaining = Number(myColor === 0 ? st.btime : st.wtime) || 0;
-    const newContempt = contemptFor(remaining, oppRemaining);
+    const newContempt = contemptFor(remaining, oppRemaining, ratingDiff);
     if (newContempt !== contempt) {
+      const timeMode = newContempt === CONTEMPT_CP && oppRemaining > 0 && oppRemaining < 30_000;
       contempt = newContempt;
-      log(`oyun ${gameId}: ${contempt ? `rakibin süresi az (${(oppRemaining / 1000).toFixed(0)} sn): beraberlikten kaçınılıyor (contempt ${contempt})` : 'süre baskısı modu kapandı'}`);
+      log(`oyun ${gameId}: ${!contempt ? 'beraberlikten kaçınma kapandı'
+        : timeMode ? `rakibin süresi az (${(oppRemaining / 1000).toFixed(0)} sn): beraberlikten kaçınılıyor (contempt ${contempt})`
+        : `rakip ${ratingDiff} puan düşük: beraberlikten kaçınılıyor (contempt ${contempt})`}`);
     }
     if (prevRemaining > 0) {
       const lost = prevRemaining + prevInc - remaining - prevThink; // düşünme dışı kayıp
@@ -654,6 +671,8 @@ async function playGame(gameId: string): Promise<void> {
             oppIsBot = !opp || opp.title === 'BOT' || !!opp.aiLevel;
             startFen = !o.initialFen || o.initialFen === 'startpos' ? START_FEN : o.initialFen;
             names = { white: o.white?.name ?? o.white?.id ?? '?', black: o.black?.name ?? o.black?.id ?? '?' };
+        const mine = Number((myColor === 0 ? o.white : o.black)?.rating), theirs = Number(opp?.rating);
+        ratingDiff = Number.isFinite(mine) && Number.isFinite(theirs) && mine > 0 && theirs > 0 ? mine - theirs : 0;
             if (!greeted) {
               greeted = true;
               await api('POST', `/api/bot/game/${gameId}/chat`, { room: 'player', text: `Merhaba! Ben ${VERSION} motoruyla oynayan bir botum. İyi oyunlar! Hi, good luck! Type !help for commands.` });

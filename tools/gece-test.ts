@@ -8,6 +8,8 @@
 // kuyruk.json:
 //   { "testler": [ { "ad": "lmr-19", "eski": "motorlar/base.mjs", "yeni": "motorlar/lmr19.mjs",
 //                    "ms": 100, "enCok": 6000, "sprt": [0, 5] } ] }
+//   Taraf başına ayar: "eskiMs"/"yeniMs" (hamle süresi, yoksa "ms"), "eskiContempt"/"yeniContempt" (santipiyon,
+//   beraberliği kendi açısından bu kadar kötü sayar; zayıf rakip taklidi için süre farkıyla birlikte kullanılır).
 //   İş parçacığı karşılaştırması: "eskiIs": 4, "yeniIs": 11 (aynı SMP motor dosyası iki tarafta da verilebilir).
 //   Bu alanlardan biri 1'den büyükse oyunlar tek tek oynanır (--is yok sayılır), motorlar oyunlar boyunca yaşar
 //   ve her oyunun başında temizlenir; motor dosyası SMP derlemesi olmalı (cv-engine-smp.mjs gibi).
@@ -24,7 +26,7 @@ import { Searcher } from '../src/engine/search.ts';
 import { OPENING_LINES } from './openings.ts';
 
 type R = 'a' | 'b' | 'draw'; // a = eski, b = yeni
-interface Job { gi: number; ms: number }
+interface Job { gi: number; ms: number; msA?: number; msB?: number; cA?: number; cB?: number }
 interface Done { gi: number; r: R; reason: string; plies: number; nps: number }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -70,7 +72,7 @@ function openingFor(gi: number, referee: Searcher): string[] {
   return line;
 }
 
-function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher, kept?: { a: any; b: any }): Done {
+function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher, kept?: { a: any; b: any }, side: { msA?: number; msB?: number; cA?: number; cB?: number } = {}): Done {
   const aWhite = gi % 2 === 0;
   const line = openingFor(gi, referee);
   const pos = Position.fromFen(START_FEN);
@@ -95,7 +97,10 @@ function playGame(gi: number, ms: number, A: Eng, B: Eng, referee: Searcher, kep
     if (!pr.ok) throw new Error('FEN okunamadı');
     let lastScore = 0, lastDepth = -1, lastNodes = 0;
     const t0 = performance.now();
-    const res = (aToMove ? sa : sb).search(pr.position, { maxDepth: 40, movetimeMs: ms, multipv: 1 }, (l: any) => {
+    const s = aToMove ? sa : sb;
+    const c = aToMove ? side.cA : side.cB;
+    if (c !== undefined) s.setContempt?.(c);
+    const res = s.search(pr.position, { maxDepth: 40, movetimeMs: (aToMove ? side.msA : side.msB) ?? ms, multipv: 1 }, (l: any) => {
       if (l.multipv === 1 && l.depth >= lastDepth) {
         lastDepth = l.depth;
         lastScore = l.score.mate !== undefined ? (l.score.mate > 0 ? 30000 : -30000) : l.score.cp;
@@ -133,7 +138,7 @@ if (!isMainThread && (workerData as { role?: string } | null)?.role === 'gece') 
     if (!okA || !okB) { parentPort!.postMessage({ gi: -1, r: 'draw', reason: 'HATA iş parçacıkları açılamadı (motor SMP derlemesi mi?)', plies: 0, nps: 0 }); }
   }
   parentPort!.on('message', (j: Job) => {
-    try { parentPort!.postMessage(playGame(j.gi, j.ms, A, B, referee, kept)); }
+    try { parentPort!.postMessage(playGame(j.gi, j.ms, A, B, referee, kept, j)); }
     catch (e) { parentPort!.postMessage({ gi: j.gi, r: 'draw', reason: 'HATA ' + (e as Error).message, plies: 0, nps: 0 }); }
   });
   parentPort!.postMessage({ ready: true });
@@ -157,7 +162,10 @@ export function stats(w: number, l: number, d: number, sprt?: [number, number]) 
 }
 
 // ------------------------------------------------------------------ Ana akış
-interface Test { ad: string; eski: string; yeni: string; ms?: number; enCok?: number; sprt?: [number, number]; eskiIs?: number; yeniIs?: number }
+interface Test {
+  ad: string; eski: string; yeni: string; ms?: number; enCok?: number; sprt?: [number, number]; eskiIs?: number; yeniIs?: number;
+  eskiMs?: number; yeniMs?: number; eskiContempt?: number; yeniContempt?: number;
+}
 
 async function runTest(t: Test, threads: number, deadline: number | null): Promise<'bitti' | 'durduruldu'> {
   const smp = (t.eskiIs ?? 1) > 1 || (t.yeniIs ?? 1) > 1;
@@ -182,7 +190,9 @@ async function runTest(t: Test, threads: number, deadline: number | null): Promi
     const c = count();
     const st = stats(c.w, c.l, c.d, t.sprt);
     const body = {
-      ad: t.ad, eski: t.eski, yeni: t.yeni, ...(smp ? { eskiIs: t.eskiIs ?? 1, yeniIs: t.yeniIs ?? 1 } : {}), ms, enCok: max, sprt: t.sprt ?? null, durum: state, guncelleme: new Date().toISOString(),
+      ad: t.ad, eski: t.eski, yeni: t.yeni, ...(smp ? { eskiIs: t.eskiIs ?? 1, yeniIs: t.yeniIs ?? 1 } : {}), ms,
+      ...(t.eskiMs || t.yeniMs ? { eskiMs: t.eskiMs ?? ms, yeniMs: t.yeniMs ?? ms } : {}),
+      ...(t.eskiContempt !== undefined || t.yeniContempt !== undefined ? { eskiContempt: t.eskiContempt ?? 0, yeniContempt: t.yeniContempt ?? 0 } : {}), enCok: max, sprt: t.sprt ?? null, durum: state, guncelleme: new Date().toISOString(),
       oyun: st.n, yeniGalibiyet: c.w, eskiGalibiyet: c.l, beraberlik: c.d, elo: +st.elo.toFixed(1), hata95: +st.err95.toFixed(1),
       llr: +st.llr.toFixed(2), sinirlar: [+st.lower.toFixed(2), +st.upper.toFixed(2)], yasadisi: illegal, hatalar: errors,
       ortalamaNps: npsN ? Math.round(npsSum / npsN) : null, nedenler: reasons, sonuclar: results,
@@ -223,7 +233,7 @@ async function runTest(t: Test, threads: number, deadline: number | null): Promi
         if (stopping || stopCheck()) { stopping = true; void w.terminate(); return; }
         const gi = nextGi();
         if (gi >= max + threads * 4) { stopping = true; void w.terminate(); return; }
-        w.postMessage({ gi, ms } satisfies Job);
+        w.postMessage({ gi, ms, msA: t.eskiMs, msB: t.yeniMs, cA: t.eskiContempt, cB: t.yeniContempt } satisfies Job);
       };
       w.on('message', (m: Done & { ready?: boolean }) => {
         if (m.ready) return give();
