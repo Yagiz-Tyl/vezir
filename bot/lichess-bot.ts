@@ -366,8 +366,12 @@ const FIRST_MOVE_MS = Number(process.env.BOT_FIRST_MOVE_MS ?? 30_000);
 const FLAG_GRACE_MS = Number(process.env.BOT_FLAG_GRACE_MS ?? 20_000);
 /** İptal / zafer isteği de işe yaramazsa (rakip sırası, beklenen süre + bu kadar) oyun bırakılır, yer boşaltılır. */
 const GIVEUP_MS = Number(process.env.BOT_STALL_GIVEUP_MS ?? 5 * 60_000);
-/** Oyun akışından bu kadar süre hiç veri (canlı tutma satırı dahil) gelmezse bağlantı kopmuş sayılır. */
-const GAME_IDLE_MS = Number(process.env.BOT_GAME_IDLE_MS ?? 60_000);
+/**
+ * Oyun akışından bu kadar süre hiç veri (canlı tutma satırı dahil) gelmezse bağlantı kopmuş sayılır, yeniden bağlanılır.
+ * Lichess ~7 sn'de bir boş satır yollar. 60 sn çok uzundu: 2026-12-10 duchessAI (3+2) oyununda akış 44 sn dondu,
+ * rakibin hamlesi gelmedi ve süreden kaybedildi. 12 sn: bir canlı tutma satırı kaçsa da yanlış alarm vermez.
+ */
+const GAME_IDLE_MS = Number(process.env.BOT_GAME_IDLE_MS ?? 12_000);
 const EVENT_IDLE_MS = Number(process.env.BOT_EVENT_IDLE_MS ?? 60_000);
 const WATCHDOG_TICK_MS = Number(process.env.BOT_WATCHDOG_TICK_MS ?? 5_000);
 /** Bırakılan oyunlar: olay akışı yeniden bağlanınca bu oyunlar için gelen gameStart yok sayılır. */
